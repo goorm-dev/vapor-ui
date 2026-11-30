@@ -51,8 +51,7 @@ export function emitTailwind(raws: Raws, extras?: ExtraTokens): string {
     const dimension = buildFlatScale(raws.dimension, 'size', 'dimension');
     const spacingKeys = Array.from(new Set([...Object.keys(space), ...Object.keys(dimension)]));
     for (const key of spacingKeys) {
-        const vaporSuffix =
-            key in space ? `size-space-${key}` : `size-dimension-${key}`;
+        const vaporSuffix = key in space ? `size-space-${key}` : `size-dimension-${key}`;
         lines.push(twLine(`spacing-${key}`, vaporSuffix));
     }
 

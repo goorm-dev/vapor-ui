@@ -1,9 +1,8 @@
+import { generatePrimitiveColorPalette } from '@vapor-ui/color-generator';
 import { describe, expect, it } from 'vitest';
 
-import { generatePrimitiveColorPalette } from '@vapor-ui/color-generator';
-
-import { DARK_SEMANTIC_COLORS, LIGHT_SEMANTIC_COLORS } from '~/inputs/core-semantic-snapshot';
 import { emitCss } from '~/emitters/emit-css';
+import { DARK_SEMANTIC_COLORS, LIGHT_SEMANTIC_COLORS } from '~/inputs/core-semantic-snapshot';
 import { EXTRA_TOKENS } from '~/inputs/raws-meta';
 import { loadRaws } from '~/scripts/load-raws';
 

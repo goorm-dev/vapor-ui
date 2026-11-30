@@ -4,12 +4,12 @@ Single source of truth for Vapor design tokens. Publishes raw [W3C DTCG](https:/
 
 ## What this package ships
 
-| Export                                 | Purpose                                                            |
-| -------------------------------------- | ------------------------------------------------------------------ |
-| `@vapor-ui/design-tokens`              | JS object exports: `values`, `vars`, and legacy color constants    |
-| `@vapor-ui/design-tokens/css`          | CSS variable declarations — `:root` + `[data-vapor-theme='dark']`  |
-| `@vapor-ui/design-tokens/preset/tailwind` | Tailwind v4 `@theme` CSS                                        |
-| `@vapor-ui/design-tokens/raws/*`       | DTCG JSON files (primitive color, semantic color, size, typography, shadow, resolver) |
+| Export                                    | Purpose                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| `@vapor-ui/design-tokens`                 | JS object exports: `values`, `vars`, and legacy color constants                       |
+| `@vapor-ui/design-tokens/css`             | CSS variable declarations — `:root` + `[data-vapor-theme='dark']`                     |
+| `@vapor-ui/design-tokens/preset/tailwind` | Tailwind v4 `@theme` CSS                                                              |
+| `@vapor-ui/design-tokens/raws/*`          | DTCG JSON files (primitive color, semantic color, size, typography, shadow, resolver) |
 
 Every emit is derived from `raws/*.json`. CSS variable names follow `--vapor-${path.join('-')}` with camelCase preserved (e.g. `--vapor-size-borderRadius-300`, `--vapor-color-background-primary-200`).
 

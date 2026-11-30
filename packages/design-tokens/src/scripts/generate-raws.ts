@@ -18,16 +18,15 @@
  *
  * CLI: `tsx src/scripts/generate-raws.ts [--mode=generator|seed-from-core]`.
  */
+import {
+    type PaletteChip,
+    type ThemeResult,
+    generatePrimitiveColorPalette,
+    hexToOklch,
+} from '@vapor-ui/color-generator';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-import {
-    generatePrimitiveColorPalette,
-    hexToOklch,
-    type PaletteChip,
-    type ThemeResult,
-} from '@vapor-ui/color-generator';
 
 import { DARK_BASIC_COLORS, LIGHT_BASIC_COLORS } from '../inputs/core-palette-snapshot';
 import { DTCG_SCHEMA, EXTRA_TOKENS, PRIMITIVE_GROUP_DESCRIPTIONS } from '../inputs/raws-meta';
@@ -113,7 +112,9 @@ function mergeExtra(colors: Record<string, unknown>, segments: string[], leaf: D
         } else if (typeof next === 'object' && next !== null) {
             cursor = next as Record<string, unknown>;
         } else {
-            throw new Error(`Extra token collides with non-group at ${segments.slice(0, i + 1).join('.')}`);
+            throw new Error(
+                `Extra token collides with non-group at ${segments.slice(0, i + 1).join('.')}`,
+            );
         }
     }
     cursor[segments[segments.length - 1]] = { ...leaf };

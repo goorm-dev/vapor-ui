@@ -1,4 +1,8 @@
-import { BASE_BASIC_COLORS, LIGHT_BASIC_COLORS, LIGHT_SEMANTIC_COLORS } from '@vapor-ui/design-tokens';
+import {
+    BASE_BASIC_COLORS,
+    LIGHT_BASIC_COLORS,
+    LIGHT_SEMANTIC_COLORS,
+} from '@vapor-ui/design-tokens';
 
 import type {
     BasicColorData,
