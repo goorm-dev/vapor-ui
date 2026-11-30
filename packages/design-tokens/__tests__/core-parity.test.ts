@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    DARK_BASIC_COLORS,
-    LIGHT_BASIC_COLORS,
-} from '../../core/src/styles/tokens/color/basic-color';
-import {
-    DARK_SEMANTIC_COLORS,
-    LIGHT_SEMANTIC_COLORS,
-} from '../../core/src/styles/tokens/color/semantic-color';
+import { DARK_BASIC_COLORS, LIGHT_BASIC_COLORS } from '~/inputs/core-palette-snapshot';
+import { DARK_SEMANTIC_COLORS, LIGHT_SEMANTIC_COLORS } from '~/inputs/core-semantic-snapshot';
 import { emitCss } from '~/emitters/emit-css';
 import { EXTRA_TOKENS } from '~/inputs/raws-meta';
 import { loadRaws } from '~/scripts/load-raws';

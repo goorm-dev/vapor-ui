@@ -27,7 +27,7 @@ import {
     type ThemeResult,
 } from '@vapor-ui/color-generator';
 
-import { DARK_BASIC_COLORS, LIGHT_BASIC_COLORS } from '../../../core/src/styles/tokens/color/basic-color';
+import { DARK_BASIC_COLORS, LIGHT_BASIC_COLORS } from '../inputs/core-palette-snapshot';
 import { DTCG_SCHEMA, EXTRA_TOKENS, PRIMITIVE_GROUP_DESCRIPTIONS } from '../inputs/raws-meta';
 import { THEME_INPUT } from '../inputs/theme-input';
 import type { DtcgFile, DtcgGroup, DtcgLeaf } from '../types';
