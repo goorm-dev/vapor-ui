@@ -1,13 +1,13 @@
 {
     "name": "ComboboxTriggerPrimitive",
-    "description": "Button with a chevron icon that opens and closes the popup. Renders a `<button>` element.",
+    "description": "Field-styled button that opens the popup, for the pattern where the search input sits inside `Combobox.Popup`. Takes the accessible name from the `aria-label` and `aria-labelledby` of `Combobox.Root`. Renders a `<button>` element.",
     "props": [
         {
             "name": "children",
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "Icon shown in place of the default chevron icon."
+            "description": "Content shown inside the trigger, such as `Combobox.ValuePrimitive` and `Combobox.TriggerIconPrimitive`."
         },
         {
             "name": "className",

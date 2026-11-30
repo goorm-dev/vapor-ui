@@ -1,13 +1,13 @@
 {
     "name": "ComboboxInputGroupPrimitive",
-    "description": "Frame that holds the input, clear button, and trigger, and is the element the popup anchors to. Renders a `<div>` element.",
+    "description": "Frame that holds the search icon, input, and clear button. The popup anchors to it when it sits outside `Combobox.Popup`. Renders a `<div>` element.",
     "props": [
         {
             "name": "children",
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "Content shown inside the group, such as `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`, and `Combobox.TriggerPrimitive`."
+            "description": "Content shown inside the group, such as `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive`."
         },
         {
             "name": "className",

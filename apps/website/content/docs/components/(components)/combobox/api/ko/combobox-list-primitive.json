@@ -1,6 +1,6 @@
 {
     "name": "ComboboxListPrimitive",
-    "description": "옵션을 담는 스크롤 가능한 컨테이너. `<div>` 요소로 렌더링됩니다.",
+    "description": "옵션을 담는 스크롤 가능한 컨테이너. 옵션이 선택되어 있는 동안 `data-has-value`를 설정하며, 이때 항목 안의 체크 표시 자리가 확보됩니다. `<div>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "children",

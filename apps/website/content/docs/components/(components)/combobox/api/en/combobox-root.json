@@ -7,16 +7,14 @@
             "type": ["boolean"],
             "detailedType": "boolean | undefined",
             "required": false,
-            "description": "Marks the combobox as invalid, applying error styles. Sets `aria-invalid` on the `<input>` element.",
-            "defaultValue": "false"
+            "description": "Marks the combobox as invalid, applying error styles. Sets `aria-invalid` on the `<input>` element or the trigger."
         },
         {
             "name": "size",
             "type": ["sm", "md", "lg", "xl"],
             "detailedType": "\"sm\" | \"md\" | \"lg\" | \"xl\" | undefined",
             "required": false,
-            "description": "Size of the combobox, controlling height, padding, typography, and icon size.",
-            "defaultValue": "md"
+            "description": "Size of the combobox, controlling height, padding, typography, and icon size."
         },
         {
             "name": "defaultOpen",
@@ -80,7 +78,7 @@
             "type": ["string"],
             "detailedType": "string | undefined",
             "required": false,
-            "description": "Text shown in the input when it is empty."
+            "description": "Text shown in the closed control while nothing is selected: the input of a top-level `Combobox.InputGroup`, or the value of `Combobox.Trigger`. A search input inside `Combobox.Popup` doesn't use it. Give that input its own `placeholder`."
         },
         {
             "name": "actionsRef",

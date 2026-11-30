@@ -1,13 +1,13 @@
 {
     "name": "ComboboxPopup",
-    "description": "Combines `Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, and `Combobox.ListPrimitive` into a single part that opens below the input group. Use the primitives to change the side, alignment, or container. Renders a `<div>` element.",
+    "description": "Combines `Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, and `Combobox.ListPrimitive` into a single part that opens below the input group or the trigger. Direct children are sorted: a `Combobox.InputGroup` first, then `Combobox.Empty`, then everything else in the list. Use the primitives to change the side, alignment, or container. Renders a `<div>` element.",
     "props": [
         {
             "name": "children",
             "type": ["ComboboxChildren"],
             "detailedType": "ComboboxChildren",
             "required": false,
-            "description": "Options shown in the list. Pass a function to render each item of `items` on `Combobox.Root` so the list is filtered, or render `Combobox.Item`, `Combobox.Group`, and `Combobox.Separator` elements directly. A direct child `Combobox.Empty` is placed above the list and may sit beside the function."
+            "description": "Options shown in the list. Pass a function to render each item of `items` on `Combobox.Root` so the list is filtered, or render `Combobox.Item`, `Combobox.Group`, and `Combobox.Separator` elements directly. A direct child `Combobox.InputGroup` is placed first and a direct child `Combobox.Empty` next, both above the list, and may sit beside the function."
         },
         {
             "name": "className",

@@ -1,13 +1,13 @@
 {
     "name": "ComboboxPopupPrimitive",
-    "description": "The popup panel that holds the list. Renders a `<div>` element.",
+    "description": "The popup panel that holds the list. Resets `placeholder` and `invalid` for the parts inside it, so a search input here never shows the trigger's placeholder or invalid border. Renders a `<div>` element.",
     "props": [
         {
             "name": "children",
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "Content shown in the popup, such as `Combobox.ListPrimitive`."
+            "description": "Content shown in the popup, such as `Combobox.InputGroupPrimitive` and `Combobox.ListPrimitive`."
         },
         {
             "name": "className",

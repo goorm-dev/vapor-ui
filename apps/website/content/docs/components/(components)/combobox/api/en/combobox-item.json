@@ -1,6 +1,6 @@
 {
     "name": "ComboboxItem",
-    "description": "Combines `Combobox.ItemPrimitive` and `Combobox.ItemIndicatorPrimitive` into a single part, with the check mark after the label. Renders a `<div>` element.",
+    "description": "Combines `Combobox.ItemPrimitive` and `Combobox.ItemIndicatorPrimitive` into a single part, with the check mark before the label. Renders a `<div>` element.",
     "props": [
         {
             "name": "value",
@@ -15,7 +15,7 @@
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "Label of the option, such as its text or an icon with text. The check mark is added after it."
+            "description": "Label of the option, such as its text or an icon with text. The check mark is added before it."
         },
         {
             "name": "className",

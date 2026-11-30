@@ -1,6 +1,6 @@
 {
     "name": "ComboboxInputPrimitive",
-    "description": "Text field where the user types to filter the options. Takes `placeholder` from `Combobox.Root` and the accessible name from the surrounding `Field.Label` or the `aria-label` and `aria-labelledby` of `Combobox.Root`. Renders an `<input>` element.",
+    "description": "Text field where the user types to filter the options. Takes `placeholder` from `Combobox.Root` unless it has its own, and the accessible name from the surrounding `Field.Label` or the `aria-label` and `aria-labelledby` of `Combobox.Root`. Renders an `<input>` element.",
     "props": [
         {
             "name": "className",

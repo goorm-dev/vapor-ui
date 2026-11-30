@@ -1,13 +1,13 @@
 {
     "name": "ComboboxTriggerPrimitive",
-    "description": "팝업을 열고 닫는 쉐브론 아이콘 버튼. `<button>` 요소로 렌더링됩니다.",
+    "description": "검색 input이 `Combobox.Popup` 안에 있는 패턴에서 팝업을 여는, 필드 모양의 버튼. 접근 가능한 이름은 `Combobox.Root`의 `aria-label`과 `aria-labelledby`에서 가져옵니다. `<button>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "children",
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "기본 쉐브론 아이콘 대신 표시할 아이콘."
+            "description": "트리거 안에 표시되는 콘텐츠(예: `Combobox.ValuePrimitive`, `Combobox.TriggerIconPrimitive`)."
         },
         {
             "name": "className",

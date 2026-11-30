@@ -1,6 +1,6 @@
 {
     "name": "ComboboxListPrimitive",
-    "description": "Scrollable container for the options. Renders a `<div>` element.",
+    "description": "Scrollable container for the options. Sets `data-has-value` while an option is selected, which reserves the space for the check marks in its items. Renders a `<div>` element.",
     "props": [
         {
             "name": "children",

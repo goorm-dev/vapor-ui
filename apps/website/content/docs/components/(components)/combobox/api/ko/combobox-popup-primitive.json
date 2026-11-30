@@ -1,13 +1,13 @@
 {
     "name": "ComboboxPopupPrimitive",
-    "description": "목록을 담는 팝업 패널. `<div>` 요소로 렌더링됩니다.",
+    "description": "목록을 담는 팝업 패널. 안에 있는 파트에 대해 `placeholder`와 `invalid`를 초기화하므로, 이곳의 검색 input에는 트리거의 placeholder나 오류 테두리가 나타나지 않습니다. `<div>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "children",
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "팝업에 표시되는 콘텐츠(예: `Combobox.ListPrimitive`)."
+            "description": "팝업에 표시되는 콘텐츠(예: `Combobox.InputGroupPrimitive`, `Combobox.ListPrimitive`)."
         },
         {
             "name": "className",

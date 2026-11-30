@@ -119,14 +119,14 @@
     },
     "combobox-input-group-primitive": {
         "description": {
-            "source": "5e2996ffded7f7d4",
+            "source": "f11afb8c4de65219",
             "guide": 2,
-            "terms": "e357c2b3ed01f419"
+            "terms": "2ca8674534e3f919"
         },
         "props.children": {
-            "source": "388bf45d65673f10",
+            "source": "b054291c43ea48c2",
             "guide": 2,
-            "terms": "47f73f7a70aa11e1"
+            "terms": "4f53cda18c2baa0c"
         },
         "props.className": {
             "source": "594324ed2c588d62",
@@ -146,14 +146,46 @@
     },
     "combobox-input-group": {
         "description": {
-            "source": "e59657e871f859a1",
+            "source": "b4333992a395929f",
             "guide": 2,
-            "terms": "2b63d7aa167298c1"
+            "terms": "a39231f9e59a7082"
         },
         "props.children": {
-            "source": "9fc413c9aaf55618",
+            "source": "7eda8c8375669311",
             "guide": 2,
-            "terms": "880bb85721e505eb"
+            "terms": "b01d06383280049d"
+        },
+        "props.className": {
+            "source": "594324ed2c588d62",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        },
+        "props.placeholder": {
+            "source": "499f007376ada230",
+            "guide": 2,
+            "terms": "b2607fc1dae382d6"
+        },
+        "props.render": {
+            "source": "65377c3eea346be4",
+            "guide": 2,
+            "terms": "2dd8dcdba2b16492"
+        },
+        "props.style": {
+            "source": "b21e70bdc0150841",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        }
+    },
+    "combobox-input-icon-primitive": {
+        "description": {
+            "source": "e5c16ee6a7f8cb08",
+            "guide": 2,
+            "terms": "1912fd938105e849"
+        },
+        "props.children": {
+            "source": "83c231711e17282b",
+            "guide": 2,
+            "terms": "4f53cda18c2baa0c"
         },
         "props.className": {
             "source": "594324ed2c588d62",
@@ -173,7 +205,7 @@
     },
     "combobox-input-primitive": {
         "description": {
-            "source": "e50a1acb197cdc44",
+            "source": "46859198e9b54c61",
             "guide": 2,
             "terms": "3c759f63895822aa"
         },
@@ -200,7 +232,7 @@
     },
     "combobox-item-indicator-primitive": {
         "description": {
-            "source": "d753239e09277d66",
+            "source": "ead18f3e183cd950",
             "guide": 2,
             "terms": "ac589eefba6c2c89"
         },
@@ -284,12 +316,12 @@
     },
     "combobox-item": {
         "description": {
-            "source": "a3ca7c6c898c4fd7",
+            "source": "1f89c5326b291614",
             "guide": 2,
             "terms": "dda8346e817042ed"
         },
         "props.children": {
-            "source": "7c9e142004c6442a",
+            "source": "ecafc9dc3f528997",
             "guide": 2,
             "terms": "8518674c00398286"
         },
@@ -336,9 +368,9 @@
     },
     "combobox-list-primitive": {
         "description": {
-            "source": "daee46d8453298fb",
+            "source": "7883cc7612f97934",
             "guide": 2,
-            "terms": "2dd8dcdba2b16492"
+            "terms": "ac589eefba6c2c89"
         },
         "props.children": {
             "source": "44e369720795654e",
@@ -363,12 +395,12 @@
     },
     "combobox-popup-primitive": {
         "description": {
-            "source": "84e66d262cda08f5",
+            "source": "8a208ab8b070910c",
             "guide": 2,
-            "terms": "6bef81b27b5b3a5c"
+            "terms": "5381eb958be234fe"
         },
         "props.children": {
-            "source": "63c70485c19b426b",
+            "source": "dd9366ec0ada3207",
             "guide": 2,
             "terms": "b2607fc1dae382d6"
         },
@@ -400,12 +432,12 @@
     },
     "combobox-popup": {
         "description": {
-            "source": "cfa0084bb092b2bb",
+            "source": "b6522abc251ba409",
             "guide": 2,
-            "terms": "7142ce0e04a77d58"
+            "terms": "24215d539a5e3c22"
         },
         "props.children": {
-            "source": "1b3a8f917d8fdfd1",
+            "source": "3eeb6ec0cfb33550",
             "guide": 2,
             "terms": "ac589eefba6c2c89"
         },
@@ -641,9 +673,9 @@
             "terms": "3dc9ff164840b150"
         },
         "props.invalid": {
-            "source": "c13177659c66239b",
+            "source": "d844111f70e26806",
             "guide": 2,
-            "terms": "a48bffc79c05ff98"
+            "terms": "1a181e7933ef4d93"
         },
         "props.isItemEqualToValue": {
             "source": "23162bca2759a122",
@@ -726,9 +758,9 @@
             "terms": "b2607fc1dae382d6"
         },
         "props.placeholder": {
-            "source": "16a7535158364fb8",
+            "source": "cb1e5e0810e06fd2",
             "guide": 2,
-            "terms": "4f53cda18c2baa0c"
+            "terms": "3c25bc3aebbf0542"
         },
         "props.readOnly": {
             "source": "55f8116478030d85",
@@ -783,16 +815,43 @@
             "terms": "345ff40e5505524c"
         }
     },
-    "combobox-trigger-primitive": {
+    "combobox-trigger-icon-primitive": {
         "description": {
-            "source": "a5b6acc8093b67ef",
+            "source": "728800353870e1cd",
             "guide": 2,
-            "terms": "bc35cf2d24e94102"
+            "terms": "26dba872edc7ec61"
         },
         "props.children": {
             "source": "8e245f877c7ae93d",
             "guide": 2,
             "terms": "4f53cda18c2baa0c"
+        },
+        "props.className": {
+            "source": "594324ed2c588d62",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        },
+        "props.render": {
+            "source": "65377c3eea346be4",
+            "guide": 2,
+            "terms": "2dd8dcdba2b16492"
+        },
+        "props.style": {
+            "source": "b21e70bdc0150841",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        }
+    },
+    "combobox-trigger-primitive": {
+        "description": {
+            "source": "c36fc3adc22fde9c",
+            "guide": 2,
+            "terms": "cd342447dddda3a8"
+        },
+        "props.children": {
+            "source": "9a9ed2e3f89de679",
+            "guide": 2,
+            "terms": "47f73f7a70aa11e1"
         },
         "props.className": {
             "source": "594324ed2c588d62",
@@ -808,6 +867,70 @@
             "source": "cad78bc9f7fe7490",
             "guide": 2,
             "terms": "2dd8dcdba2b16492"
+        },
+        "props.render": {
+            "source": "65377c3eea346be4",
+            "guide": 2,
+            "terms": "2dd8dcdba2b16492"
+        },
+        "props.style": {
+            "source": "b21e70bdc0150841",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        }
+    },
+    "combobox-trigger": {
+        "description": {
+            "source": "e3ea9d36f5072d29",
+            "guide": 2,
+            "terms": "a39231f9e59a7082"
+        },
+        "props.children": {
+            "source": "63c9e438c6133018",
+            "guide": 2,
+            "terms": "880bb85721e505eb"
+        },
+        "props.className": {
+            "source": "594324ed2c588d62",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        },
+        "props.disabled": {
+            "source": "beac01633b0203fa",
+            "guide": 2,
+            "terms": "4f53cda18c2baa0c"
+        },
+        "props.nativeButton": {
+            "source": "cad78bc9f7fe7490",
+            "guide": 2,
+            "terms": "2dd8dcdba2b16492"
+        },
+        "props.render": {
+            "source": "65377c3eea346be4",
+            "guide": 2,
+            "terms": "2dd8dcdba2b16492"
+        },
+        "props.style": {
+            "source": "b21e70bdc0150841",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        }
+    },
+    "combobox-value-primitive": {
+        "description": {
+            "source": "750bfde4d27ee819",
+            "guide": 2,
+            "terms": "04588d0aae599672"
+        },
+        "props.children": {
+            "source": "c9a1b486b3552e48",
+            "guide": 2,
+            "terms": "8518674c00398286"
+        },
+        "props.className": {
+            "source": "594324ed2c588d62",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
         },
         "props.render": {
             "source": "65377c3eea346be4",
