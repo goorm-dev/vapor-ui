@@ -1,18 +1,41 @@
+/**
+ * Builds the primitive-color raws JSON files.
+ *
+ * Two modes:
+ *
+ *  - `seed-from-core` (default): reads core's hand-committed
+ *    `LIGHT_BASIC_COLORS` / `DARK_BASIC_COLORS` as the HEX source of truth
+ *    and derives OKLCH via `hexToOklch` at engine precision. Round-trips
+ *    back to the same HEX by construction. This is the active mode until
+ *    the color-generator's output aligns with the Figma library (task #5 in
+ *    .claude/plans/sync-core-design-tokens.md).
+ *
+ *  - `generator`: the Phase B path — `generatePrimitiveColorPalette`
+ *    driven by `THEME_INPUT`. Preserved so a future regen can switch back
+ *    once the generator is aligned with the Figma library.
+ *
+ * CLI: `tsx src/scripts/generate-raws.ts [--mode=seed-from-core|generator]`.
+ */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
     generatePrimitiveColorPalette,
+    hexToOklch,
     type PaletteChip,
     type ThemeResult,
 } from '@vapor-ui/color-generator';
 
+import { DARK_BASIC_COLORS, LIGHT_BASIC_COLORS } from '../../../core/src/styles/tokens/color/basic-color';
 import { DTCG_SCHEMA, EXTRA_TOKENS, PRIMITIVE_GROUP_DESCRIPTIONS } from '../inputs/raws-meta';
 import { THEME_INPUT } from '../inputs/theme-input';
 import type { DtcgFile, DtcgGroup, DtcgLeaf } from '../types';
 
 type Mode = 'light' | 'dark';
+export type SeedMode = 'seed-from-core' | 'generator';
+
+const DEFAULT_SEED_MODE: SeedMode = 'seed-from-core';
 
 /**
  * Palettes the generator emits but raws doesn't ship. `cobalt` is in
@@ -28,17 +51,34 @@ const EXCLUDED_SCALES_PER_PALETTE: Record<string, Set<string>> = {
     gray: new Set(['000']),
 };
 
-const OKLCH_RE = /^oklch\(([-\d.]+) ([-\d.]+) ([-\d.]+)\)$/;
+const PALETTE_NAMES = [
+    'red',
+    'pink',
+    'grape',
+    'violet',
+    'blue',
+    'cyan',
+    'green',
+    'lime',
+    'yellow',
+    'orange',
+    'gray',
+] as const;
+
+// --- shared leaf builders ------------------------------------------------
+
+function hexToLeaf(hex: string): DtcgLeaf {
+    const normalized = hex.startsWith('#') ? hex.slice(1) : hex;
+    const [L, C, H] = hexToOklch(normalized);
+    return {
+        $value: { colorSpace: 'oklch', components: [L, C, H] },
+    };
+}
 
 function chipToLeaf(chip: PaletteChip): DtcgLeaf {
-    const match = OKLCH_RE.exec(chip.oklch);
-    if (!match) throw new Error(`Unexpected oklch literal: ${chip.oklch}`);
-    return {
-        $value: {
-            colorSpace: 'oklch',
-            components: [Number(match[1]), Number(match[2]), Number(match[3])],
-        },
-    };
+    // generator mode goes through the chip's `hex` so the stored OKLCH keeps
+    // engine precision; chip.oklch is pre-rounded to 2 decimals.
+    return hexToLeaf(chip.hex);
 }
 
 function baseLeaf(result: ThemeResult, key: 'color-white' | 'color-black'): DtcgLeaf {
@@ -48,6 +88,14 @@ function baseLeaf(result: ThemeResult, key: 'color-white' | 'color-black'): Dtcg
         $type: 'color',
         $description: PRIMITIVE_GROUP_DESCRIPTIONS[`colors.${key.slice('color-'.length)}`],
         ...chipToLeaf(chip),
+    };
+}
+
+function baseLeafFromHex(hex: string, descriptionKey: string): DtcgLeaf {
+    return {
+        $type: 'color',
+        $description: PRIMITIVE_GROUP_DESCRIPTIONS[descriptionKey],
+        ...hexToLeaf(hex),
     };
 }
 
@@ -69,7 +117,9 @@ function mergeExtra(colors: Record<string, unknown>, segments: string[], leaf: D
     cursor[segments[segments.length - 1]] = { ...leaf };
 }
 
-function buildColors(mode: Mode, result: ThemeResult): Record<string, unknown> {
+// --- generator mode (Phase B path, preserved) ----------------------------
+
+function buildColorsGenerator(mode: Mode, result: ThemeResult): Record<string, unknown> {
     const colors: Record<string, unknown> = {
         white: baseLeaf(result, 'color-white'),
         black: baseLeaf(result, 'color-black'),
@@ -94,7 +144,6 @@ function buildColors(mode: Mode, result: ThemeResult): Record<string, unknown> {
         const segments = path.split('.');
         if (segments[0] !== 'colors')
             throw new Error(`Primitive extra must start at 'colors.': ${path}`);
-        // Walking segments after 'colors' keeps the DTCG tree rooted at that top key.
         mergeExtra(colors, segments.slice(1), leaf);
     }
 
@@ -109,22 +158,64 @@ function buildColors(mode: Mode, result: ThemeResult): Record<string, unknown> {
     return colors;
 }
 
+// --- seed-from-core mode (default) ---------------------------------------
+
+type CorePalette = typeof LIGHT_BASIC_COLORS;
+
+function buildColorsFromCore(mode: Mode): Record<string, unknown> {
+    const source: CorePalette = mode === 'light' ? LIGHT_BASIC_COLORS : DARK_BASIC_COLORS;
+
+    const colors: Record<string, unknown> = {
+        white: baseLeafFromHex(source.white, 'colors.white'),
+        black: baseLeafFromHex(source.black, 'colors.black'),
+        canvas: baseLeafFromHex(source.canvas, 'colors.canvas'),
+    };
+
+    for (const paletteName of PALETTE_NAMES) {
+        const group = source[paletteName] as Record<string, string> | undefined;
+        if (!group) continue;
+        const description = PRIMITIVE_GROUP_DESCRIPTIONS[`colors.${paletteName}`];
+        const built: Record<string, unknown> = { $type: 'color' };
+        if (description) built.$description = description;
+        for (const [scale, hex] of Object.entries(group)) {
+            built[scale] = hexToLeaf(hex);
+        }
+        colors[paletteName] = built;
+    }
+
+    return colors;
+}
+
+// --- public entrypoint ---------------------------------------------------
+
 export interface GeneratedPrimitiveRaws {
     primitiveColorLight: DtcgFile;
     primitiveColorDark: DtcgFile;
 }
 
-/** Produces primitive-color raws from THEME_INPUT + EXTRA_TOKENS. */
-export function generatePrimitiveRaws(): GeneratedPrimitiveRaws {
+/** Produces primitive-color raws from the selected seed source. */
+export function generatePrimitiveRaws(mode: SeedMode = DEFAULT_SEED_MODE): GeneratedPrimitiveRaws {
+    if (mode === 'seed-from-core') {
+        return {
+            primitiveColorLight: {
+                $schema: DTCG_SCHEMA,
+                colors: buildColorsFromCore('light') as unknown as DtcgGroup,
+            },
+            primitiveColorDark: {
+                $schema: DTCG_SCHEMA,
+                colors: buildColorsFromCore('dark') as unknown as DtcgGroup,
+            },
+        };
+    }
     const result = generatePrimitiveColorPalette(THEME_INPUT);
     return {
         primitiveColorLight: {
             $schema: DTCG_SCHEMA,
-            colors: buildColors('light', result) as unknown as DtcgGroup,
+            colors: buildColorsGenerator('light', result) as unknown as DtcgGroup,
         },
         primitiveColorDark: {
             $schema: DTCG_SCHEMA,
-            colors: buildColors('dark', result) as unknown as DtcgGroup,
+            colors: buildColorsGenerator('dark', result) as unknown as DtcgGroup,
         },
     };
 }
@@ -132,8 +223,8 @@ export function generatePrimitiveRaws(): GeneratedPrimitiveRaws {
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RAWS_DIR = resolve(PACKAGE_ROOT, 'raws');
 
-function writeRaws(): void {
-    const { primitiveColorLight, primitiveColorDark } = generatePrimitiveRaws();
+function writeRaws(mode: SeedMode): void {
+    const { primitiveColorLight, primitiveColorDark } = generatePrimitiveRaws(mode);
     for (const [file, content] of [
         ['primitive-color.light.json', primitiveColorLight],
         ['primitive-color.dark.json', primitiveColorDark],
@@ -144,6 +235,18 @@ function writeRaws(): void {
     }
 }
 
+function parseModeFlag(argv: string[]): SeedMode {
+    const arg = argv.find((a) => a.startsWith('--mode='));
+    if (!arg) return DEFAULT_SEED_MODE;
+    const value = arg.slice('--mode='.length);
+    if (value !== 'seed-from-core' && value !== 'generator') {
+        throw new Error(`Unknown --mode: ${value}. Use seed-from-core or generator.`);
+    }
+    return value;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-    writeRaws();
+    const mode = parseModeFlag(process.argv.slice(2));
+    writeRaws(mode);
+    console.log(`Wrote primitive-color.{light,dark}.json using mode=${mode}.`);
 }
