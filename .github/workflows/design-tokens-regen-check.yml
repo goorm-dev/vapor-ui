@@ -1,0 +1,47 @@
+name: '[CI] Design Tokens Regen'
+
+# Guards @vapor-ui/design-tokens against silent drift between its inputs
+# (theme-input, raws-meta, the core-palette and core-semantic snapshots) and
+# the committed raws JSON. A PR that edits any of those must also commit the
+# raws they produce. The job regenerates raws in-place and fails on a dirty
+# tree.
+
+on:
+    pull_request:
+        paths:
+            - packages/design-tokens/src/inputs/**
+            - packages/design-tokens/src/scripts/generate-raws.ts
+            - packages/design-tokens/raws/**
+            - .github/workflows/design-tokens-regen-check.yml
+
+env:
+    TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+    TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    regen:
+        name: Verify raws match inputs
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout branch
+              uses: actions/checkout@v4
+
+            - name: Install
+              uses: ./.github/composite/install
+
+            - name: Regenerate raws
+              run: pnpm --filter @vapor-ui/design-tokens generate
+
+            - name: Fail on raws drift
+              run: |
+                  if ! git diff --quiet -- packages/design-tokens/raws; then
+                      echo "::error::packages/design-tokens/raws is out of sync with its inputs."
+                      echo "::error::Run 'pnpm --filter @vapor-ui/design-tokens generate' locally and commit the result."
+                      git --no-pager diff --stat -- packages/design-tokens/raws
+                      exit 1
+                  fi
+                  echo "raws are in sync with inputs."
