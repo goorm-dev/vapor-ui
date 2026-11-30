@@ -24,25 +24,23 @@ Every emit is derived from `raws/*.json`. CSS variable names follow `--vapor-${p
 
 The `generate-raws` script has two modes:
 
-### `seed-from-core` (default, active mode)
+### `generator` (default, active mode)
 
 ```bash
 pnpm --filter @vapor-ui/design-tokens generate
 # or explicitly
-pnpm --filter @vapor-ui/design-tokens generate -- --mode=seed-from-core
-```
-
-Reads the frozen snapshot at `src/inputs/core-palette-snapshot.ts` (captured from `@vapor-ui/core`'s hand-tuned HEX palette on 2026-11-30) and derives OKLCH via `hexToOklch` at engine precision. Each chip round-trips to the same HEX by construction.
-
-The snapshot is the authoritative seed source. Edits to primitive color values happen by updating this file, not by regen through the generator.
-
-### `generator` (dormant, waits on Figma alignment)
-
-```bash
 pnpm --filter @vapor-ui/design-tokens generate -- --mode=generator
 ```
 
-Runs `generatePrimitiveColorPalette` from `@vapor-ui/color-generator` driven by `src/inputs/theme-input.ts`. Today this produces values that drift from Vapor's shipped palette by up to ~70/255 per channel on saturated hues. Switching the active mode to `generator` requires the color-generator output to align with the Figma library plus a Playwright baseline regeneration. Tracked as a Pause task in `.claude/plans/sync-core-design-tokens.md`.
+Calls `generatePrimitiveColorPalette(THEME_INPUT)` from `@vapor-ui/color-generator`. With `src/inputs/theme-input.ts` left at `{}`, the engine uses its own defaults — `BASE_COLOR_HEX` for the 500 anchor of every palette plus the three-hue curve in `HUE_ANCHORS` — which is the target palette the Enhance-Color-Generator rework landed. To shift a palette, edit `theme-input.ts` or the engine constants; do not hand-edit `raws/*.json`, the CI regen check will revert the drift.
+
+### `seed-from-core` (rollback / bisection only)
+
+```bash
+pnpm --filter @vapor-ui/design-tokens generate -- --mode=seed-from-core
+```
+
+Reads the frozen snapshot at `src/inputs/core-palette-snapshot.ts` (captured from `@vapor-ui/core`'s hand-tuned HEX palette on 2026-11-30, pre-rework) and derives OKLCH via `hexToOklch` at engine precision. Every chip round-trips to the same HEX by construction. Use this only to compare the shipped palette against the pre-rework one — never as the SSOT.
 
 ## Non-color metadata
 
@@ -53,7 +51,7 @@ Runs `generatePrimitiveColorPalette` from `@vapor-ui/color-generator` driven by 
 Three invariants are enforced at `pnpm --filter @vapor-ui/design-tokens test`:
 
 1. **CSS parity** (`__tests__/css-parity.test.ts`): the set of emitted `--vapor-*` variable names matches the names `@vapor-ui/core`'s current compiled CSS declares, exactly.
-2. **Core parity** (`__tests__/core-parity.test.ts`): three-part gate — name set, semantic alias target identity (each `var(--vapor-color-X)` resolves to the same X as core), and sRGB value equivalence to core's HEX within ≤0.5/255 per channel.
+2. **Core parity** (`__tests__/core-parity.test.ts`): three-part gate — name set, semantic alias target identity (each `var(--vapor-color-X)` resolves to the same X as the pre-rework core did), and sRGB value equivalence to `generatePrimitiveColorPalette({}).chip.hex` within ≤0.5/255 per channel (asserts the shipped raws truly came from the color-generator defaults).
 3. **Regen parity** (`__tests__/regen-parity.test.ts`): the active `generate-raws` mode produces raws whose primitive color key set matches what is currently committed.
 
 ## Version policy
