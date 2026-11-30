@@ -142,22 +142,19 @@ const SEMANTIC_DARK: Record<string, DtcgLeaf> = {
 /**
  * Tokens that sit outside hue-curve generation.
  *
- * - `primitive.*.colors.canvas` carries the page background oklch per mode;
- *   semantics alias into it, so the generator skips it.
- * - `semantic.*` closes the Phase B coverage gap against @vapor-ui/core.
+ * `primitive` is empty: `seed-from-core` mode reads canvas straight from
+ * core's basic-color.ts, and `generator` mode will reintroduce canvas via
+ * `generate-raws` when the pipeline is reactivated (task #5).
+ *
+ * `semantic` closes the coverage gap against @vapor-ui/core's
+ * semantic-color.ts — bare/weak/strong/static/canvas role variants the
+ * color-generator doesn't emit — and overrides semantic raws where the
+ * hand-committed values disagree with core's current truth.
  */
 export const EXTRA_TOKENS: ExtraTokens = {
     primitive: {
-        light: {
-            'colors.canvas': {
-                $value: { colorSpace: 'oklch', components: [1, 0, 0] },
-            },
-        },
-        dark: {
-            'colors.canvas': {
-                $value: { colorSpace: 'oklch', components: [0.26, 0, 0] },
-            },
-        },
+        light: {},
+        dark: {},
     },
     semantic: {
         light: SEMANTIC_LIGHT,
