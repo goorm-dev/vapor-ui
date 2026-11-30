@@ -6,7 +6,6 @@ import { EXTRA_TOKENS } from '~/inputs/raws-meta';
 import { loadRaws } from '~/scripts/load-raws';
 
 import { expectedDarkVarNames, expectedLightVarNames } from './expected-core-names';
-import { KNOWN_PHASE_B_GAPS_DARK, KNOWN_PHASE_B_GAPS_LIGHT } from './known-phase-b-gaps';
 
 const VAR_DECL_RE = /^\s*(--vapor-[A-Za-z0-9-]+)\s*:/gm;
 
@@ -52,14 +51,10 @@ describe('emit-css parity with @vapor-ui/core', () => {
         expect(diff(emitted.dark, expectedDarkVarNames)).toEqual([]);
     });
     it('covers every core-declared CSS variable (light)', () => {
-        expect(diff(expectedLightVarNames, emitted.light)).toEqual(
-            [...KNOWN_PHASE_B_GAPS_LIGHT].sort(),
-        );
+        expect(diff(expectedLightVarNames, emitted.light)).toEqual([]);
     });
     it('covers every core-declared CSS variable (dark)', () => {
-        expect(diff(expectedDarkVarNames, emitted.dark)).toEqual(
-            [...KNOWN_PHASE_B_GAPS_DARK].sort(),
-        );
+        expect(diff(expectedDarkVarNames, emitted.dark)).toEqual([]);
     });
     it('emit-js vars object mirrors emit-css light names 1:1', () => {
         const js = emitJs(loadRaws(), EXTRA_TOKENS);
