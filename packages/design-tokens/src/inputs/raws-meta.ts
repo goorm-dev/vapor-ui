@@ -142,9 +142,9 @@ const SEMANTIC_DARK: Record<string, DtcgLeaf> = {
 /**
  * Tokens that sit outside hue-curve generation.
  *
- * `primitive` is empty: `seed-from-core` mode reads canvas straight from
- * core's basic-color.ts, and `generator` mode will reintroduce canvas via
- * `generate-raws` when the pipeline is reactivated (task #5).
+ * `primitive` holds `canvas`, which the color-generator does not produce
+ * but @vapor-ui/core and the website both consume as a stable primitive.
+ * It aliases to the lightest / darkest neutral the generator emits.
  *
  * `semantic` closes the coverage gap against @vapor-ui/core's
  * semantic-color.ts — bare/weak/strong/static/canvas role variants the
@@ -153,8 +153,12 @@ const SEMANTIC_DARK: Record<string, DtcgLeaf> = {
  */
 export const EXTRA_TOKENS: ExtraTokens = {
     primitive: {
-        light: {},
-        dark: {},
+        light: {
+            'colors.canvas': alias('colors.white'),
+        },
+        dark: {
+            'colors.canvas': alias('colors.gray.025'),
+        },
     },
     semantic: {
         light: SEMANTIC_LIGHT,

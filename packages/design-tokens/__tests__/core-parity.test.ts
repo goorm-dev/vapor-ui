@@ -1,26 +1,48 @@
 import { describe, expect, it } from 'vitest';
 
-import { DARK_BASIC_COLORS, LIGHT_BASIC_COLORS } from '~/inputs/core-palette-snapshot';
+import { generatePrimitiveColorPalette } from '@vapor-ui/color-generator';
+
 import { DARK_SEMANTIC_COLORS, LIGHT_SEMANTIC_COLORS } from '~/inputs/core-semantic-snapshot';
 import { emitCss } from '~/emitters/emit-css';
 import { EXTRA_TOKENS } from '~/inputs/raws-meta';
 import { loadRaws } from '~/scripts/load-raws';
 
 /**
- * Three-part gate for Phase C: design-tokens emits the semantic layer
- * core consumes today. (a) name set, (b) semantic alias target identity,
- * (c) primitive value equivalence between OKLCH-authored and HEX-legacy
- * within a per-channel rounding tolerance.
+ * Three-part gate for the SSOT: design-tokens emits what @vapor-ui/core
+ * consumes today, driven by the color-generator rework on
+ * Enhance-Color-Generator.
  *
- *     (a) → css-parity.test.ts asserts the var-name set is identical.
- *     (b) → tested here for every semantic var that core resolves to
- *           a `var(--vapor-color-X)` reference.
- *     (c) → tested here for every primitive HEX core declares; the
- *           design-tokens OKLCH round-trips to a sRGB that lands within
- *           PER_CHANNEL_TOLERANCE of core's HEX.
+ *     (a) name set — covered in css-parity.test.ts.
+ *     (b) semantic alias target identity — asserted here against the
+ *         snapshot of @vapor-ui/core's semantic-color.ts: every emitted
+ *         `var(--vapor-color-X)` resolves to the same X that core used
+ *         to resolve to.
+ *     (c) primitive value equivalence to the generator — asserted here
+ *         against `generatePrimitiveColorPalette({})`: every emitted
+ *         primitive OKLCH, round-tripped to sRGB, lands within
+ *         PER_CHANNEL_TOLERANCE of the chip HEX the engine produces.
+ *
+ * The old (c) compared emit to @vapor-ui/core's hand-tuned HEX. That
+ * invariant lived only during the Phase C seed-from-core bridge; the
+ * Enhance-Color-Generator rework intentionally shifts those values, so
+ * the generator chip is now the reference.
  */
 
 const PER_CHANNEL_TOLERANCE = 0.5; // on the 0-255 scale, before rounding to HEX
+
+const generatorTheme = generatePrimitiveColorPalette({});
+
+function paletteToFlatHex(
+    tokens: typeof generatorTheme.lightModeTokens | typeof generatorTheme.darkModeTokens,
+): Flat {
+    const out: Flat = {};
+    for (const palette of tokens.palettes) {
+        for (const [scale, chip] of Object.entries(palette.chips)) {
+            out[`--vapor-color-${palette.name}-${scale}`] = chip.hex;
+        }
+    }
+    return out;
+}
 
 // --- CSS parsing ---------------------------------------------------------
 
@@ -57,11 +79,11 @@ function flattenColors(obj: Record<string, unknown>, basePath: string[]): Flat {
 }
 
 const coreLight: Flat = {
-    ...flattenColors(LIGHT_BASIC_COLORS as Record<string, unknown>, ['color']),
+    ...paletteToFlatHex(generatorTheme.lightModeTokens),
     ...flattenColors(LIGHT_SEMANTIC_COLORS as Record<string, unknown>, ['color']),
 };
 const coreDark: Flat = {
-    ...flattenColors(DARK_BASIC_COLORS as Record<string, unknown>, ['color']),
+    ...paletteToFlatHex(generatorTheme.darkModeTokens),
     ...flattenColors(DARK_SEMANTIC_COLORS as Record<string, unknown>, ['color']),
 };
 

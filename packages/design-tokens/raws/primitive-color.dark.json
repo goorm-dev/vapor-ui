@@ -1178,6 +1178,11 @@
                     ]
                 }
             }
+        },
+        "canvas": {
+            "$value": "{colors.gray.025}",
+            "$type": "color",
+            "$description": "Background canvas scale. Currently defined at the primitive level but carries semantic intent."
         }
     }
 }
