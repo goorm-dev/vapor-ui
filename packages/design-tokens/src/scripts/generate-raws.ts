@@ -3,18 +3,20 @@
  *
  * Two modes:
  *
- *  - `seed-from-core` (default): reads core's hand-committed
- *    `LIGHT_BASIC_COLORS` / `DARK_BASIC_COLORS` as the HEX source of truth
- *    and derives OKLCH via `hexToOklch` at engine precision. Round-trips
- *    back to the same HEX by construction. This is the active mode until
- *    the color-generator's output aligns with the Figma library (task #5 in
- *    .claude/plans/sync-core-design-tokens.md).
+ *  - `generator` (default): calls `generatePrimitiveColorPalette(THEME_INPUT)`
+ *    from `@vapor-ui/color-generator`. With `THEME_INPUT = {}` the engine
+ *    uses its built-in defaults (`BASE_COLOR_HEX` for the 500 anchor of
+ *    every palette plus the three-hue curve from `HUE_ANCHORS`), which is
+ *    the Enhance-Color-Generator rework's target palette.
  *
- *  - `generator`: the Phase B path — `generatePrimitiveColorPalette`
- *    driven by `THEME_INPUT`. Preserved so a future regen can switch back
- *    once the generator is aligned with the Figma library.
+ *  - `seed-from-core`: reads the frozen HEX palette captured from the old
+ *    `@vapor-ui/core` tokens (`core-palette-snapshot.ts`) and derives OKLCH
+ *    via `hexToOklch` at engine precision. Round-trips back to the same
+ *    HEX by construction. Kept as an emergency rollback path for bisecting
+ *    visual regressions against the pre-rework palette; not the active
+ *    SSOT.
  *
- * CLI: `tsx src/scripts/generate-raws.ts [--mode=seed-from-core|generator]`.
+ * CLI: `tsx src/scripts/generate-raws.ts [--mode=generator|seed-from-core]`.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -35,7 +37,7 @@ import type { DtcgFile, DtcgGroup, DtcgLeaf } from '../types';
 type Mode = 'light' | 'dark';
 export type SeedMode = 'seed-from-core' | 'generator';
 
-const DEFAULT_SEED_MODE: SeedMode = 'seed-from-core';
+const DEFAULT_SEED_MODE: SeedMode = 'generator';
 
 /**
  * Palettes the generator emits but raws doesn't ship. `cobalt` is in
