@@ -43,7 +43,7 @@ export const header = componentStyle({
 
 export const title = componentStyle([
     typography({ style: 'subtitle1' }),
-    { color: vars.color.foreground.normal },
+    { textAlign: 'center', color: vars.color.foreground.normal },
 ]);
 
 export const grid = componentStyle({
@@ -56,6 +56,7 @@ export const weekday = componentStyle([
     {
         padding: 0,
         height: vars.size.dimension[500],
+        textAlign: 'center',
         color: vars.color.foreground.hint,
     },
 ]);
