@@ -274,6 +274,9 @@ importers:
       '@vapor-ui/css-generator':
         specifier: workspace:*
         version: link:../../packages/css-generator
+      '@vapor-ui/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
       '@vapor-ui/icons':
         specifier: workspace:*
         version: link:../../packages/icons
