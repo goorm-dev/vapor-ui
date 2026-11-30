@@ -42,6 +42,7 @@
     "scripts": {
         "build": "rimraf dist && tsx src/scripts/build.ts",
         "clean": "rimraf dist node_modules .turbo",
+        "generate": "tsx src/scripts/generate-raws.ts",
         "lint": "eslint ./src",
         "test": "vitest --run",
         "test:watch": "vitest",
@@ -51,6 +52,7 @@
         "@repo/eslint-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/node": "^22.20.5",
+        "@vapor-ui/color-generator": "workspace:^",
         "eslint": "catalog:",
         "rimraf": "^6.1.4",
         "tsx": "^4.23.15",
