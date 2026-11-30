@@ -1,6 +1,7 @@
 export {
     ComboboxRoot as Root,
     ComboboxInputGroup as InputGroup,
+    ComboboxTrigger as Trigger,
     ComboboxPopup as Popup,
     ComboboxItem as Item,
     ComboboxGroup as Group,
@@ -10,9 +11,12 @@ export {
 
     // primitives
     ComboboxInputGroupPrimitive as InputGroupPrimitive,
+    ComboboxInputIconPrimitive as InputIconPrimitive,
     ComboboxInputPrimitive as InputPrimitive,
     ComboboxClearPrimitive as ClearPrimitive,
     ComboboxTriggerPrimitive as TriggerPrimitive,
+    ComboboxValuePrimitive as ValuePrimitive,
+    ComboboxTriggerIconPrimitive as TriggerIconPrimitive,
     ComboboxPortalPrimitive as PortalPrimitive,
     ComboboxPositionerPrimitive as PositionerPrimitive,
     ComboboxPopupPrimitive as PopupPrimitive,
