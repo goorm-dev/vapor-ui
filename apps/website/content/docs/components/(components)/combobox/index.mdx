@@ -50,6 +50,12 @@ Combobox의 다양한 상태(비활성화, 읽기 전용, 오류)를 설정합�
 
 <Demo file="components/(components)/combobox/demos/combobox-with-field.tsx" />
 
+### With Trigger
+
+`Combobox.Trigger`를 두면 선택한 옵션을 보여 주는 버튼이 열림 버튼이 되고, 검색 입력창은 팝업 안으로 옮겨집니다. `Combobox.Popup`의 첫 번째 자식으로 `Combobox.InputGroup`을 두면 목록 위에 표시됩니다. `Combobox.Root`의 `placeholder`는 버튼에, `Combobox.InputGroup`의 `placeholder`는 팝업 안 입력창에 표시됩니다. 팝업에 접근 가능한 이름이 필요하므로 `Combobox.Root`에 `aria-label` 또는 `aria-labelledby`를 지정합니다.
+
+<Demo file="components/(components)/combobox/demos/combobox-with-trigger.tsx" />
+
 ## Props Table
 
 ---
@@ -66,6 +72,10 @@ Combobox의 다양한 상태(비활성화, 읽기 전용, 오류)를 설정합�
 
 <ComponentPropsTable componentName="combobox-input-group-primitive" />
 
+#### Combobox.InputIconPrimitive
+
+<ComponentPropsTable componentName="combobox-input-icon-primitive" />
+
 #### Combobox.InputPrimitive
 
 <ComponentPropsTable componentName="combobox-input-primitive" />
@@ -74,9 +84,21 @@ Combobox의 다양한 상태(비활성화, 읽기 전용, 오류)를 설정합�
 
 <ComponentPropsTable componentName="combobox-clear-primitive" />
 
+### Combobox.Trigger
+
+<ComponentPropsTable componentName="combobox-trigger" />
+
 #### Combobox.TriggerPrimitive
 
 <ComponentPropsTable componentName="combobox-trigger-primitive" />
+
+#### Combobox.ValuePrimitive
+
+<ComponentPropsTable componentName="combobox-value-primitive" />
+
+#### Combobox.TriggerIconPrimitive
+
+<ComponentPropsTable componentName="combobox-trigger-icon-primitive" />
 
 ### Combobox.Popup
 
