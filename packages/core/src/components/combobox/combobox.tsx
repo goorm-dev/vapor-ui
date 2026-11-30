@@ -4,7 +4,12 @@ import type { ReactNode } from 'react';
 import { forwardRef, isValidElement } from 'react';
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
-import { ChevronDownOutlineIcon, CloseOutlineIcon, ConfirmOutlineIcon } from '@vapor-ui/icons';
+import {
+    ChevronDownOutlineIcon,
+    ConfirmOutlineIcon,
+    ErrorCircleIcon,
+    SearchOutlineIcon,
+} from '@vapor-ui/icons';
 
 import { useRenderElement } from '~/hooks/use-render-element';
 import { createContext } from '~/libs/create-context';
@@ -44,6 +49,27 @@ const withCollections = (nodes: unknown[]) =>
 const defaultIconProps = (children: ReactNode) =>
     isValidElement(children) ? undefined : { width: '100%', height: '100%' };
 
+/**
+ * Splits the direct children of `Combobox.Popup` into the fixed order it renders them in: search field, empty message, then the list. A search field or empty message wrapped in another component is not recognized and stays in the list.
+ */
+const sortPopupChildren = (nodes: unknown[]) => {
+    const sorted = { fields: [] as ReactNode[], empties: [] as ReactNode[], rest: [] as unknown[] };
+
+    for (const node of nodes) {
+        const type = isValidElement(node) ? node.type : undefined;
+
+        if (type === ComboboxInputGroup || type === ComboboxInputGroupPrimitive) {
+            sorted.fields.push(node as ReactNode);
+        } else if (type === ComboboxEmpty) {
+            sorted.empties.push(node as ReactNode);
+        } else {
+            sorted.rest.push(node);
+        }
+    }
+
+    return sorted;
+};
+
 /* -------------------------------------------------------------------------------------------------
  * Combobox.Root
  * -----------------------------------------------------------------------------------------------*/
@@ -74,7 +100,7 @@ ComboboxRoot.displayName = 'Combobox.Root';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Frame that holds the input, clear button, and trigger, and is the element the popup anchors to. Renders a `<div>` element.
+ * Frame that holds the search icon, input, and clear button. The popup anchors to it when it sits outside `Combobox.Popup`. Renders a `<div>` element.
  */
 export const ComboboxInputGroupPrimitive = forwardRef<
     HTMLDivElement,
@@ -97,18 +123,55 @@ export const ComboboxInputGroupPrimitive = forwardRef<
 ComboboxInputGroupPrimitive.displayName = 'Combobox.InputGroupPrimitive';
 
 /* -------------------------------------------------------------------------------------------------
+ * Combobox.InputIconPrimitive
+ * -----------------------------------------------------------------------------------------------*/
+
+/**
+ * Icon shown before the input, a magnifier by default. Hidden from assistive technologies. Renders a `<span>` element.
+ */
+export const ComboboxInputIconPrimitive = forwardRef<
+    HTMLSpanElement,
+    ComboboxInputIconPrimitive.Props
+>((props, ref) => {
+    const { render, className, children: childrenProp, ...componentProps } = resolveStyles(props);
+
+    const { size } = useComboboxContext();
+
+    const childrenRender = createRender(childrenProp, <SearchOutlineIcon />);
+    const children = useRenderElement({
+        render: childrenRender,
+        props: defaultIconProps(childrenProp),
+    });
+
+    return useRenderElement({
+        ref,
+        render,
+        defaultTagName: 'span',
+        props: {
+            'aria-hidden': true,
+            className: cn(styles.icon({ size }), className),
+            children,
+            ...componentProps,
+        },
+    });
+});
+ComboboxInputIconPrimitive.displayName = 'Combobox.InputIconPrimitive';
+
+/* -------------------------------------------------------------------------------------------------
  * Combobox.InputPrimitive
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Text field where the user types to filter the options. Takes `placeholder` from `Combobox.Root` and the accessible name from the surrounding `Field.Label` or the `aria-label` and `aria-labelledby` of `Combobox.Root`. Renders an `<input>` element.
+ * Text field where the user types to filter the options. Takes `placeholder` from `Combobox.Root` unless it has its own, and the accessible name from the surrounding `Field.Label` or the `aria-label` and `aria-labelledby` of `Combobox.Root`. Renders an `<input>` element.
  */
 export const ComboboxInputPrimitive = forwardRef<HTMLInputElement, ComboboxInputPrimitive.Props>(
     (props, ref) => {
-        const { className, ...componentProps } = resolveStyles(props);
+        const { placeholder: placeholderProp, className, ...componentProps } = resolveStyles(props);
 
         const context = useComboboxContext();
-        const { size, invalid, placeholder } = context;
+        const { size, invalid } = context;
+
+        const placeholder = placeholderProp ?? context.placeholder;
         const dataAttrs = createDataAttributes({ invalid });
 
         return (
@@ -145,7 +208,7 @@ export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClea
 
         const { size, readOnly } = useComboboxContext();
 
-        const childrenRender = createRender(childrenProp, <CloseOutlineIcon />);
+        const childrenRender = createRender(childrenProp, <ErrorCircleIcon />);
         const children = useRenderElement({
             render: childrenRender,
             props: defaultIconProps(childrenProp),
@@ -157,7 +220,7 @@ export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClea
             <BaseCombobox.Clear
                 ref={ref}
                 aria-label={ariaLabel}
-                className={cn(styles.iconButton({ size }), className)}
+                className={cn(styles.icon({ size }), styles.clear, className)}
                 {...componentProps}
             >
                 {children}
@@ -172,18 +235,73 @@ ComboboxClearPrimitive.displayName = 'Combobox.ClearPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Button with a chevron icon that opens and closes the popup. Renders a `<button>` element.
+ * Field-styled button that opens the popup, for the pattern where the search input sits inside `Combobox.Popup`. Takes the accessible name from the `aria-label` and `aria-labelledby` of `Combobox.Root`. Renders a `<button>` element.
  */
 export const ComboboxTriggerPrimitive = forwardRef<
     HTMLButtonElement,
     ComboboxTriggerPrimitive.Props
 >((props, ref) => {
-    const {
-        'aria-label': ariaLabel = 'Open popup',
-        className,
-        children: childrenProp,
-        ...componentProps
-    } = resolveStyles(props);
+    const { className, ...componentProps } = resolveStyles(props);
+
+    const context = useComboboxContext();
+    const { size, invalid } = context;
+    const dataAttrs = createDataAttributes({ invalid });
+
+    return (
+        <BaseCombobox.Trigger
+            ref={ref}
+            aria-label={context['aria-label']}
+            aria-labelledby={context['aria-labelledby']}
+            aria-invalid={invalid || undefined}
+            className={cn(styles.trigger({ size, invalid }), className)}
+            {...dataAttrs}
+            {...componentProps}
+        />
+    );
+});
+ComboboxTriggerPrimitive.displayName = 'Combobox.TriggerPrimitive';
+
+/* -------------------------------------------------------------------------------------------------
+ * Combobox.ValuePrimitive
+ * -----------------------------------------------------------------------------------------------*/
+
+/**
+ * Shows the label of the selected option inside the trigger, or `placeholder` from `Combobox.Root` while nothing is selected. Renders a `<span>` element.
+ */
+export const ComboboxValuePrimitive = forwardRef<HTMLSpanElement, ComboboxValuePrimitive.Props>(
+    (props, ref) => {
+        const { render, className, children, ...componentProps } = resolveStyles(props);
+
+        const { size, placeholder } = useComboboxContext();
+
+        return useRenderElement({
+            ref,
+            render,
+            defaultTagName: 'span',
+            props: {
+                className: cn(styles.value({ size }), className),
+                children: (
+                    <BaseCombobox.Value placeholder={placeholder}>{children}</BaseCombobox.Value>
+                ),
+                ...componentProps,
+            },
+        });
+    },
+);
+ComboboxValuePrimitive.displayName = 'Combobox.ValuePrimitive';
+
+/* -------------------------------------------------------------------------------------------------
+ * Combobox.TriggerIconPrimitive
+ * -----------------------------------------------------------------------------------------------*/
+
+/**
+ * Chevron icon in the trigger that shows the popup can be opened. Renders a `<span>` element.
+ */
+export const ComboboxTriggerIconPrimitive = forwardRef<
+    HTMLSpanElement,
+    ComboboxTriggerIconPrimitive.Props
+>((props, ref) => {
+    const { className, children: childrenProp, ...componentProps } = resolveStyles(props);
 
     const { size } = useComboboxContext();
 
@@ -194,32 +312,52 @@ export const ComboboxTriggerPrimitive = forwardRef<
     });
 
     return (
-        <BaseCombobox.Trigger
+        <BaseCombobox.Icon
             ref={ref}
-            aria-label={ariaLabel}
-            className={cn(styles.iconButton({ size }), className)}
+            className={cn(styles.icon({ size }), className)}
             {...componentProps}
         >
             {children}
-        </BaseCombobox.Trigger>
+        </BaseCombobox.Icon>
     );
 });
-ComboboxTriggerPrimitive.displayName = 'Combobox.TriggerPrimitive';
+ComboboxTriggerIconPrimitive.displayName = 'Combobox.TriggerIconPrimitive';
+
+/* -------------------------------------------------------------------------------------------------
+ * Combobox.Trigger
+ * -----------------------------------------------------------------------------------------------*/
+
+/**
+ * Combines `Combobox.TriggerPrimitive`, `Combobox.ValuePrimitive`, and `Combobox.TriggerIconPrimitive` into a single part that shows the selected option and a chevron icon. Put a `Combobox.InputGroup` inside `Combobox.Popup` to search from the popup. Renders a `<button>` element.
+ */
+export const ComboboxTrigger = forwardRef<HTMLButtonElement, ComboboxTrigger.Props>(
+    (props, ref) => {
+        return (
+            <ComboboxTriggerPrimitive ref={ref} {...props}>
+                <ComboboxValuePrimitive />
+                <ComboboxTriggerIconPrimitive />
+            </ComboboxTriggerPrimitive>
+        );
+    },
+);
+ComboboxTrigger.displayName = 'Combobox.Trigger';
 
 /* -------------------------------------------------------------------------------------------------
  * Combobox.InputGroup
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Combines `Combobox.InputGroupPrimitive`, `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`, and `Combobox.TriggerPrimitive` into a single part. Use the primitives to change what it holds. Renders a `<div>` element.
+ * Combines `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive` into a single part. Use it at the top level so the input opens the popup, or as a direct child of `Combobox.Popup` to search from a `Combobox.Trigger`. Use the primitives to change what it holds. Renders a `<div>` element.
  */
 export const ComboboxInputGroup = forwardRef<HTMLDivElement, ComboboxInputGroup.Props>(
     (props, ref) => {
+        const { placeholder, ...componentProps } = props;
+
         return (
-            <ComboboxInputGroupPrimitive ref={ref} {...props}>
-                <ComboboxInputPrimitive />
+            <ComboboxInputGroupPrimitive ref={ref} {...componentProps}>
+                <ComboboxInputIconPrimitive />
+                <ComboboxInputPrimitive placeholder={placeholder} />
                 <ComboboxClearPrimitive />
-                <ComboboxTriggerPrimitive />
             </ComboboxInputGroupPrimitive>
         );
     },
@@ -279,18 +417,22 @@ ComboboxPositionerPrimitive.displayName = 'Combobox.PositionerPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * The popup panel that holds the list. Renders a `<div>` element.
+ * The popup panel that holds the list. Resets `placeholder` and `invalid` for the parts inside it, so a search input here never shows the trigger's placeholder or invalid border. Renders a `<div>` element.
  */
 export const ComboboxPopupPrimitive = forwardRef<HTMLDivElement, ComboboxPopupPrimitive.Props>(
     (props, ref) => {
         const { className, ...componentProps } = resolveStyles(props);
 
+        const context = useComboboxContext();
+
         return (
-            <BaseCombobox.Popup
-                ref={ref}
-                className={cn(styles.popup, className)}
-                {...componentProps}
-            />
+            <ComboboxProvider value={{ ...context, placeholder: undefined, invalid: false }}>
+                <BaseCombobox.Popup
+                    ref={ref}
+                    className={cn(styles.popup, className)}
+                    {...componentProps}
+                />
+            </ComboboxProvider>
         );
     },
 );
@@ -301,18 +443,23 @@ ComboboxPopupPrimitive.displayName = 'Combobox.PopupPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Scrollable container for the options. Renders a `<div>` element.
+ * Scrollable container for the options. Sets `data-has-value` while an option is selected, which reserves the space for the check marks in its items. Renders a `<div>` element.
  */
 export const ComboboxListPrimitive = forwardRef<HTMLDivElement, ComboboxListPrimitive.Props>(
     (props, ref) => {
         const { className, ...componentProps } = resolveStyles(props);
 
         return (
-            <BaseCombobox.List
-                ref={ref}
-                className={cn(styles.list, className)}
-                {...componentProps}
-            />
+            <BaseCombobox.Value>
+                {(selected: unknown) => (
+                    <BaseCombobox.List
+                        ref={ref}
+                        data-has-value={selected != null ? '' : undefined}
+                        className={cn(styles.list, className)}
+                        {...componentProps}
+                    />
+                )}
+            </BaseCombobox.Value>
         );
     },
 );
@@ -323,23 +470,29 @@ ComboboxListPrimitive.displayName = 'Combobox.ListPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Combines `Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, and `Combobox.ListPrimitive` into a single part that opens below the input group. Use the primitives to change the side, alignment, or container. Renders a `<div>` element.
+ * Combines `Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, and `Combobox.ListPrimitive` into a single part that opens below the input group or the trigger. Direct children are sorted: a `Combobox.InputGroup` first, then `Combobox.Empty`, then everything else in the list. Use the primitives to change the side, alignment, or container. Renders a `<div>` element.
  */
 export const ComboboxPopup = forwardRef<HTMLDivElement, ComboboxPopup.Props>((props, ref) => {
     const { children, ...componentProps } = props;
 
-    const nodes = Array.isArray(children) ? children : [children];
-    const isEmpty = (node: unknown) => isValidElement(node) && node.type === ComboboxEmpty;
+    const context = useComboboxContext();
+    const { fields, empties, rest } = sortPopupChildren(
+        Array.isArray(children) ? children : [children],
+    );
 
-    const empties = nodes.filter(isEmpty) as ReactNode[];
-    const listChildren = withCollections(nodes.filter((node) => !isEmpty(node)));
+    // With a search field inside, Base UI makes the popup a dialog, which needs the same name as the trigger.
+    const popupName =
+        fields.length > 0
+            ? { 'aria-label': context['aria-label'], 'aria-labelledby': context['aria-labelledby'] }
+            : undefined;
 
     return (
         <ComboboxPortalPrimitive>
             <ComboboxPositionerPrimitive>
-                <ComboboxPopupPrimitive ref={ref} {...componentProps}>
+                <ComboboxPopupPrimitive ref={ref} {...popupName} {...componentProps}>
+                    {fields}
                     {empties}
-                    <ComboboxListPrimitive>{listChildren}</ComboboxListPrimitive>
+                    <ComboboxListPrimitive>{withCollections(rest)}</ComboboxListPrimitive>
                 </ComboboxPopupPrimitive>
             </ComboboxPositionerPrimitive>
         </ComboboxPortalPrimitive>
@@ -374,13 +527,18 @@ ComboboxItemPrimitive.displayName = 'Combobox.ItemPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Check mark shown while the item is selected. Renders a `<span>` element.
+ * Check mark shown while the item is selected. Stays mounted while the item is not selected, so the list can reserve its space. Renders a `<span>` element.
  */
 export const ComboboxItemIndicatorPrimitive = forwardRef<
     HTMLSpanElement,
     ComboboxItemIndicatorPrimitive.Props
 >((props, ref) => {
-    const { className, children: childrenProp, ...componentProps } = resolveStyles(props);
+    const {
+        keepMounted = true,
+        className,
+        children: childrenProp,
+        ...componentProps
+    } = resolveStyles(props);
 
     const childrenRender = createRender(childrenProp, <ConfirmOutlineIcon />);
     const children = useRenderElement({
@@ -391,6 +549,7 @@ export const ComboboxItemIndicatorPrimitive = forwardRef<
     return (
         <BaseCombobox.ItemIndicator
             ref={ref}
+            keepMounted={keepMounted}
             className={cn(styles.itemIndicator, className)}
             {...componentProps}
         >
@@ -405,16 +564,16 @@ ComboboxItemIndicatorPrimitive.displayName = 'Combobox.ItemIndicatorPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Combines `Combobox.ItemPrimitive` and `Combobox.ItemIndicatorPrimitive` into a single part, with the check mark after the label. Renders a `<div>` element.
+ * Combines `Combobox.ItemPrimitive` and `Combobox.ItemIndicatorPrimitive` into a single part, with the check mark before the label. Renders a `<div>` element.
  */
 export const ComboboxItem = forwardRef<HTMLDivElement, ComboboxItem.Props>((props, ref) => {
     const { children, ...componentProps } = props;
 
     return (
         <ComboboxItemPrimitive ref={ref} {...componentProps}>
-            {children}
-
             <ComboboxItemIndicatorPrimitive />
+
+            {children}
         </ComboboxItemPrimitive>
     );
 });
@@ -510,17 +669,17 @@ type ComboboxContext = ComboboxVariants &
 export interface ComboboxRootProps<Value = unknown>
     extends ComboboxVariants, Omit<BaseCombobox.Root.Props<Value, false>, 'multiple'> {
     /**
-     * Text shown in the input when it is empty.
+     * Text shown in the closed control while nothing is selected: the input of a top-level `Combobox.InputGroup`, or the value of `Combobox.Trigger`. A search input inside `Combobox.Popup` doesn't use it. Give that input its own `placeholder`.
      */
     placeholder?: string;
 
     /**
-     * Accessible name for the input, for use when there is no visible `Field.Label`.
+     * Accessible name for the input or trigger, for use when there is no visible `Field.Label`.
      */
     'aria-label'?: string;
 
     /**
-     * Id of the element that labels the input, for use when there is no `Field.Label`.
+     * Id of the element that labels the input or trigger, for use when there is no `Field.Label`.
      */
     'aria-labelledby'?: string;
 
@@ -542,7 +701,7 @@ export namespace ComboboxInputGroupPrimitive {
     export type State = BaseCombobox.InputGroup.State;
     export interface Props extends VaporUIComponentProps<typeof BaseCombobox.InputGroup, State> {
         /**
-         * Content shown inside the group, such as `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`, and `Combobox.TriggerPrimitive`.
+         * Content shown inside the group, such as `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive`.
          */
         children?: BaseCombobox.InputGroup.Props['children'];
     }
@@ -552,9 +711,24 @@ export namespace ComboboxInputGroup {
     export type State = ComboboxInputGroupPrimitive.State;
     export interface Props extends ComboboxInputGroupPrimitive.Props {
         /**
-         * Not rendered: the group always holds the input, clear button, and trigger. Use `Combobox.InputGroupPrimitive` to compose custom content.
+         * Not rendered: the group always holds the search icon, input, and clear button. Use `Combobox.InputGroupPrimitive` to compose custom content.
          */
         children?: BaseCombobox.InputGroup.Props['children'];
+
+        /**
+         * Text shown in the input when it is empty. Defaults to `placeholder` on `Combobox.Root`, except inside `Combobox.Popup`, where there is no default.
+         */
+        placeholder?: ComboboxInputPrimitive.Props['placeholder'];
+    }
+}
+
+export namespace ComboboxInputIconPrimitive {
+    export type State = {};
+    export interface Props extends VaporUIComponentProps<'span', State> {
+        /**
+         * Icon shown in place of the default search icon.
+         */
+        children?: ReactNode;
     }
 }
 
@@ -577,9 +751,39 @@ export namespace ComboboxTriggerPrimitive {
     export type State = BaseCombobox.Trigger.State;
     export interface Props extends VaporUIComponentProps<typeof BaseCombobox.Trigger, State> {
         /**
-         * Icon shown in place of the default chevron icon.
+         * Content shown inside the trigger, such as `Combobox.ValuePrimitive` and `Combobox.TriggerIconPrimitive`.
          */
         children?: BaseCombobox.Trigger.Props['children'];
+    }
+}
+
+export namespace ComboboxTrigger {
+    export type State = ComboboxTriggerPrimitive.State;
+    export interface Props extends ComboboxTriggerPrimitive.Props {
+        /**
+         * Not rendered: the trigger always shows the selected option and a chevron icon. Use `Combobox.TriggerPrimitive` to compose custom content.
+         */
+        children?: BaseCombobox.Trigger.Props['children'];
+    }
+}
+
+export namespace ComboboxValuePrimitive {
+    export type State = {};
+    export interface Props extends Omit<VaporUIComponentProps<'span', State>, 'children'> {
+        /**
+         * Content shown in place of the selected option's label. Pass a function to format the selected value.
+         */
+        children?: BaseCombobox.Value.Props['children'];
+    }
+}
+
+export namespace ComboboxTriggerIconPrimitive {
+    export type State = BaseCombobox.Icon.State;
+    export interface Props extends VaporUIComponentProps<typeof BaseCombobox.Icon, State> {
+        /**
+         * Icon shown in place of the default chevron icon.
+         */
+        children?: ReactNode;
     }
 }
 
@@ -597,7 +801,7 @@ export namespace ComboboxPopupPrimitive {
     export type State = BaseCombobox.Popup.State;
     export interface Props extends VaporUIComponentProps<typeof BaseCombobox.Popup, State> {
         /**
-         * Content shown in the popup, such as `Combobox.ListPrimitive`.
+         * Content shown in the popup, such as `Combobox.InputGroupPrimitive` and `Combobox.ListPrimitive`.
          */
         children?: BaseCombobox.Popup.Props['children'];
     }
@@ -620,7 +824,7 @@ export namespace ComboboxPopup {
     export type State = ComboboxPopupPrimitive.State;
     export interface Props extends Omit<ComboboxPopupPrimitive.Props, 'children'> {
         /**
-         * Options shown in the list. Pass a function to render each item of `items` on `Combobox.Root` so the list is filtered, or render `Combobox.Item`, `Combobox.Group`, and `Combobox.Separator` elements directly. A direct child `Combobox.Empty` is placed above the list and may sit beside the function.
+         * Options shown in the list. Pass a function to render each item of `items` on `Combobox.Root` so the list is filtered, or render `Combobox.Item`, `Combobox.Group`, and `Combobox.Separator` elements directly. A direct child `Combobox.InputGroup` is placed first and a direct child `Combobox.Empty` next, both above the list, and may sit beside the function.
          */
         children?: ComboboxChildren;
     }
@@ -650,7 +854,7 @@ export namespace ComboboxItem {
     export type State = ComboboxItemPrimitive.State;
     export interface Props extends ComboboxItemPrimitive.Props {
         /**
-         * Label of the option, such as its text or an icon with text. The check mark is added after it.
+         * Label of the option, such as its text or an icon with text. The check mark is added before it.
          */
         children?: BaseCombobox.Item.Props['children'];
     }
