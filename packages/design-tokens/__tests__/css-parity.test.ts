@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { emitCss } from '~/emitters/emit-css';
+import { emitJs } from '~/emitters/emit-js';
 import { loadRaws } from '~/scripts/load-raws';
 import { expectedDarkVarNames, expectedLightVarNames } from './expected-core-names';
 import { KNOWN_PHASE_B_GAPS_DARK, KNOWN_PHASE_B_GAPS_LIGHT } from './known-phase-b-gaps';
@@ -61,4 +62,23 @@ describe('emit-css parity with @vapor-ui/core', () => {
             [...KNOWN_PHASE_B_GAPS_DARK].sort(),
         );
     });
+
+    it('emit-js vars object mirrors emit-css light names 1:1', () => {
+        const js = emitJs(loadRaws());
+        const varsSection = extractConstSource(js.code, 'vars');
+        const varsRe = /"var\(--vapor-([^)]+)\)"/g;
+        const jsNames = new Set<string>();
+        for (const match of varsSection.matchAll(varsRe)) {
+            jsNames.add(`--vapor-${match[1]}`);
+        }
+        expect(diff(jsNames, emitted.light)).toEqual([]);
+        expect(diff(emitted.light, jsNames)).toEqual([]);
+    });
 });
+
+function extractConstSource(code: string, name: string): string {
+    const re = new RegExp(`export const ${name} =([\\s\\S]*?)^};`, 'm');
+    const match = code.match(re);
+    if (!match) throw new Error(`could not find const ${name} in emit-js output`);
+    return match[1];
+}
