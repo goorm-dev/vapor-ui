@@ -106,6 +106,9 @@ export const day = componentStyle([
                 borderEndEndRadius: vars.size.borderRadius[300],
             },
 
+            // Days are positioned by the interaction mixin, so a later day paints over an earlier day's ring.
+            '&:focus-visible': { zIndex: 1 },
+
             '&[data-outside-month]': {
                 cursor: 'default',
                 pointerEvents: 'none',
