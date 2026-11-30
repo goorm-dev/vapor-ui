@@ -25,6 +25,17 @@ const TestCombobox = ({
     </Combobox.Root>
 );
 
+const TriggerCombobox = (props: Partial<Omit<Combobox.Root.Props<string>, 'children'>>) => (
+    <Combobox.Root items={fruits} placeholder="Select a fruit" aria-label="Fruit" {...props}>
+        <Combobox.Trigger data-testid="trigger" />
+        <Combobox.Popup data-testid="popup">
+            <Combobox.InputGroup placeholder="Search fruits" />
+            <Combobox.Empty>No results</Combobox.Empty>
+            {renderItem}
+        </Combobox.Popup>
+    </Combobox.Root>
+);
+
 const optionNames = () => screen.getAllByRole('option').map((option) => option.textContent);
 
 // The popup is portaled out of `container`, so it is scanned on its own. Base UI's focus guards
@@ -211,25 +222,177 @@ describe('Combobox', () => {
         });
     });
 
-    describe('trigger', () => {
-        it('has a default accessible name', () => {
+    describe('input group', () => {
+        it('has a leading icon and no trigger button', () => {
             render(<TestCombobox />);
 
-            expect(screen.getByRole('button', { name: 'Open popup' })).toBeInTheDocument();
+            const icon = screen.getByTestId('group').firstElementChild;
+            expect(icon).toHaveAttribute('aria-hidden', 'true');
+            expect(icon?.querySelector('svg')).toBeInTheDocument();
+            expect(screen.queryAllByRole('button')).toHaveLength(0);
         });
 
-        it('lets aria-label override the default name', () => {
+        it('opens the popup when the input is clicked', async () => {
+            render(<TestCombobox />);
+
+            await userEvent.click(screen.getByRole('combobox'));
+
+            expect(screen.getByRole('listbox')).toBeInTheDocument();
+        });
+    });
+
+    describe('field trigger', () => {
+        it('shows the placeholder, then the label of the chosen option', async () => {
+            render(<TriggerCombobox />);
+            const trigger = screen.getByTestId('trigger');
+
+            expect(trigger).toHaveTextContent('Select a fruit');
+            expect(trigger).toHaveAttribute('data-placeholder');
+
+            await userEvent.click(trigger);
+            await userEvent.click(screen.getByRole('option', { name: 'Cherry' }));
+
+            await waitFor(() => expect(trigger).toHaveTextContent('Cherry'));
+            expect(trigger).not.toHaveAttribute('data-placeholder');
+        });
+
+        it('is named by the aria-label of Root', () => {
+            render(<TriggerCombobox />);
+
+            expect(screen.getByRole('combobox', { name: 'Fruit' })).toBe(
+                screen.getByTestId('trigger'),
+            );
+        });
+
+        it('lets aria-label on the primitive override the name', () => {
             render(
                 <Combobox.Root items={fruits} aria-label="Fruit">
-                    <Combobox.InputGroupPrimitive>
-                        <Combobox.InputPrimitive />
-                        <Combobox.TriggerPrimitive aria-label="Show fruits" />
-                    </Combobox.InputGroupPrimitive>
+                    <Combobox.TriggerPrimitive aria-label="Show fruits">
+                        <Combobox.ValuePrimitive />
+                    </Combobox.TriggerPrimitive>
                 </Combobox.Root>,
             );
 
-            expect(screen.getByRole('button', { name: 'Show fruits' })).toBeInTheDocument();
-            expect(screen.queryByRole('button', { name: 'Open popup' })).not.toBeInTheDocument();
+            expect(screen.getByRole('combobox', { name: 'Show fruits' })).toBeInTheDocument();
+        });
+
+        it('focuses the search input when it opens', async () => {
+            render(<TriggerCombobox />);
+
+            await userEvent.click(screen.getByTestId('trigger'));
+
+            await waitFor(() => expect(screen.getByPlaceholderText('Search fruits')).toHaveFocus());
+        });
+
+        it('keeps the placeholder of the trigger and the search input apart', async () => {
+            render(<TriggerCombobox />);
+
+            await userEvent.click(screen.getByTestId('trigger'));
+
+            expect(screen.getByTestId('trigger')).toHaveTextContent('Select a fruit');
+            expect(screen.getByPlaceholderText('Search fruits')).toBeInTheDocument();
+            expect(screen.queryByPlaceholderText('Select a fruit')).not.toBeInTheDocument();
+        });
+
+        it('marks only the trigger as invalid', async () => {
+            render(<TriggerCombobox invalid />);
+
+            await userEvent.click(screen.getByTestId('trigger'));
+
+            expect(screen.getByTestId('trigger')).toHaveAttribute('aria-invalid', 'true');
+            expect(screen.getByPlaceholderText('Search fruits')).not.toHaveAttribute(
+                'aria-invalid',
+            );
+        });
+
+        it('places the search input above the empty message and outside the list', async () => {
+            render(<TriggerCombobox />);
+
+            await userEvent.click(screen.getByTestId('trigger'));
+            const input = screen.getByPlaceholderText('Search fruits');
+            await userEvent.type(input, 'zz');
+
+            expect(screen.getByText('No results')).toBeInTheDocument();
+            expect(screen.queryAllByRole('option')).toHaveLength(0);
+            expect(
+                input.compareDocumentPosition(screen.getByText('No results')) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+            expect(screen.getByRole('listbox')).not.toContainElement(input);
+        });
+
+        it('filters the options by the search text', async () => {
+            render(<TriggerCombobox />);
+
+            await userEvent.click(screen.getByTestId('trigger'));
+            await userEvent.type(screen.getByPlaceholderText('Search fruits'), 'an');
+
+            expect(optionNames()).toEqual(['Banana', 'Durian']);
+        });
+
+        it('clears the selection with the clear button in the popup', async () => {
+            render(<TriggerCombobox defaultValue="Banana" />);
+            const trigger = screen.getByTestId('trigger');
+
+            expect(trigger).toHaveTextContent('Banana');
+
+            await userEvent.click(trigger);
+            await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+            await waitFor(() => expect(trigger).toHaveTextContent('Select a fruit'));
+            expect(trigger).toHaveAttribute('data-placeholder');
+        });
+
+        it('has no violations with the popup open', async () => {
+            const { container } = render(<TriggerCombobox defaultValue="Banana" defaultOpen />);
+
+            await expectNoA11yViolations(container);
+            expect(
+                await axe(screen.getByTestId('popup'), { rules: { region: { enabled: false } } }),
+            ).toHaveNoViolations();
+        });
+    });
+
+    describe('item indicator', () => {
+        it('renders before the label', async () => {
+            render(<TestCombobox defaultValue="Apple" defaultOpen />);
+
+            const option = await screen.findByRole('option', { name: 'Apple' });
+
+            expect(option.firstElementChild?.querySelector('svg')).toBeInTheDocument();
+            expect(option.lastChild?.textContent).toBe('Apple');
+        });
+
+        it('reserves its space only while a value is selected', async () => {
+            render(<TriggerCombobox defaultOpen />);
+
+            expect(await screen.findByRole('listbox')).not.toHaveAttribute('data-has-value');
+
+            await userEvent.click(screen.getByRole('option', { name: 'Apple' }));
+            await userEvent.click(screen.getByTestId('trigger'));
+
+            expect(await screen.findByRole('listbox')).toHaveAttribute('data-has-value');
+        });
+
+        it('keeps the reserved space while filtering hides the selected option', async () => {
+            render(<TriggerCombobox defaultValue="Banana" defaultOpen />);
+
+            await userEvent.type(screen.getByPlaceholderText('Search fruits'), 'ch');
+
+            expect(optionNames()).toEqual(['Cherry']);
+            expect(screen.getByRole('listbox')).toHaveAttribute('data-has-value');
+        });
+
+        it('releases the reserved space after the value is cleared', async () => {
+            render(<TriggerCombobox defaultValue="Banana" defaultOpen />);
+
+            expect(await screen.findByRole('listbox')).toHaveAttribute('data-has-value');
+
+            await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+            await waitFor(() =>
+                expect(screen.getByRole('listbox')).not.toHaveAttribute('data-has-value'),
+            );
         });
     });
 
@@ -238,41 +401,50 @@ describe('Combobox', () => {
             <svg data-testid={testId} width="10" height="12" />
         );
 
-        it('sizes the default icons to fill their button', () => {
+        it('sizes the default icons to fill their slot', () => {
             render(<TestCombobox defaultValue="Apple" />);
 
-            const icon = screen.getByRole('button', { name: 'Open popup' }).querySelector('svg');
-            expect(icon).toHaveAttribute('width', '100%');
-            expect(icon).toHaveAttribute('height', '100%');
+            for (const icon of [
+                screen.getByTestId('group').firstElementChild?.querySelector('svg'),
+                screen.getByRole('button', { name: 'Clear' }).querySelector('svg'),
+            ]) {
+                expect(icon).toHaveAttribute('width', '100%');
+                expect(icon).toHaveAttribute('height', '100%');
+            }
         });
 
         it('keeps the size of icons passed as children', async () => {
             render(
                 <Combobox.Root items={fruits} aria-label="Fruit" defaultValue="Apple" defaultOpen>
-                    <Combobox.InputGroupPrimitive>
-                        <Combobox.InputPrimitive />
-                        <Combobox.ClearPrimitive>
-                            <Custom testId="clear-icon" />
-                        </Combobox.ClearPrimitive>
-                        <Combobox.TriggerPrimitive>
+                    <Combobox.TriggerPrimitive>
+                        <Combobox.TriggerIconPrimitive>
                             <Custom testId="trigger-icon" />
-                        </Combobox.TriggerPrimitive>
-                    </Combobox.InputGroupPrimitive>
+                        </Combobox.TriggerIconPrimitive>
+                    </Combobox.TriggerPrimitive>
                     <Combobox.Popup>
+                        <Combobox.InputGroupPrimitive>
+                            <Combobox.InputIconPrimitive>
+                                <Custom testId="input-icon" />
+                            </Combobox.InputIconPrimitive>
+                            <Combobox.InputPrimitive />
+                            <Combobox.ClearPrimitive>
+                                <Custom testId="clear-icon" />
+                            </Combobox.ClearPrimitive>
+                        </Combobox.InputGroupPrimitive>
                         {(fruit: string) => (
                             <Combobox.ItemPrimitive key={fruit} value={fruit}>
-                                {fruit}
                                 <Combobox.ItemIndicatorPrimitive>
                                     <Custom testId="indicator-icon" />
                                 </Combobox.ItemIndicatorPrimitive>
+                                {fruit}
                             </Combobox.ItemPrimitive>
                         )}
                     </Combobox.Popup>
                 </Combobox.Root>,
             );
 
-            for (const id of ['clear-icon', 'trigger-icon', 'indicator-icon']) {
-                const icon = await screen.findByTestId(id);
+            for (const id of ['trigger-icon', 'input-icon', 'clear-icon', 'indicator-icon']) {
+                const icon = (await screen.findAllByTestId(id))[0];
                 expect(icon).toHaveAttribute('width', '10');
                 expect(icon).toHaveAttribute('height', '12');
             }
