@@ -1,13 +1,13 @@
 {
     "name": "ComboboxInputGroup",
-    "description": "Combines `Combobox.InputGroupPrimitive`, `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`, and `Combobox.TriggerPrimitive` into a single part. Use the primitives to change what it holds. Renders a `<div>` element.",
+    "description": "Combines `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive` into a single part. Use it at the top level so the input opens the popup, or as a direct child of `Combobox.Popup` to search from a `Combobox.Trigger`. Use the primitives to change what it holds. Renders a `<div>` element.",
     "props": [
         {
             "name": "children",
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "Not rendered: the group always holds the input, clear button, and trigger. Use `Combobox.InputGroupPrimitive` to compose custom content."
+            "description": "Not rendered: the group always holds the search icon, input, and clear button. Use `Combobox.InputGroupPrimitive` to compose custom content."
         },
         {
             "name": "className",
@@ -15,6 +15,13 @@
             "detailedType": "string | ((state: Combobox.InputGroup.State) => (string | undefined)) | undefined",
             "required": false,
             "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+        },
+        {
+            "name": "placeholder",
+            "type": ["string"],
+            "detailedType": "string | undefined",
+            "required": false,
+            "description": "Text shown in the input when it is empty. Defaults to `placeholder` on `Combobox.Root`, except inside `Combobox.Popup`, where there is no default."
         },
         {
             "name": "style",

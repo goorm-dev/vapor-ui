@@ -1,13 +1,13 @@
 {
     "name": "ComboboxInputGroupPrimitive",
-    "description": "input, 지우기 버튼, 트리거를 담는 프레임. 팝업이 앵커로 삼는 요소입니다. `<div>` 요소로 렌더링됩니다.",
+    "description": "검색 아이콘, input, 지우기 버튼을 담는 프레임. `Combobox.Popup` 바깥에 두면 팝업이 이 프레임을 앵커로 삼습니다. `<div>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "children",
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "그룹 안에 표시되는 콘텐츠(예: `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`, `Combobox.TriggerPrimitive`)."
+            "description": "그룹 안에 표시되는 콘텐츠(예: `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`)."
         },
         {
             "name": "className",

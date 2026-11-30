@@ -7,16 +7,14 @@
             "type": ["boolean"],
             "detailedType": "boolean | undefined",
             "required": false,
-            "description": "Combobox를 유효하지 않은 상태로 표시하고 오류 스타일을 적용합니다. `<input>` 요소에 `aria-invalid`를 설정합니다.",
-            "defaultValue": "false"
+            "description": "Combobox를 유효하지 않은 상태로 표시하고 오류 스타일을 적용합니다. `<input>` 요소 또는 트리거에 `aria-invalid`를 설정합니다."
         },
         {
             "name": "size",
             "type": ["sm", "md", "lg", "xl"],
             "detailedType": "\"sm\" | \"md\" | \"lg\" | \"xl\" | undefined",
             "required": false,
-            "description": "Combobox의 크기. 높이, 패딩, 타이포그래피, 아이콘 크기를 결정합니다.",
-            "defaultValue": "md"
+            "description": "Combobox의 크기. 높이, 패딩, 타이포그래피, 아이콘 크기를 결정합니다."
         },
         {
             "name": "defaultOpen",
@@ -80,7 +78,7 @@
             "type": ["string"],
             "detailedType": "string | undefined",
             "required": false,
-            "description": "비어 있을 때 input에 표시되는 텍스트."
+            "description": "아무것도 선택하지 않았을 때 닫힌 컨트롤에 표시되는 텍스트. 최상위 `Combobox.InputGroup`의 input 또는 `Combobox.Trigger`의 값에 표시됩니다. `Combobox.Popup` 안의 검색 input에는 적용되지 않으므로, 해당 input에 별도의 `placeholder`를 지정하세요."
         },
         {
             "name": "actionsRef",

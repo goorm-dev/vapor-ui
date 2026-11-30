@@ -1,6 +1,6 @@
 {
     "name": "ComboboxItem",
-    "description": "`Combobox.ItemPrimitive`와 `Combobox.ItemIndicatorPrimitive`를 하나의 파트로 합치며, 체크 표시는 레이블 뒤에 놓입니다. `<div>` 요소로 렌더링됩니다.",
+    "description": "`Combobox.ItemPrimitive`와 `Combobox.ItemIndicatorPrimitive`를 하나의 파트로 합치며, 체크 표시는 레이블 앞에 놓입니다. `<div>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "value",
@@ -15,7 +15,7 @@
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "옵션의 레이블(예: 텍스트 또는 아이콘과 텍스트). 체크 표시는 그 뒤에 추가됩니다."
+            "description": "옵션의 레이블(예: 텍스트 또는 아이콘과 텍스트). 체크 표시는 그 앞에 추가됩니다."
         },
         {
             "name": "className",
