@@ -24,11 +24,16 @@ function encodeDimension(input: unknown): string {
     return String(input);
 }
 
+/** Round a float to 4 decimals and drop trailing zeros. */
+function round4(n: number): string {
+    return (Math.round(n * 1e4) / 1e4).toString();
+}
+
 function encodeColor(input: { colorSpace: string; components: number[]; alpha?: number }): string {
     const space = input.colorSpace;
-    const comps = input.components.slice(0, 3).join(' ');
+    const comps = input.components.slice(0, 3).map(round4).join(' ');
     const alpha = input.alpha;
-    return alpha != null ? `${space}(${comps} / ${alpha})` : `${space}(${comps})`;
+    return alpha != null ? `${space}(${comps} / ${round4(alpha)})` : `${space}(${comps})`;
 }
 
 function encodeShadow(input: {
