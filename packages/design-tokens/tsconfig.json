@@ -6,6 +6,7 @@
         "paths": {
             "~/*": ["./src/*"]
         },
+        "target": "es2022",
         "lib": ["es2022"],
         "resolveJsonModule": true
     },
