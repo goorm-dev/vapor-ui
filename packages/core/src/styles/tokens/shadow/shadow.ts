@@ -1,4 +1,4 @@
-import { LIGHT_BASIC_COLORS } from '../color/basic-color';
+import { LIGHT_BASIC_COLORS } from '../color';
 
 export const BOX_SHADOW = {
     sm: `0 0.0625rem 0.1875rem color-mix(in srgb, ${LIGHT_BASIC_COLORS.black} 20%, transparent)`,

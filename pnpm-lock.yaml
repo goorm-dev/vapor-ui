@@ -595,6 +595,9 @@ importers:
       '@vanilla-extract/sprinkles':
         specifier: ^1.7.1
         version: 1.7.1(@vanilla-extract/css@1.21.3)
+      '@vapor-ui/design-tokens':
+        specifier: workspace:^
+        version: link:../design-tokens
       '@vapor-ui/hooks':
         specifier: workspace:^
         version: link:../hooks
