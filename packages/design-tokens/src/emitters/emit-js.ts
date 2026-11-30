@@ -7,7 +7,7 @@ function encodeLeafValue(leaf: DtcgLeaf, inheritedType?: string): string {
     return encodeValue(leaf.$value, leaf.$type ?? inheritedType);
 }
 
-function buildPrimitiveColors(file: DtcgFile): Leaves {
+export function buildPrimitiveColors(file: DtcgFile): Leaves {
     const out: Leaves = {};
     const colors = file.colors as Record<string, unknown> | undefined;
     if (!colors) return out;
@@ -31,7 +31,7 @@ function buildPrimitiveColors(file: DtcgFile): Leaves {
     return out;
 }
 
-function buildSemanticColors(file: DtcgFile): Record<string, Record<string, string>> {
+export function buildSemanticColors(file: DtcgFile): Record<string, Record<string, string>> {
     const out: Record<string, Record<string, string>> = {};
     const colors = file.colors as Record<string, unknown> | undefined;
     if (!colors) return out;
@@ -59,7 +59,7 @@ function buildSemanticColors(file: DtcgFile): Record<string, Record<string, stri
     return out;
 }
 
-function buildFlatScale(file: DtcgFile, topKey: string, subKey: string): Record<string, string> {
+export function buildFlatScale(file: DtcgFile, topKey: string, subKey: string): Record<string, string> {
     const top = file[topKey] as Record<string, unknown> | undefined;
     const group = top?.[subKey] as Record<string, unknown> | undefined;
     if (!group) return {};
@@ -74,7 +74,7 @@ function buildFlatScale(file: DtcgFile, topKey: string, subKey: string): Record<
     return out;
 }
 
-function buildShadow(file: DtcgFile): Record<string, string> {
+export function buildShadow(file: DtcgFile): Record<string, string> {
     const group = file.shadow as Record<string, unknown> | undefined;
     if (!group) return {};
     const groupType = group.$type as string | undefined;
@@ -88,7 +88,7 @@ function buildShadow(file: DtcgFile): Record<string, string> {
     return out;
 }
 
-function buildTypography(file: DtcgFile): Record<string, Record<string, string>> {
+export function buildTypography(file: DtcgFile): Record<string, Record<string, string>> {
     const typography = file.typography as Record<string, unknown> | undefined;
     if (!typography) return {};
     const out: Record<string, Record<string, string>> = {};
