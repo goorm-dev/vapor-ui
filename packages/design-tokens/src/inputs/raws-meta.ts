@@ -74,6 +74,10 @@ const SEMANTIC_LIGHT: Record<string, DtcgLeaf> = {
     'colors.background.canvas-overlay': alias('colors.white'),
     'colors.background.canvas-inverse': alias('colors.gray.800'),
 
+    // Overrides: hand-committed semantic raws disagree with core's
+    // semantic-color.ts truth. Extras overwrite raws at emit time.
+    'colors.background.overlay-100': alias('colors.canvas'),
+
     'colors.foreground.primary': alias('colors.blue.600'),
     'colors.foreground.primary-strong': alias('colors.blue.700'),
     'colors.foreground.secondary': alias('colors.gray.700'),
@@ -85,6 +89,7 @@ const SEMANTIC_LIGHT: Record<string, DtcgLeaf> = {
     'colors.foreground.danger-strong': alias('colors.red.700'),
     'colors.foreground.hint': alias('colors.gray.500'),
     'colors.foreground.contrast': alias('colors.black'),
+    'colors.foreground.contrast-200': alias('colors.gray.900'),
     'colors.foreground.normal': alias('colors.gray.900'),
     'colors.foreground.staticWhite': alias('colors.white'),
     'colors.foreground.staticBlack': alias('colors.black'),
@@ -112,6 +117,11 @@ const SEMANTIC_DARK: Record<string, DtcgLeaf> = {
     'colors.background.canvas-overlay': alias('colors.gray.100'),
     'colors.background.canvas-inverse': alias('colors.gray.900'),
 
+    // Overrides: hand-committed semantic raws disagree with core's
+    // semantic-color.ts truth. Extras overwrite raws at emit time.
+    'colors.background.canvas-100': alias('colors.gray.050'),
+    'colors.background.canvas-200': alias('colors.gray.100'),
+
     'colors.foreground.primary': alias('colors.blue.600'),
     'colors.foreground.primary-strong': alias('colors.blue.700'),
     'colors.foreground.secondary': alias('colors.gray.700'),
@@ -124,6 +134,7 @@ const SEMANTIC_DARK: Record<string, DtcgLeaf> = {
     'colors.foreground.hint': alias('colors.gray.500'),
     'colors.foreground.contrast': alias('colors.white'),
     'colors.foreground.normal': alias('colors.gray.900'),
+    'colors.foreground.inverse': alias('colors.black'),
     'colors.foreground.staticWhite': alias('colors.white'),
     'colors.foreground.staticBlack': alias('colors.black'),
 };
