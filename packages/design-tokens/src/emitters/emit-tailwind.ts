@@ -1,5 +1,8 @@
+import type { ExtraTokens } from '../inputs/raws-meta';
 import type { Raws } from '../types';
 import {
+    applyPrimitiveExtras,
+    applySemanticExtras,
     buildFlatScale,
     buildPrimitiveColors,
     buildSemanticColors,
@@ -21,10 +24,11 @@ function twLine(twName: string, vaporSuffix: string): string {
     return `${INDENT}--${twName}: var(--vapor-${vaporSuffix});`;
 }
 
-export function emitTailwind(raws: Raws): string {
+export function emitTailwind(raws: Raws, extras?: ExtraTokens): string {
     const lines: string[] = [];
 
     const primitive = buildPrimitiveColors(raws.primitiveColorLight);
+    if (extras) applyPrimitiveExtras(primitive, extras.primitive.light);
     for (const [key, value] of Object.entries(primitive)) {
         if (typeof value === 'string') {
             lines.push(twLine(`color-${key}`, `color-${key}`));
@@ -36,6 +40,7 @@ export function emitTailwind(raws: Raws): string {
     }
 
     const semantic = buildSemanticColors(raws.semanticColorLight);
+    if (extras) applySemanticExtras(semantic, extras.semantic.light);
     for (const [role, bucket] of Object.entries(semantic)) {
         for (const subkey of Object.keys(bucket)) {
             lines.push(twLine(`color-${role}-${subkey}`, `color-${role}-${subkey}`));

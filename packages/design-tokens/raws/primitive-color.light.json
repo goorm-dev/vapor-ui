@@ -668,6 +668,12 @@
         "gray": {
             "$type": "color",
             "$description": "Neutral gray scale. Chroma is 0 across all steps.",
+            "025": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.99, 0, 0]
+                }
+            },
             "050": {
                 "$value": {
                     "colorSpace": "oklch",

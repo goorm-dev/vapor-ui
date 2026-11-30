@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { emitCss } from '~/emitters/emit-css';
 import { emitJs } from '~/emitters/emit-js';
+import { EXTRA_TOKENS } from '~/inputs/raws-meta';
 import { loadRaws } from '~/scripts/load-raws';
+
 import { expectedDarkVarNames, expectedLightVarNames } from './expected-core-names';
 import { KNOWN_PHASE_B_GAPS_DARK, KNOWN_PHASE_B_GAPS_LIGHT } from './known-phase-b-gaps';
 
@@ -40,31 +42,27 @@ function diff(a: Set<string>, b: Set<string>): string[] {
 }
 
 describe('emit-css parity with @vapor-ui/core', () => {
-    const css = emitCss(loadRaws());
+    const css = emitCss(loadRaws(), EXTRA_TOKENS);
     const emitted = splitBlocks(css);
 
     it('emits no CSS variable names that core does not declare (light)', () => {
         expect(diff(emitted.light, expectedLightVarNames)).toEqual([]);
     });
-
     it('emits no CSS variable names that core does not declare (dark)', () => {
         expect(diff(emitted.dark, expectedDarkVarNames)).toEqual([]);
     });
-
-    it('matches the known Phase B raws coverage gap (light)', () => {
+    it('covers every core-declared CSS variable (light)', () => {
         expect(diff(expectedLightVarNames, emitted.light)).toEqual(
             [...KNOWN_PHASE_B_GAPS_LIGHT].sort(),
         );
     });
-
-    it('matches the known Phase B raws coverage gap (dark)', () => {
+    it('covers every core-declared CSS variable (dark)', () => {
         expect(diff(expectedDarkVarNames, emitted.dark)).toEqual(
             [...KNOWN_PHASE_B_GAPS_DARK].sort(),
         );
     });
-
     it('emit-js vars object mirrors emit-css light names 1:1', () => {
-        const js = emitJs(loadRaws());
+        const js = emitJs(loadRaws(), EXTRA_TOKENS);
         const varsSection = extractConstSource(js.code, 'vars');
         const varsRe = /"var\(--vapor-([^)]+)\)"/g;
         const jsNames = new Set<string>();

@@ -37,20 +37,103 @@ export interface ExtraTokens {
     };
 }
 
+function alias(ref: string): DtcgLeaf {
+    return { $value: `{${ref}}` };
+}
+
 /**
- * Tokens the generator cannot produce from a hue curve.
+ * Bare / `-weak` / `-strong` / `static*` / canvas role variants that
+ * @vapor-ui/core ships but the hand-committed semantic raws still omit.
  *
- * Primitive extras:
- * - `colors.canvas` carries the page background oklch per mode. Not a hue curve
- *   so the generator skips it; semantics alias into this leaf.
+ * Each key is a dot-separated raws path. Emitters split on `.`, rename the
+ * `colors` top segment to `color`, and join with `-` to form the
+ * `--vapor-...` variable; alias refs are resolved to `var(--vapor-...)`.
  *
- * Semantic extras (filled in a later commit): bare / `-weak` / `-strong`
- * variants, static white/black, and canvas role tokens
- * (`canvas-base`/`sunken`/`raised`/`dim`/`overlay`/`inverse`).
+ * Mapping copied verbatim from
+ * packages/core/src/styles/tokens/color/semantic-color.ts.
+ */
+const SEMANTIC_LIGHT: Record<string, DtcgLeaf> = {
+    'colors.background.primary': alias('colors.blue.500'),
+    'colors.background.primary-weak': alias('colors.blue.100'),
+    'colors.background.secondary': alias('colors.gray.100'),
+    'colors.background.secondary-weak': alias('colors.gray.050'),
+    'colors.background.success': alias('colors.green.500'),
+    'colors.background.success-weak': alias('colors.green.100'),
+    'colors.background.warning': alias('colors.orange.500'),
+    'colors.background.warning-weak': alias('colors.orange.100'),
+    'colors.background.danger': alias('colors.red.500'),
+    'colors.background.danger-weak': alias('colors.red.100'),
+    'colors.background.hint': alias('colors.gray.600'),
+    'colors.background.hint-weak': alias('colors.gray.100'),
+    'colors.background.contrast': alias('colors.gray.800'),
+    'colors.background.contrast-weak': alias('colors.gray.500'),
+    'colors.background.canvas-base': alias('colors.white'),
+    'colors.background.canvas-sunken': alias('colors.gray.050'),
+    'colors.background.canvas-raised': alias('colors.gray.025'),
+    'colors.background.canvas-dim': alias('colors.black'),
+    'colors.background.canvas-overlay': alias('colors.white'),
+    'colors.background.canvas-inverse': alias('colors.gray.800'),
+
+    'colors.foreground.primary': alias('colors.blue.600'),
+    'colors.foreground.primary-strong': alias('colors.blue.700'),
+    'colors.foreground.secondary': alias('colors.gray.700'),
+    'colors.foreground.success': alias('colors.green.600'),
+    'colors.foreground.success-strong': alias('colors.green.700'),
+    'colors.foreground.warning': alias('colors.orange.600'),
+    'colors.foreground.warning-strong': alias('colors.orange.700'),
+    'colors.foreground.danger': alias('colors.red.600'),
+    'colors.foreground.danger-strong': alias('colors.red.700'),
+    'colors.foreground.hint': alias('colors.gray.500'),
+    'colors.foreground.contrast': alias('colors.black'),
+    'colors.foreground.normal': alias('colors.gray.900'),
+    'colors.foreground.staticWhite': alias('colors.white'),
+    'colors.foreground.staticBlack': alias('colors.black'),
+};
+
+const SEMANTIC_DARK: Record<string, DtcgLeaf> = {
+    'colors.background.primary': alias('colors.blue.500'),
+    'colors.background.primary-weak': alias('colors.blue.100'),
+    'colors.background.secondary': alias('colors.gray.200'),
+    'colors.background.secondary-weak': alias('colors.gray.100'),
+    'colors.background.success': alias('colors.green.500'),
+    'colors.background.success-weak': alias('colors.green.100'),
+    'colors.background.warning': alias('colors.orange.500'),
+    'colors.background.warning-weak': alias('colors.orange.100'),
+    'colors.background.danger': alias('colors.red.500'),
+    'colors.background.danger-weak': alias('colors.red.100'),
+    'colors.background.hint': alias('colors.gray.600'),
+    'colors.background.hint-weak': alias('colors.gray.200'),
+    'colors.background.contrast': alias('colors.gray.800'),
+    'colors.background.contrast-weak': alias('colors.gray.700'),
+    'colors.background.canvas-base': alias('colors.gray.050'),
+    'colors.background.canvas-sunken': alias('colors.gray.025'),
+    'colors.background.canvas-raised': alias('colors.gray.100'),
+    'colors.background.canvas-dim': alias('colors.black'),
+    'colors.background.canvas-overlay': alias('colors.gray.100'),
+    'colors.background.canvas-inverse': alias('colors.gray.900'),
+
+    'colors.foreground.primary': alias('colors.blue.600'),
+    'colors.foreground.primary-strong': alias('colors.blue.700'),
+    'colors.foreground.secondary': alias('colors.gray.700'),
+    'colors.foreground.success': alias('colors.green.600'),
+    'colors.foreground.success-strong': alias('colors.green.700'),
+    'colors.foreground.warning': alias('colors.orange.600'),
+    'colors.foreground.warning-strong': alias('colors.orange.700'),
+    'colors.foreground.danger': alias('colors.red.600'),
+    'colors.foreground.danger-strong': alias('colors.red.700'),
+    'colors.foreground.hint': alias('colors.gray.500'),
+    'colors.foreground.contrast': alias('colors.white'),
+    'colors.foreground.normal': alias('colors.gray.900'),
+    'colors.foreground.staticWhite': alias('colors.white'),
+    'colors.foreground.staticBlack': alias('colors.black'),
+};
+
+/**
+ * Tokens that sit outside hue-curve generation.
  *
- * Leaf keys are dot-separated paths into the matching raws file. Emitters split
- * on `.`, rename the `colors` top segment to `color`, and join with `-` to form
- * the `--vapor-...` variable.
+ * - `primitive.*.colors.canvas` carries the page background oklch per mode;
+ *   semantics alias into it, so the generator skips it.
+ * - `semantic.*` closes the Phase B coverage gap against @vapor-ui/core.
  */
 export const EXTRA_TOKENS: ExtraTokens = {
     primitive: {
@@ -66,7 +149,7 @@ export const EXTRA_TOKENS: ExtraTokens = {
         },
     },
     semantic: {
-        light: {},
-        dark: {},
+        light: SEMANTIC_LIGHT,
+        dark: SEMANTIC_DARK,
     },
 };

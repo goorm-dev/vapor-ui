@@ -1,3 +1,4 @@
+import type { ExtraTokens } from '../inputs/raws-meta';
 import type { DtcgFile, DtcgLeaf, Raws } from '../types';
 import { encodeValue, isDtcgLeaf } from './encode-value';
 
@@ -44,7 +45,18 @@ function formatBlock(selector: string, tokens: EmittedToken[]): string {
     return `${selector} {\n${lines}\n}`;
 }
 
-export function emitCss(raws: Raws): string {
+function walkExtras(extras: Record<string, DtcgLeaf>, out: EmittedToken[]): void {
+    for (const [path, leaf] of Object.entries(extras)) {
+        const segments = path.split('.');
+        segments[0] = renameTopKey(segments[0]);
+        out.push({
+            name: `--vapor-${segments.join('-')}`,
+            value: encodeValue(leaf.$value, leaf.$type ?? 'color'),
+        });
+    }
+}
+
+export function emitCss(raws: Raws, extras?: ExtraTokens): string {
     const light: EmittedToken[] = [];
     walkFile(raws.borderRadius, light);
     walkFile(raws.dimension, light);
@@ -53,10 +65,18 @@ export function emitCss(raws: Raws): string {
     walkFile(raws.shadow, light);
     walkFile(raws.primitiveColorLight, light);
     walkFile(raws.semanticColorLight, light);
+    if (extras) {
+        walkExtras(extras.primitive.light, light);
+        walkExtras(extras.semantic.light, light);
+    }
 
     const dark: EmittedToken[] = [];
     walkFile(raws.primitiveColorDark, dark);
     walkFile(raws.semanticColorDark, dark);
+    if (extras) {
+        walkExtras(extras.primitive.dark, dark);
+        walkExtras(extras.semantic.dark, dark);
+    }
 
     return [
         formatBlock(":root,\n[data-vapor-theme='light']", light),

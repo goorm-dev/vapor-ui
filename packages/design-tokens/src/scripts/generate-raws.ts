@@ -22,12 +22,10 @@ const EXCLUDED_PALETTES = new Set(['cobalt']);
 
 /**
  * Scales the generator emits per palette that raws doesn't ship.
- * `gray.000` is reserved for pure BG. `gray.025` is handled explicitly via
- * EXTRA_TOKENS so this scale is excluded from the generator output and the
- * gap-closure commit adds it back through extras.
+ * `gray.000` is reserved for the pure BG and never shipped as a token.
  */
 const EXCLUDED_SCALES_PER_PALETTE: Record<string, Set<string>> = {
-    gray: new Set(['000', '025']),
+    gray: new Set(['000']),
 };
 
 const OKLCH_RE = /^oklch\(([-\d.]+) ([-\d.]+) ([-\d.]+)\)$/;

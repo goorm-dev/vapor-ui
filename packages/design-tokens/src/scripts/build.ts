@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { emitCss } from '../emitters/emit-css';
 import { emitJs } from '../emitters/emit-js';
 import { emitTailwind } from '../emitters/emit-tailwind';
+import { EXTRA_TOKENS } from '../inputs/raws-meta';
 import { loadRaws } from './load-raws';
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -19,10 +20,10 @@ function write(relPath: string, content: string): void {
 function main(): void {
     const raws = loadRaws();
 
-    write('css/tokens.css', emitCss(raws));
-    write('preset/tailwind.css', emitTailwind(raws));
+    write('css/tokens.css', emitCss(raws, EXTRA_TOKENS));
+    write('preset/tailwind.css', emitTailwind(raws, EXTRA_TOKENS));
 
-    const js = emitJs(raws);
+    const js = emitJs(raws, EXTRA_TOKENS);
     write('js/index.js', js.code);
     write('js/index.d.ts', js.types);
 }
