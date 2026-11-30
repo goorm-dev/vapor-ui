@@ -91,8 +91,13 @@ export const day = componentStyle([
             '&[data-selected]': {
                 borderRadius: 0,
                 backgroundColor: tokens.dayBackgroundInRange,
-                color: vars.color.foreground['primary-strong'],
+                color: vars.color.foreground.normal,
             },
+            // Start and end days keep their white text even when one of them is today.
+            '&[data-selected][data-current]:not([data-selection-start], [data-selection-end], [data-outside-month])':
+                {
+                    color: vars.color.foreground['primary-strong'],
+                },
             '&[data-selection-start], &[data-selection-end]': {
                 backgroundColor: vars.color.background.primary,
                 color: vars.color.foreground.staticWhite,
