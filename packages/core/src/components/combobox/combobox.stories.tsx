@@ -51,6 +51,27 @@ export const Default: StoryObj<ComboboxProps> = {
     ),
 };
 
+export const WithTrigger: StoryObj<ComboboxProps> = {
+    render: (args) => (
+        <Box $css={{ margin: '200px', width: '240px' }}>
+            <Combobox.Root
+                items={languages}
+                placeholder="Select language"
+                aria-label="Language"
+                {...args}
+            >
+                <Combobox.Trigger />
+
+                <Combobox.Popup>
+                    <Combobox.InputGroup placeholder="Search language" />
+                    <Combobox.Empty>No results found</Combobox.Empty>
+                    {renderItem}
+                </Combobox.Popup>
+            </Combobox.Root>
+        </Box>
+    ),
+};
+
 const stack = { display: 'flex', flexDirection: 'column', gap: '16px' } as const;
 // Open examples sit in the first row so their popups fit the 720px VRT viewport and never flip upward.
 const openCell = { height: '400px' } as const;
@@ -90,9 +111,15 @@ export const TestBed = {
                     </Grid.Item>
 
                     <Grid.Item $css={openCell}>
-                        <Combobox.Root placeholder="Grouped" aria-label="Open grouped" defaultOpen>
-                            <Combobox.InputGroup />
+                        <Combobox.Root
+                            placeholder="Select a font"
+                            aria-label="Open field grouped"
+                            defaultValue="Monospace"
+                            defaultOpen
+                        >
+                            <Combobox.Trigger />
                             <Combobox.Popup>
+                                <Combobox.InputGroup placeholder="Search" />
                                 <Combobox.Group>
                                     <Combobox.GroupLabel>Font</Combobox.GroupLabel>
                                     {fonts.map(renderItem)}
@@ -183,6 +210,63 @@ export const TestBed = {
                                 {...{ [state]: true }}
                             >
                                 <Combobox.InputGroup />
+                            </Combobox.Root>
+                        ))}
+                    </Grid.Item>
+
+                    <Grid.Item $css={stack}>
+                        {(['sm', 'md', 'lg', 'xl'] as const).map((size) => (
+                            <Combobox.Root
+                                key={size}
+                                size={size}
+                                items={fonts}
+                                placeholder="Select a font"
+                                aria-label={`Trigger ${size}`}
+                            >
+                                <Combobox.Trigger />
+                            </Combobox.Root>
+                        ))}
+                    </Grid.Item>
+
+                    <Grid.Item $css={stack}>
+                        {(['sm', 'md', 'lg', 'xl'] as const).map((size) => (
+                            <Combobox.Root
+                                key={size}
+                                size={size}
+                                items={fonts}
+                                defaultValue="Serif"
+                                placeholder="Select a font"
+                                aria-label={`Selected trigger ${size}`}
+                            >
+                                <Combobox.Trigger />
+                            </Combobox.Root>
+                        ))}
+                    </Grid.Item>
+
+                    <Grid.Item $css={stack}>
+                        {['invalid', 'disabled', 'readOnly'].map((state) => (
+                            <Combobox.Root
+                                key={state}
+                                items={fonts}
+                                placeholder="Select a font"
+                                aria-label={`Trigger ${state}`}
+                                {...{ [state]: true }}
+                            >
+                                <Combobox.Trigger />
+                            </Combobox.Root>
+                        ))}
+                    </Grid.Item>
+
+                    <Grid.Item $css={stack}>
+                        {['invalid', 'disabled', 'readOnly'].map((state) => (
+                            <Combobox.Root
+                                key={state}
+                                items={fonts}
+                                defaultValue="Monospace"
+                                aria-label={`Selected trigger ${state}`}
+                                {...{ [state]: true }}
+                            >
+                                <Combobox.Trigger />
                             </Combobox.Root>
                         ))}
                     </Grid.Item>
