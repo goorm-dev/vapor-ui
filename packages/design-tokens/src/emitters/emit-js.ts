@@ -1,6 +1,7 @@
 import type { ExtraTokens } from '../inputs/raws-meta';
 import type { DtcgFile, DtcgLeaf, EmittedJs, Raws } from '../types';
 import { encodeValue, isDtcgLeaf } from './encode-value';
+import { wrapScalable } from './scale-wrap';
 
 type Leaves = Record<string, string | Record<string, string>>;
 
@@ -9,10 +10,7 @@ function encodeLeafValue(leaf: DtcgLeaf, inheritedType?: string): string {
 }
 
 /** Merge dot-pathed extras into the buildPrimitiveColors result. */
-export function applyPrimitiveExtras(
-    primitive: Leaves,
-    extras: Record<string, DtcgLeaf>,
-): void {
+export function applyPrimitiveExtras(primitive: Leaves, extras: Record<string, DtcgLeaf>): void {
     for (const [path, leaf] of Object.entries(extras)) {
         const segments = path.split('.');
         if (segments[0] !== 'colors') {
@@ -104,7 +102,11 @@ export function buildSemanticColors(file: DtcgFile): Record<string, Record<strin
     return out;
 }
 
-export function buildFlatScale(file: DtcgFile, topKey: string, subKey: string): Record<string, string> {
+export function buildFlatScale(
+    file: DtcgFile,
+    topKey: string,
+    subKey: string,
+): Record<string, string> {
     const top = file[topKey] as Record<string, unknown> | undefined;
     const group = top?.[subKey] as Record<string, unknown> | undefined;
     if (!group) return {};
@@ -113,7 +115,7 @@ export function buildFlatScale(file: DtcgFile, topKey: string, subKey: string): 
     for (const [key, value] of Object.entries(group)) {
         if (key.startsWith('$')) continue;
         if (isDtcgLeaf(value)) {
-            out[key] = encodeLeafValue(value, groupType);
+            out[key] = wrapScalable([topKey, subKey, key], encodeLeafValue(value, groupType));
         }
     }
     return out;
@@ -145,7 +147,10 @@ export function buildTypography(file: DtcgFile): Record<string, Record<string, s
         for (const [key, value] of Object.entries(groupVal as Record<string, unknown>)) {
             if (key.startsWith('$')) continue;
             if (isDtcgLeaf(value)) {
-                sub[key] = encodeLeafValue(value, groupType);
+                sub[key] = wrapScalable(
+                    ['typography', groupKey, key],
+                    encodeLeafValue(value, groupType),
+                );
             }
         }
         out[groupKey] = sub;

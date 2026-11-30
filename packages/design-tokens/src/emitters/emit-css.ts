@@ -1,6 +1,7 @@
 import type { ExtraTokens } from '../inputs/raws-meta';
 import type { DtcgFile, DtcgLeaf, Raws } from '../types';
 import { encodeValue, isDtcgLeaf } from './encode-value';
+import { wrapScalable } from './scale-wrap';
 
 const INDENT = '    ';
 
@@ -13,14 +14,19 @@ function renameTopKey(topKey: string): string {
     return topKey === 'colors' ? 'color' : topKey;
 }
 
-function walk(node: unknown, path: string[], parentType: string | undefined, out: EmittedToken[]): void {
+function walk(
+    node: unknown,
+    path: string[],
+    parentType: string | undefined,
+    out: EmittedToken[],
+): void {
     if (!node || typeof node !== 'object') return;
 
     if (isDtcgLeaf(node)) {
         const leafType = (node as DtcgLeaf).$type ?? parentType;
         out.push({
             name: `--vapor-${path.join('-')}`,
-            value: encodeValue(node.$value, leafType),
+            value: wrapScalable(path, encodeValue(node.$value, leafType)),
         });
         return;
     }
@@ -78,8 +84,10 @@ export function emitCss(raws: Raws, extras?: ExtraTokens): string {
         walkExtras(extras.semantic.dark, dark);
     }
 
-    return [
-        formatBlock(":root,\n[data-vapor-theme='light']", light),
-        formatBlock("[data-vapor-theme='dark']", dark),
-    ].join('\n\n') + '\n';
+    return (
+        [
+            formatBlock(":root,\n[data-vapor-theme='light']", light),
+            formatBlock("[data-vapor-theme='dark']", dark),
+        ].join('\n\n') + '\n'
+    );
 }
