@@ -1,5 +1,6 @@
 import type { KeyColor, ThemeOptions } from '@vapor-ui/color-generator';
 
+/** @deprecated Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major. */
 export interface ColorThemeConfig {
     primary: KeyColor;
     /**
@@ -8,17 +9,21 @@ export interface ColorThemeConfig {
     basicColors?: ThemeOptions['basicColors'];
 }
 
+/** @deprecated Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major. */
 export interface CompleteCSSConfig {
     colors: ColorThemeConfig;
     scaling: number;
     radius: RadiusKey;
 }
 
+/** @deprecated Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major. */
 export interface CSSGeneratorOptions {
     prefix?: string;
     format?: 'compact' | 'readable';
 }
 
+/** @deprecated Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major. */
 export type RadiusKey = 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
+/** @deprecated Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major. */
 export type ThemeVariant = 'light' | 'dark';

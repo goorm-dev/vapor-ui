@@ -17,6 +17,7 @@ interface RadiusCSSOptions {
     format?: 'compact' | 'readable';
 }
 
+/** @deprecated Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major. */
 export const generateRadiusCSS = (radius: RadiusKey, options: RadiusCSSOptions = {}): string => {
     const { prefix = DEFAULT_PREFIX, format = 'readable' } = options;
 

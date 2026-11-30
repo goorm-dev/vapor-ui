@@ -1,5 +1,7 @@
 # @vapor-ui/css-generator
 
+> **Deprecated.** Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major.
+
 Generate CSS variables for Vapor UI design system themes.
 
 ## Installation

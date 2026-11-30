@@ -7,6 +7,7 @@ interface ScalingCSSOptions {
     format?: 'compact' | 'readable';
 }
 
+/** @deprecated Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major. */
 export const generateScalingCSS = (scaling: number, options: ScalingCSSOptions = {}): string => {
     const { prefix = DEFAULT_PREFIX, format = 'readable' } = options;
 
