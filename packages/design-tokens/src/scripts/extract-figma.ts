@@ -16,6 +16,7 @@ import { format, resolveConfig } from 'prettier';
 import { VENDOR_EXTENSION, isDtcgLeaf } from '../emitters/encode-value';
 import {
     FIGMA_SOURCES,
+    FONT_WEIGHTS,
     NON_COLOR_GROUPS,
     type NonColorType,
     type RawFileName,
@@ -297,8 +298,9 @@ function withMeta(description: string, leaf: DtcgLeaf): DtcgLeaf {
  * `FIGMA_SOURCES`. Throws on a variable name with a character outside
  * `[A-Za-z0-9/_-]`, a duplicate CSS name, an alias that resolves to nothing, a
  * semantic color whose alias target is not a Primitives color of its theme or
- * `base/`, or a missing collection, mode or effect style. Warns when
- * codeSyntax.WEB disagrees with the rule name.
+ * `base/`, a font weight outside `FONT_WEIGHTS` or off its token name, or a
+ * missing collection, mode or effect style. Rounds every number to 4 decimals.
+ * Warns when codeSyntax.WEB disagrees with the rule name.
  */
 export function extractRaws({
     foundation,
@@ -471,9 +473,8 @@ export function extractRaws({
                     );
                 }
                 const leaf: DtcgLeaf = { $value: `{${rawPath(ref).join('.')}}` };
-                if (value.opacity !== undefined && value.opacity !== 1) {
-                    leaf.$extensions = { [VENDOR_EXTENSION]: { opacity: value.opacity } };
-                }
+                const opacity = value.opacity === undefined ? 1 : round4(value.opacity);
+                if (opacity !== 1) leaf.$extensions = { [VENDOR_EXTENSION]: { opacity } };
                 put(`semantic-color.${mode}`, name, withMeta(v.description, leaf), 'color');
             }
         }
@@ -499,7 +500,7 @@ export function extractRaws({
             put(
                 spec.file,
                 name,
-                withMeta(v.description, { $value: toDtcg(literal, spec.type, v.name) }),
+                withMeta(v.description, { $value: toDtcg(literal, spec.type, v.name, name) }),
                 spec.type,
             );
         }
@@ -517,17 +518,22 @@ export function extractRaws({
     return files;
 }
 
-function toDtcg(value: FigmaValue, type: NonColorType, at: string): DtcgValue {
-    if (type === 'fontFamily') {
-        if (value.kind !== 'string') throw new Error(`${at}: expected a string`);
-        return value.value.split(',').map((family) => family.trim());
+function toDtcg(value: FigmaValue, type: NonColorType, at: string, name: string): DtcgValue {
+    if (type === 'dimension') {
+        if (value.kind !== 'number') throw new Error(`${at}: expected a number`);
+        return { value: round4(value.value), unit: 'px' };
     }
-    if (value.kind !== 'number') throw new Error(`${at}: expected a number`);
-    return type === 'dimension' ? { value: value.value, unit: 'px' } : value.value;
+    if (value.kind !== 'string') throw new Error(`${at}: expected a string`);
+    if (type === 'fontFamily') return value.value;
+    const weight = Object.hasOwn(FONT_WEIGHTS, value.value) ? FONT_WEIGHTS[value.value] : NaN;
+    if (!name.endsWith(`-${weight}`)) {
+        throw new Error(`${at}: font weight "${value.value}" does not match ${name}`);
+    }
+    return weight;
 }
 
 function toShadow(effect: DropShadow): DtcgShadowValue {
-    const px = (value: number) => ({ value, unit: 'px' });
+    const px = (value: number) => ({ value: round4(value), unit: 'px' });
     return {
         offsetX: px(effect.offset.x),
         offsetY: px(effect.offset.y),

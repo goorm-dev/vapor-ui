@@ -86,6 +86,15 @@ describe('buildTokenModel', () => {
         });
     });
 
+    it('skips a legacy alias whose name the raws already define', () => {
+        const tokens = buildTokenModel(fixture(), {
+            'background-canvas-dim': 'background-canvas-backdrop',
+        });
+        expect(tokens.filter((t) => t.name === '--vapor-color-background-canvas-dim')).toEqual([
+            expect.objectContaining({ category: 'semantic-color' }),
+        ]);
+    });
+
     it('throws when a legacy alias target is missing', () => {
         expect(() => byName({ 'background-x-100': 'background-missing' })).toThrow(/no semantic/);
     });
@@ -105,8 +114,10 @@ describe('emitters on the shipped raws', () => {
 
     it('keeps legacy aliases out of the Tailwind preset', () => {
         const tailwind = emitTailwind(model);
-        for (const name of Object.keys(LEGACY_ALIASES)) {
-            expect(tailwind).not.toContain(`--color-${name}:`);
+        const legacy = model.filter((t) => t.category === 'legacy-color');
+        expect(legacy.length).toBeGreaterThan(0);
+        for (const { path } of legacy) {
+            expect(tailwind).not.toContain(`--color-${path.slice(1).join('-')}:`);
         }
     });
 });

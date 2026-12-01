@@ -87,8 +87,11 @@ function themed(lightFile: DtcgFile, darkFile: DtcgFile, category: TokenCategory
     });
 }
 
+/** An alias whose old name the raws already define yields to that token. */
 function legacyTokens(aliases: Record<string, string>, semantic: Token[]): Token[] {
-    return Object.entries(aliases).map(([oldName, newName]) => {
+    const defined = new Set(semantic.map((t) => t.name));
+    return Object.entries(aliases).flatMap(([oldName, newName]) => {
+        if (defined.has(`--vapor-color-${oldName}`)) return [];
         const [role, ...rest] = oldName.split('-');
         const target = semantic.find((t) => t.name === `--vapor-color-${newName}`);
         if (!target) throw new Error(`legacy alias ${oldName}: no semantic ${newName}`);

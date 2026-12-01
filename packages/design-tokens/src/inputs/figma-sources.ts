@@ -54,7 +54,18 @@ export type RawFileName =
     | 'typography'
     | 'shadow';
 
-export type NonColorType = 'dimension' | 'number' | 'fontWeight' | 'fontFamily';
+export type NonColorType = 'dimension' | 'fontWeight' | 'fontFamily';
+
+/**
+ * Figma font weight string → CSS weight. The token name must end in the same
+ * number (`typography-fontWeight-400` is `regular`).
+ */
+export const FONT_WEIGHTS: Readonly<Record<string, number>> = {
+    regular: 400,
+    medium: 500,
+    bold: 700,
+    extrabold: 800,
+};
 
 /**
  * Raws file and DTCG `$type` for each non-color CSS name group
@@ -67,6 +78,7 @@ export const NON_COLOR_GROUPS: Record<string, { file: RawFileName; type: NonColo
     'typography-fontFamily': { file: 'typography', type: 'fontFamily' },
     'typography-fontWeight': { file: 'typography', type: 'fontWeight' },
     'typography-fontSize': { file: 'typography', type: 'dimension' },
-    'typography-lineHeight': { file: 'typography', type: 'number' },
+    /** Figma stores line heights in px. */
+    'typography-lineHeight': { file: 'typography', type: 'dimension' },
     'typography-letterSpacing': { file: 'typography', type: 'dimension' },
 };

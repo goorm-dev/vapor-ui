@@ -2,6 +2,7 @@
  * Numbered semantic color names (`--vapor-color-background-primary-100` …) that
  * Figma no longer defines. Key: old name after `--vapor-color-`. Value: the
  * Figma semantic name it renames; it emits that name's value in each theme.
+ * The model skips an alias whose old name the raws still define.
  *
  * Remove in the next major.
  */
@@ -23,6 +24,7 @@ export const LEGACY_ALIASES: Record<string, string> = {
     'background-danger-200': 'background-danger',
     'background-hint-100': 'background-hint-weak',
     'background-hint-200': 'background-hint',
+    'background-canvas-dim': 'background-canvas-backdrop',
     'foreground-primary-100': 'foreground-primary',
     'foreground-primary-200': 'foreground-primary-strong',
     'foreground-danger-100': 'foreground-danger',

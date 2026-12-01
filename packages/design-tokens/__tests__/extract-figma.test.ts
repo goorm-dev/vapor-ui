@@ -122,11 +122,13 @@ function foundationJson() {
         'r:100': variable('R', 'size-borderRadius-100', { 'radius:sm': 2, 'radius:md': 4 }),
     };
     const typography: Json = {
-        't:sans': variable('T', 'typography-fontFamily-sans', {
-            'type:value': 'Pretendard, sans-serif',
+        't:sans': variable('T', 'typography-fontFamily-sans', { 'type:value': 'Pretendard' }),
+        't:700': variable('T', 'typography-fontWeight-700', { 'type:value': 'bold' }),
+        't:lh': variable('T', 'typography-lineHeight-100', { 'type:value': 24 }),
+        // Figma stores floats as float32.
+        't:ls': variable('T', 'typography-letterSpacing-100', {
+            'type:value': -0.10000000149011612,
         }),
-        't:700': variable('T', 'typography-fontWeight-700', { 'type:value': 700 }),
-        't:lh': variable('T', 'typography-lineHeight-100', { 'type:value': 1.5 }),
     };
     return file(
         {
@@ -305,10 +307,20 @@ describe('extractRaws', () => {
         expect(typography.fontSize['100'].$value).toEqual({ value: 16, unit: 'px' });
         expect(typography.fontFamily).toEqual({
             $type: 'fontFamily',
-            sans: { $value: ['Pretendard', 'sans-serif'] },
+            sans: { $value: 'Pretendard' },
         });
         expect(typography.fontWeight['700'].$value).toBe(700);
-        expect(typography.lineHeight).toEqual({ $type: 'number', '100': { $value: 1.5 } });
+        expect(typography.lineHeight).toEqual({
+            $type: 'dimension',
+            '100': { $value: { value: 24, unit: 'px' } },
+        });
+    });
+
+    it('rounds Figma float noise to 4 decimals', () => {
+        expect(leaf('typography', 'typography', 'letterSpacing', '100').$value).toEqual({
+            value: -0.1,
+            unit: 'px',
+        });
     });
 
     it('reads shadows from effect styles, dropping hidden effects', () => {
@@ -329,6 +341,14 @@ describe('extractRaws', () => {
         expect(byName.get('--vapor-size-space-100')?.light).toBe(
             'calc(var(--vapor-scale-factor, 1) * 8px)',
         );
+        expect(byName.get('--vapor-typography-lineHeight-100')?.light).toBe(
+            'calc(var(--vapor-scale-factor, 1) * 24px)',
+        );
+        expect(byName.get('--vapor-typography-letterSpacing-100')?.light).toBe(
+            'calc(var(--vapor-scale-factor, 1) * -0.1px)',
+        );
+        expect(byName.get('--vapor-typography-fontWeight-700')?.light).toBe('700');
+        expect(byName.get('--vapor-typography-fontFamily-sans')?.light).toBe('Pretendard');
         expect(byName.get('--vapor-shadow-lg')?.light).toBe(
             '0px 4px 8px 0px rgba(0, 0, 0, 0.2), 0px 1px 2px 0px rgba(0, 0, 0, 0.2)',
         );
@@ -402,6 +422,15 @@ describe('extractRaws failures', () => {
         foundation.collections.find((c) => c.name === '● Token/Radius')!.modes.pop();
         expect(() => extractRaws({ foundation, primitives, effectStyles })).toThrow(
             'mode "md" of ● Token/Radius is not found',
+        );
+    });
+
+    it('fails on a font weight outside the table or off its token name', () => {
+        expect(() => extract((f) => (f['t:700'].valuesByMode['type:value'] = 'black'))).toThrow(
+            'typography-fontWeight-700: font weight "black" does not match --vapor-typography-fontWeight-700',
+        );
+        expect(() => extract((f) => (f['t:700'].valuesByMode['type:value'] = 'medium'))).toThrow(
+            'font weight "medium" does not match --vapor-typography-fontWeight-700',
         );
     });
 
