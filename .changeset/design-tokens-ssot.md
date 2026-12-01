@@ -1,12 +1,12 @@
 ---
-'@vapor-ui/design-tokens': minor
+'@vapor-ui/design-tokens': major
 '@vapor-ui/core': major
 '@vapor-ui/css-generator': patch
 ---
 
 Move design tokens into `@vapor-ui/design-tokens` as the single source of truth so Tailwind, Figma, and other integrations can consume Vapor tokens without depending on `@vapor-ui/core`.
 
-**`@vapor-ui/design-tokens`** goes from an internal JSON-only package to a publish-ready one at `1.0.0-beta.0`. It now exports:
+**`@vapor-ui/design-tokens`** goes from an internal JSON-only package to its first public release, `1.0.0`. It now exports:
 
 - `.` — JS objects: `values` (raw strings), `vars` (`var(--vapor-...)` references), and legacy color constants (`BASE_BASIC_COLORS`, `LIGHT_BASIC_COLORS`, `DARK_BASIC_COLORS`, `LIGHT_SEMANTIC_COLORS`, `DARK_SEMANTIC_COLORS`, `BasicColorPalette`) with the same shape `@vapor-ui/core` used to ship.
 - `./css` — CSS variable declarations for `:root` and `[data-vapor-theme='dark']` inside `@layer vapor.theme`, plus `@property` rules for `--vapor-scale-factor` and `--vapor-radius-factor`. Names follow `--vapor-${path.join('-')}` with camelCase preserved, identical to the names `@vapor-ui/core` currently emits. Core users do not need it.
