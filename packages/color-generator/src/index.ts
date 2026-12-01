@@ -21,5 +21,3 @@ export type {
 } from './domain';
 
 export { BASE_COLOR_HEX, BASE_TOKENS, HUE_ANCHORS } from './application/constants';
-
-export { hexToOklch } from './domain/color-math';

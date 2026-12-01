@@ -63,7 +63,6 @@
         "@repo/eslint-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/node": "^22.20.5",
-        "@vapor-ui/color-generator": "workspace:^",
         "eslint": "catalog:",
         "prettier": "^3.9.10",
         "rimraf": "^6.1.4",
