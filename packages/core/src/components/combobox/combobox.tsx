@@ -1,9 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { forwardRef, isValidElement, useCallback, useEffect, useRef } from 'react';
+import type { MouseEvent, ReactNode, RefObject } from 'react';
+import { forwardRef, isValidElement, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
+import { useMergedRefs } from '@base-ui/utils/useMergedRefs';
 import {
     ChevronDownOutlineIcon,
     ConfirmOutlineIcon,
@@ -12,6 +13,7 @@ import {
 } from '@vapor-ui/icons';
 
 import { useFieldRequired } from '~/components/field/field';
+import { useIsoLayoutEffect } from '~/hooks/use-iso-layout-effect';
 import { useRenderElement } from '~/hooks/use-render-element';
 import { createContext } from '~/libs/create-context';
 import { cn } from '~/utils/cn';
@@ -80,10 +82,19 @@ const sortPopupChildren = (nodes: unknown[]) => {
  * Root of the Combobox compound component, which lets the user type to filter a list in a popup and pick one option. Manages the selected value, input text, and open state, and passes `size`, `invalid`, `placeholder`, `side`, `align`, and the accessible name to its parts. Doesn't render its own HTML element.
  */
 export const ComboboxRoot = <Value,>(props: ComboboxRoot.Props<Value>) => {
-    const { side = 'bottom', align = 'start', ...componentProps } = props;
+    const {
+        side = 'bottom',
+        align = 'start',
+        onInputValueChange,
+        onValueChange,
+        ...componentProps
+    } = props;
 
     const [contextProps, otherProps] = createSplitProps<
-        Omit<ComboboxContext, 'side' | 'align' | 'inPopup'>
+        Omit<
+            ComboboxContext,
+            'side' | 'align' | 'inPopup' | 'inputValue' | 'inputRef' | 'clearInputText'
+        >
     >()(componentProps, [
         'size',
         'invalid',
@@ -95,9 +106,60 @@ export const ComboboxRoot = <Value,>(props: ComboboxRoot.Props<Value>) => {
 
     useFieldRequired(otherProps.required);
 
+    const inputRef = useRef<HTMLInputElement>(null);
+    const keepSelectionRef = useRef(false);
+    const [inputValueState, setInputValueState] = useState(
+        String(otherProps.defaultInputValue ?? ''),
+    );
+    const inputValue = String(otherProps.inputValue ?? inputValueState);
+
+    // Without `defaultInputValue`, Base UI seeds a top-level input from the selected label without calling `onInputValueChange`.
+    useIsoLayoutEffect(() => {
+        if (inputRef.current) setInputValueState(inputRef.current.value);
+    }, []);
+
+    const handleInputValueChange: ComboboxRoot.Props<Value>['onInputValueChange'] = (
+        value,
+        eventDetails,
+    ) => {
+        onInputValueChange?.(value, eventDetails);
+        if (!eventDetails.isCanceled) setInputValueState(value);
+    };
+
+    const handleValueChange: ComboboxRoot.Props<Value>['onValueChange'] = (value, eventDetails) => {
+        // Base UI clears the selection when a top-level input is emptied. Clearing only the text keeps it.
+        if (keepSelectionRef.current) return eventDetails.cancel();
+        onValueChange?.(value, eventDetails);
+    };
+
+    // Runs Base UI's own input change handling, so `onInputValueChange` reports the change with real event details.
+    const clearInputText = () => {
+        const input = inputRef.current;
+        if (!input || input.disabled) return;
+
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+
+        keepSelectionRef.current = true;
+        try {
+            setValue?.call(input, '');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        } finally {
+            keepSelectionRef.current = false;
+        }
+        input.focus();
+    };
+
     return (
-        <ComboboxProvider value={{ ...contextProps, side, align }}>
-            <BaseCombobox.Root {...otherProps} readOnly={contextProps.readOnly} multiple={false} />
+        <ComboboxProvider
+            value={{ ...contextProps, side, align, inputValue, inputRef, clearInputText }}
+        >
+            <BaseCombobox.Root
+                {...otherProps}
+                onInputValueChange={handleInputValueChange}
+                onValueChange={handleValueChange}
+                readOnly={contextProps.readOnly}
+                multiple={false}
+            />
         </ComboboxProvider>
     );
 };
@@ -183,10 +245,11 @@ export const ComboboxInputPrimitive = forwardRef<HTMLInputElement, ComboboxInput
 
         const placeholder = placeholderProp ?? context.placeholder;
         const dataAttrs = createDataAttributes({ invalid });
+        const composedRef = useMergedRefs(ref, context.inputRef);
 
         return (
             <BaseCombobox.Input
-                ref={ref}
+                ref={composedRef}
                 placeholder={placeholder}
                 aria-label={context['aria-label']}
                 aria-labelledby={context['aria-labelledby']}
@@ -205,7 +268,7 @@ ComboboxInputPrimitive.displayName = 'Combobox.InputPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Button that clears the selected value. Shown only while a value is selected. Renders a `<button>` element.
+ * Button that clears the input text and the selected value, then focuses the input. Shown while the input has text or a value is selected. Renders a `<button>` element.
  */
 export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClearPrimitive.Props>(
     (props, ref) => {
@@ -216,7 +279,7 @@ export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClea
             ...componentProps
         } = resolveStyles(props);
 
-        const { size, readOnly, inPopup } = useComboboxContext();
+        const { size, readOnly, inPopup, inputValue } = useComboboxContext();
 
         const childrenRender = createRender(childrenProp, <ErrorCircleIcon />);
         const children = useRenderElement({
@@ -226,21 +289,87 @@ export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClea
 
         if (readOnly) return null;
 
+        // Base UI shows its own button only while a value is selected, so it stays mounted and this decides.
         return (
-            <BaseCombobox.Clear
-                ref={ref}
-                aria-label={ariaLabel}
-                // Top level: Escape on the closed input clears. In the popup, Tab is the only keyboard way.
-                tabIndex={inPopup ? 0 : -1}
-                className={cn(styles.icon({ size }), styles.clear, className)}
-                {...componentProps}
-            >
-                {children}
-            </BaseCombobox.Clear>
+            <BaseCombobox.Value>
+                {(selectedValue) =>
+                    inputValue !== '' || selectedValue != null ? (
+                        <BaseCombobox.Clear
+                            ref={ref}
+                            keepMounted
+                            aria-label={ariaLabel}
+                            // Top level: Escape on the closed input clears. In the popup, Tab is the only keyboard way.
+                            tabIndex={inPopup ? 0 : -1}
+                            className={cn(styles.icon({ size }), styles.clear, className)}
+                            {...componentProps}
+                        >
+                            {children}
+                        </BaseCombobox.Clear>
+                    ) : null
+                }
+            </BaseCombobox.Value>
         );
     },
 );
 ComboboxClearPrimitive.displayName = 'Combobox.ClearPrimitive';
+
+/* -------------------------------------------------------------------------------------------------
+ * Combobox.ClearInputPrimitive
+ * -----------------------------------------------------------------------------------------------*/
+
+/**
+ * Button that clears the input text and keeps the selected value, then focuses the input. Shown while the input has text. Renders a `<button>` element.
+ */
+export const ComboboxClearInputPrimitive = forwardRef<
+    HTMLButtonElement,
+    ComboboxClearInputPrimitive.Props
+>((props, ref) => {
+    const {
+        'aria-label': ariaLabel = 'Clear search',
+        render,
+        className,
+        children: childrenProp,
+        onClick,
+        onMouseDown,
+        ...componentProps
+    } = resolveStyles(props);
+
+    const { size, readOnly, inPopup, inputValue, clearInputText } = useComboboxContext();
+
+    const childrenRender = createRender(childrenProp, <ErrorCircleIcon />);
+    const children = useRenderElement({
+        render: childrenRender,
+        props: defaultIconProps(childrenProp),
+    });
+
+    const element = useRenderElement({
+        ref,
+        render,
+        defaultTagName: 'button',
+        props: {
+            type: 'button',
+            'aria-label': ariaLabel,
+            tabIndex: inPopup ? 0 : -1,
+            className: cn(styles.icon({ size }), styles.clear, className),
+            // Keeps focus in the input.
+            onMouseDown: (event: MouseEvent<HTMLButtonElement>) => {
+                onMouseDown?.(event);
+                event.preventDefault();
+            },
+            onClick: (event: MouseEvent<HTMLButtonElement>) => {
+                onClick?.(event);
+                clearInputText();
+            },
+            children,
+            ...componentProps,
+        },
+    });
+
+    if (readOnly || inputValue === '') return null;
+
+    return element;
+});
+ComboboxClearInputPrimitive.displayName = 'Combobox.ClearInputPrimitive';
 
 /* -------------------------------------------------------------------------------------------------
  * Combobox.TriggerPrimitive
@@ -359,17 +488,19 @@ ComboboxTrigger.displayName = 'Combobox.Trigger';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Combines `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive` into a single part. Use it at the top level so the input opens the popup, or as a direct child of `Combobox.Popup` to search from a `Combobox.Trigger`. Use the primitives to change what it holds. Renders a `<div>` element.
+ * Combines `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and a clear button into a single part. The clear button is `Combobox.ClearPrimitive` at the top level, which clears the text and the selection, and `Combobox.ClearInputPrimitive` inside `Combobox.Popup`, which clears only the text. Use it at the top level so the input opens the popup, or as a direct child of `Combobox.Popup` to search from a `Combobox.Trigger`. Use the primitives to change what it holds. Renders a `<div>` element.
  */
 export const ComboboxInputGroup = forwardRef<HTMLDivElement, ComboboxInputGroup.Props>(
     (props, ref) => {
         const { placeholder, ...componentProps } = props;
 
+        const { inPopup } = useComboboxContext();
+
         return (
             <ComboboxInputGroupPrimitive ref={ref} {...componentProps}>
                 <ComboboxInputIconPrimitive />
                 <ComboboxInputPrimitive placeholder={placeholder} />
-                <ComboboxClearPrimitive />
+                {inPopup ? <ComboboxClearInputPrimitive /> : <ComboboxClearPrimitive />}
             </ComboboxInputGroupPrimitive>
         );
     },
@@ -703,6 +834,10 @@ type ComboboxVariants = InputGroupVariants;
 type ComboboxContext = ComboboxVariants & {
     /** Set by `Combobox.PopupPrimitive` for the parts inside the popup. */
     inPopup?: boolean;
+    /** Current input text, mirrored from Base UI by `Combobox.Root`. */
+    inputValue: string;
+    inputRef: RefObject<HTMLInputElement | null>;
+    clearInputText: () => void;
 } & Pick<
         ComboboxRoot.Props<unknown>,
         'placeholder' | 'readOnly' | 'aria-label' | 'aria-labelledby'
@@ -754,7 +889,7 @@ export namespace ComboboxInputGroupPrimitive {
     export type State = BaseCombobox.InputGroup.State;
     export interface Props extends VaporUIComponentProps<typeof BaseCombobox.InputGroup, State> {
         /**
-         * Content shown inside the group, such as `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive`.
+         * Content shown inside the group, such as `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive` or `Combobox.ClearInputPrimitive`.
          */
         children?: BaseCombobox.InputGroup.Props['children'];
     }
@@ -797,6 +932,16 @@ export namespace ComboboxClearPrimitive {
          * Icon shown in place of the default close icon.
          */
         children?: BaseCombobox.Clear.Props['children'];
+    }
+}
+
+export namespace ComboboxClearInputPrimitive {
+    export type State = {};
+    export interface Props extends VaporUIComponentProps<'button', State> {
+        /**
+         * Icon shown in place of the default close icon.
+         */
+        children?: ReactNode;
     }
 }
 
