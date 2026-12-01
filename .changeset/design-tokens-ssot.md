@@ -11,7 +11,7 @@ Move design tokens into `@vapor-ui/design-tokens` as the single source of truth 
 - `.` — JS objects: `values` (raw strings), `vars` (`var(--vapor-...)` references), and legacy color constants (`BASE_BASIC_COLORS`, `LIGHT_BASIC_COLORS`, `DARK_BASIC_COLORS`, `LIGHT_SEMANTIC_COLORS`, `DARK_SEMANTIC_COLORS`, `BasicColorPalette`) with the same shape `@vapor-ui/core` used to ship.
 - `./css` — CSS variable declarations for `:root` and `[data-vapor-theme='dark']` inside `@layer vapor.theme`, plus `@property` rules for `--vapor-scale-factor` and `--vapor-radius-factor`. Names follow `--vapor-${path.join('-')}` with camelCase preserved, identical to the names `@vapor-ui/core` currently emits. Core users do not need it.
 - `./preset/tailwind` — Tailwind v4 `@theme` CSS that maps DTCG groups to Tailwind namespaces: colors → `--color-*`, space ∪ dimension → `--spacing-*`, radius → `--radius-*`, shadow → `--shadow-*`, typography → `--text-*` / `--font-weight-*` / `--leading-*` / `--tracking-*` / `--font-*`.
-- `./raws/*` — DTCG 2025.10 JSON files (unchanged from before).
+- `./raws/*.json` — DTCG 2025.10 JSON files (unchanged from before).
 
 **Token values now come from Figma.** `raws/*.json` are generated from the Vapor Figma libraries by `pnpm generate`, and CSS variable names follow fixed naming rules. Compared with the previous release:
 

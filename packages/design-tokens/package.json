@@ -39,7 +39,7 @@
         },
         "./css": "./dist/css/tokens.css",
         "./preset/tailwind": "./dist/preset/tailwind.css",
-        "./raws/*": "./raws/*.json"
+        "./raws/*.json": "./raws/*.json"
     },
     "main": "./dist/index.cjs",
     "module": "./dist/index.js",
