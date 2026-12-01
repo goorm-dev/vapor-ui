@@ -298,7 +298,8 @@ function withMeta(description: string, leaf: DtcgLeaf): DtcgLeaf {
  * `FIGMA_SOURCES`. Throws on a variable name with a character outside
  * `[A-Za-z0-9/_-]`, a duplicate CSS name, an alias that resolves to nothing, a
  * semantic color whose alias target is not a Primitives color of its theme or
- * `base/`, a font weight outside `FONT_WEIGHTS` or off its token name, or a
+ * `base/`, a `primitiveRefs` literal that differs from the primitive it
+ * references, a font weight outside `FONT_WEIGHTS` or off its token name, or a
  * missing collection, mode or effect style. Rounds every number to 4 decimals.
  * Warns when codeSyntax.WEB disagrees with the rule name.
  */
@@ -422,6 +423,9 @@ export function extractRaws({
      * file carries its own remote copies of these variables under other ids.
      */
     const primitiveName = new Map<string, string>();
+    /** `<mode><CSS name>` → Figma literal, for the `primitiveRefs` drift check. */
+    const primitiveLiteral = new Map<string, FigmaColor>();
+    const deferredRefs: (() => void)[] = [];
     for (const v of members(primitivesCollection, {}, primitives)) {
         const [prefix] = v.name.split('/');
         const themes: readonly Mode[] =
@@ -435,14 +439,29 @@ export function extractRaws({
         const literal = resolveLiteral(valueIn(v, primitiveMode, 'only mode'), v.name);
         if (literal.kind !== 'color') throw new Error(`${v.name}: not a color`);
         for (const mode of themes) {
-            put(
-                `primitive-color.${mode}`,
-                claim(name, mode),
-                withMeta(v.description, { $value: oklchValue(literal) }),
-                'color',
-            );
+            claim(name, mode);
+            primitiveLiteral.set(mode + name, literal);
+            const refName = FIGMA_SOURCES.primitiveRefs[lastSegment(v)]?.[mode];
+            const ref = refName && `--vapor-color-${refName}`;
+            const write = ($value: DtcgLeaf['$value']) =>
+                put(`primitive-color.${mode}`, name, withMeta(v.description, { $value }), 'color');
+            if (!ref) {
+                write(oklchValue(literal));
+                continue;
+            }
+            // The referenced primitive may come later in the collection.
+            deferredRefs.push(() => {
+                const at = `${v.name} (${mode})`;
+                const target = primitiveLiteral.get(mode + ref);
+                if (!target) throw new Error(`${at}: referenced primitive ${ref} does not exist`);
+                if (rgba(literal) !== rgba(target)) {
+                    throw new Error(`${at}: ${rgba(literal)} differs from ${ref} ${rgba(target)}`);
+                }
+                write(`{${rawPath(ref).join('.')}}`);
+            });
         }
     }
+    for (const resolveRef of deferredRefs) resolveRef();
 
     // Semantic colors: aliases to a Primitives color of the same theme, or `base/`.
     const { color } = FIGMA_SOURCES;

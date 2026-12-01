@@ -58,6 +58,10 @@ function primitivesJson() {
         'p:white': prim('base/white', 'kWhite', rgb(1, 1, 1)),
         'p:canvas-light': prim('light/canvas', 'kCanvasLight', rgb(1, 1, 1)),
         'p:canvas-dark': prim('dark/canvas', 'kCanvasDark', rgb(0.1, 0.1, 0.1)),
+        'p:gray-000-light': prim('light/gray/gray-000', 'kGray000Light', rgb(1, 1, 1)),
+        'p:gray-000-dark': prim('dark/gray/gray-000', 'kGray000Dark', rgb(0, 0, 0)),
+        'p:gray-025-light': prim('light/gray/gray-025', 'kGray025Light', rgb(0.9, 0.9, 0.9)),
+        'p:gray-025-dark': prim('dark/gray/gray-025', 'kGray025Dark', rgb(0.1, 0.1, 0.1)),
     };
     return file(
         { [P]: { ...collection('prim', ['value'], Object.keys(vars)), name: '⚙️Primitives' } },
@@ -249,9 +253,16 @@ describe('extractRaws', () => {
         expect(light.colorSpace).toBe('oklch');
         expect(light.components[0]).toBeCloseTo(0.628, 3);
         expect(dark.components[0]).toBeLessThan(light.components[0]);
-        const lightCanvas = leaf('primitive-color.light', 'colors', 'canvas').$value as Json;
-        const darkCanvas = leaf('primitive-color.dark', 'colors', 'canvas').$value as Json;
-        expect(darkCanvas.components[0]).toBeLessThan(lightCanvas.components[0]);
+    });
+
+    it('writes canvas as a reference to the gray of each theme', () => {
+        expect(leaf('primitive-color.light', 'colors', 'canvas').$value).toBe('{colors.gray.000}');
+        expect(leaf('primitive-color.dark', 'colors', 'canvas').$value).toBe('{colors.gray.025}');
+        const canvas = model(files).get('--vapor-color-canvas');
+        expect(canvas).toMatchObject({
+            light: 'var(--vapor-color-gray-000)',
+            dark: 'var(--vapor-color-gray-025)',
+        });
     });
 
     it('writes base/ primitives into both themes', () => {
@@ -385,6 +396,19 @@ describe('extractRaws failures', () => {
             extract((f) => (f['f:danger'].valuesByMode['color:dark'] = remote('kRedLight'))),
         ).toThrow(
             'background/background-danger (dark): alias target light/red/red-500 is not a dark/ or base/ Primitives color',
+        );
+    });
+
+    it('fails when canvas drifts from the gray it references', () => {
+        expect(() =>
+            extract((_, p) => (p['p:canvas-dark'].valuesByMode['prim:value'] = rgb(0.2, 0.2, 0.2))),
+        ).toThrow(
+            'dark/canvas (dark): rgba(51, 51, 51, 1) differs from --vapor-color-gray-025 rgba(26, 26, 26, 1)',
+        );
+        expect(() =>
+            extract((_, p) => (p['p:gray-000-light'].name = 'light/gray/gray-001')),
+        ).toThrow(
+            'light/canvas (light): referenced primitive --vapor-color-gray-000 does not exist',
         );
     });
 

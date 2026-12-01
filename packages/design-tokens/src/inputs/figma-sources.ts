@@ -14,6 +14,15 @@ export const FIGMA_SOURCES = {
      */
     primitives: { collection: '⚙️Primitives' },
     /**
+     * Primitives that Figma stores as literals but CSS emits as a reference to
+     * another primitive of the same theme, keyed by CSS name after
+     * `--vapor-color-`. Extraction fails when the Figma literal differs from the
+     * referenced primitive.
+     */
+    primitiveRefs: {
+        canvas: { light: 'gray-000', dark: 'gray-025' },
+    } as Record<string, Partial<Record<'light' | 'dark', string>>>,
+    /**
      * Semantic colors. `<role>/…/<last>` becomes `--vapor-color-<last>` when
      * `<last>` starts with `<role>-`, else `--vapor-color-<role>-<last>`.
      */
