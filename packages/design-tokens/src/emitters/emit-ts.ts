@@ -80,10 +80,7 @@ export async function emitTs(model: TokenModel, filepath: string): Promise<strin
         constant('DARK_BASIC_COLORS', buildBasicColors(model, dark)),
         constant('LIGHT_SEMANTIC_COLORS', buildSemanticColors(model, light)),
         constant('DARK_SEMANTIC_COLORS', buildSemanticColors(model, dark)),
-        '/**\n' +
-            ' * @deprecated Migration shim. Phase B raws regen fills in bare/weak/strong\n' +
-            ' * semantic keys, staticWhite/Black, canvas role tokens, and gray-025.\n' +
-            ' */\n' +
+        '/** Shape of `LIGHT_BASIC_COLORS`: every primitive palette (red, gray …) and its shades. */\n' +
             'export type BasicColorPalette = typeof LIGHT_BASIC_COLORS;',
     ].join('\n\n');
 

@@ -1159,8 +1159,5 @@ export const DARK_SEMANTIC_COLORS = {
     },
 } as const;
 
-/**
- * @deprecated Migration shim. Phase B raws regen fills in bare/weak/strong
- * semantic keys, staticWhite/Black, canvas role tokens, and gray-025.
- */
+/** Shape of `LIGHT_BASIC_COLORS`: every primitive palette (red, gray …) and its shades. */
 export type BasicColorPalette = typeof LIGHT_BASIC_COLORS;
