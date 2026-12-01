@@ -1,6 +1,5 @@
-import { encodeLeaf, encodeValue, isDtcgLeaf } from '../emitters/encode-value';
+import { encodeLeaf, isDtcgLeaf } from '../emitters/encode-value';
 import { wrapScalable } from '../emitters/scale-wrap';
-import type { LegacyAlias } from '../inputs/legacy-aliases';
 import type { DtcgFile, Raws } from '../types';
 
 export type TokenCategory =
@@ -88,28 +87,12 @@ function themed(lightFile: DtcgFile, darkFile: DtcgFile, category: TokenCategory
     });
 }
 
-function legacyTokens(
-    aliases: Record<string, LegacyAlias>,
-    primitive: Token[],
-    semantic: Token[],
-): Token[] {
-    const primitiveNames = new Set(primitive.map((t) => t.name));
-    return Object.entries(aliases).map(([oldName, entry]) => {
+function legacyTokens(aliases: Record<string, string>, semantic: Token[]): Token[] {
+    return Object.entries(aliases).map(([oldName, newName]) => {
         const [role, ...rest] = oldName.split('-');
-        const path = ['color', role, rest.join('-')];
-        if (typeof entry === 'string') {
-            const target = semantic.find((t) => t.name === `--vapor-color-${entry}`);
-            if (!target) throw new Error(`legacy alias ${oldName}: no semantic ${entry}`);
-            return toToken(path, 'legacy-color', target.light, target.dark);
-        }
-        const [light, dark] = (['light', 'dark'] as const).map((mode) => {
-            const ref = entry[mode];
-            if (!primitiveNames.has(`--vapor-color-${ref.replace(/\./g, '-')}`)) {
-                throw new Error(`legacy alias ${oldName}: no ${mode} primitive ${ref}`);
-            }
-            return encodeValue(`{colors.${ref}}`);
-        });
-        return toToken(path, 'legacy-color', light, dark);
+        const target = semantic.find((t) => t.name === `--vapor-color-${newName}`);
+        if (!target) throw new Error(`legacy alias ${oldName}: no semantic ${newName}`);
+        return toToken(['color', role, rest.join('-')], 'legacy-color', target.light, target.dark);
     });
 }
 
@@ -125,10 +108,7 @@ function withLegacy(semantic: Token[], legacy: Token[]): Token[] {
     ]);
 }
 
-export function buildTokenModel(
-    raws: Raws,
-    legacyAliases: Record<string, LegacyAlias>,
-): TokenModel {
+export function buildTokenModel(raws: Raws, legacyAliases: Record<string, string>): TokenModel {
     const invariant = (file: DtcgFile, category: TokenCategory) =>
         collectLeaves(file).map(({ path, value }) => toToken(path, category, value));
 
@@ -141,7 +121,7 @@ export function buildTokenModel(
         ...invariant(raws.typography, 'typography'),
         ...invariant(raws.shadow, 'shadow'),
         ...primitive,
-        ...withLegacy(semantic, legacyTokens(legacyAliases, primitive, semantic)),
+        ...withLegacy(semantic, legacyTokens(legacyAliases, semantic)),
     ];
 
     const seen = new Set<string>();

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { emitTailwind } from '~/emitters/emit-tailwind';
 import { LEGACY_ALIASES } from '~/inputs/legacy-aliases';
-import type { LegacyAlias } from '~/inputs/legacy-aliases';
 import { buildTokenModel } from '~/model/token-model';
 import { loadRaws } from '~/scripts/load-raws';
 import type { DtcgFile, Raws } from '~/types';
@@ -53,7 +52,7 @@ function fixture(overrides: Partial<Raws> = {}): Raws {
     };
 }
 
-const byName = (aliases: Record<string, LegacyAlias> = {}, raws = fixture()) =>
+const byName = (aliases: Record<string, string> = {}, raws = fixture()) =>
     new Map(buildTokenModel(raws, aliases).map((t) => [t.name, t]));
 
 describe('buildTokenModel', () => {
@@ -87,19 +86,8 @@ describe('buildTokenModel', () => {
         });
     });
 
-    it('points a primitive-pair legacy alias at a primitive per theme', () => {
-        const token = byName({
-            'background-secondary-100': { light: 'white', dark: 'gray.900' },
-        }).get('--vapor-color-background-secondary-100');
-        expect(token?.light).toBe('var(--vapor-color-white)');
-        expect(token?.dark).toBe('var(--vapor-color-gray-900)');
-    });
-
     it('throws when a legacy alias target is missing', () => {
         expect(() => byName({ 'background-x-100': 'background-missing' })).toThrow(/no semantic/);
-        expect(() => byName({ 'background-x-100': { light: 'white', dark: 'gray.050' } })).toThrow(
-            /no dark primitive gray.050/,
-        );
     });
 
     it('throws when light and dark raws declare different tokens', () => {
