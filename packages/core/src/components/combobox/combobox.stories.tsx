@@ -59,55 +59,6 @@ export const Default: StoryObj<ComboboxProps> = {
     ),
 };
 
-export const WithTrigger: StoryObj<ComboboxProps> = {
-    render: (args) => (
-        <Box $css={{ margin: '200px', width: '240px' }}>
-            <Combobox.Root
-                items={languages}
-                placeholder="Select language"
-                aria-label="Language"
-                {...args}
-            >
-                <Combobox.Trigger />
-
-                <Combobox.Popup>
-                    <Combobox.InputGroup placeholder="Search language" />
-                    <Combobox.Empty>No results found</Combobox.Empty>
-                    {renderItem}
-                </Combobox.Popup>
-            </Combobox.Root>
-        </Box>
-    ),
-};
-
-const sides = ['top', 'bottom', 'left', 'right'] as const;
-const aligns = ['start', 'center', 'end'] as const;
-
-// Not part of the TestBed: the popups open on click, so the visual regression baseline stays the same.
-export const Positioning: StoryObj<ComboboxProps> = {
-    render: () => (
-        <Grid.Root $css={{ gap: '24px', margin: '200px' }} templateColumns="repeat(3, 240px)">
-            {sides.flatMap((side) =>
-                aligns.map((align) => (
-                    <Grid.Item key={`${side}-${align}`}>
-                        <Combobox.Root
-                            items={languages}
-                            side={side}
-                            align={align}
-                            placeholder={`${side} / ${align}`}
-                            aria-label={`Popup ${side} ${align}`}
-                        >
-                            <Combobox.InputGroup />
-
-                            <Combobox.Popup>{renderItem}</Combobox.Popup>
-                        </Combobox.Root>
-                    </Grid.Item>
-                )),
-            )}
-        </Grid.Root>
-    ),
-};
-
 const stack = { display: 'flex', flexDirection: 'column', gap: '16px' } as const;
 // Open examples sit in the first row so their popups fit the 720px VRT viewport and never flip upward.
 const openCell = { height: '400px' } as const;
