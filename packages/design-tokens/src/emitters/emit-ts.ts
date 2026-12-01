@@ -40,35 +40,12 @@ function buildTree(model: TokenModel, pick: (t: Token) => string): ValuesTree {
     };
 }
 
-const BASIC_PALETTE_NAMES = [
-    'black',
-    'white',
-    'canvas',
-    'red',
-    'pink',
-    'grape',
-    'violet',
-    'blue',
-    'cobalt',
-    'cyan',
-    'green',
-    'lime',
-    'yellow',
-    'orange',
-    'gray',
-] as const;
-
 function buildBasicColors(model: TokenModel, pick: (t: Token) => string): ValuesTree {
-    const nested = nest(
+    return nest(
         model.filter((t) => t.category === 'primitive-color'),
         1,
         pick,
     );
-    const out: ValuesTree = {};
-    for (const palette of BASIC_PALETTE_NAMES) {
-        if (nested[palette] !== undefined) out[palette] = nested[palette];
-    }
-    return out;
 }
 
 function buildSemanticColors(model: TokenModel, pick: (t: Token) => string): ValuesTree {
