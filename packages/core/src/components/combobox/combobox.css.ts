@@ -288,7 +288,8 @@ export const groupLabel = componentStyle([
 
 export const separator = componentStyle({
     flexShrink: 0,
-    marginBlock: vars.size.space['050'],
+    marginBlock: vars.size.space['075'],
+    marginInline: vars.size.space['050'],
     backgroundColor: vars.color.border.normal,
     height: '0.0625rem',
 });
