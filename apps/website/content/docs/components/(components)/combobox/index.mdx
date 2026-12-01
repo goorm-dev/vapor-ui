@@ -65,9 +65,13 @@ Combobox의 다양한 상태(비활성화, 읽기 전용, 오류)를 설정합�
 
 <Demo file="components/(components)/combobox/demos/combobox-with-trigger.tsx" />
 
-### Localizing the Clear Button
+### Clear Buttons
 
-`Combobox.InputGroup`의 지우기 버튼 이름은 기본값 `Clear`입니다. 다른 언어로 바꾸려면 `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`로 입력창을 직접 조립하고 `Combobox.ClearPrimitive`에 `aria-label`을 지정합니다.
+지우기 버튼은 두 가지입니다. `Combobox.ClearPrimitive`는 입력창 텍스트와 선택한 값을 모두 지우고, 텍스트가 있거나 값을 선택했을 때 보입니다. `Combobox.ClearInputPrimitive`는 텍스트만 지우고 선택한 값을 유지하며, 텍스트가 있을 때만 보입니다. 두 버튼 모두 누르면 입력창에 포커스가 돌아옵니다.
+
+`Combobox.InputGroup`은 최상위에서 `Combobox.ClearPrimitive`를, `Combobox.Popup` 안에서 `Combobox.ClearInputPrimitive`를 사용합니다. 그래서 `Combobox.Trigger`로 여는 팝업에는 선택한 값을 지우는 버튼이 없습니다.
+
+버튼 이름의 기본값은 `Combobox.ClearPrimitive`가 `Clear`, `Combobox.ClearInputPrimitive`가 `Clear search`입니다. 다른 언어로 바꾸려면 `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`와 지우기 버튼으로 입력창을 직접 조립하고 버튼에 `aria-label`을 지정합니다.
 
 ```tsx
 <Combobox.InputGroupPrimitive>
@@ -104,6 +108,10 @@ Combobox의 다양한 상태(비활성화, 읽기 전용, 오류)를 설정합�
 #### Combobox.ClearPrimitive
 
 <ComponentPropsTable componentName="combobox-clear-primitive" />
+
+#### Combobox.ClearInputPrimitive
+
+<ComponentPropsTable componentName="combobox-clear-input-primitive" />
 
 ### Combobox.Trigger
 

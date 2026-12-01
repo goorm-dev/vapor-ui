@@ -1,6 +1,6 @@
 {
     "name": "ComboboxClearPrimitive",
-    "description": "Button that clears the selected value. Shown only while a value is selected. Renders a `<button>` element.",
+    "description": "Button that clears the input text and the selected value, then focuses the input. Shown while the input has text or a value is selected. Renders a `<button>` element.",
     "props": [
         {
             "name": "children",
@@ -37,7 +37,7 @@
             "detailedType": "boolean | undefined",
             "required": false,
             "description": "Whether the component should remain mounted in the DOM when not visible.",
-            "defaultValue": "false"
+            "defaultValue": "true"
         },
         {
             "name": "nativeButton",

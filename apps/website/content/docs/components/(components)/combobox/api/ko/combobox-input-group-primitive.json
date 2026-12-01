@@ -7,7 +7,7 @@
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "그룹 안에 표시되는 콘텐츠(예: `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`)."
+            "description": "그룹 안에 표시할 콘텐츠. 예: `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, `Combobox.ClearPrimitive` 또는 `Combobox.ClearInputPrimitive`."
         },
         {
             "name": "className",
