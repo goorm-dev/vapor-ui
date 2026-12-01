@@ -1,285 +1,62 @@
 {
     "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
     "colors": {
+        "$type": "color",
         "background": {
             "$type": "color",
-            "primary": {
-                "$value": "{colors.blue.500}"
+            "contrast": { "$value": "{colors.gray.800}" },
+            "contrast-weak": { "$value": "{colors.gray.700}" },
+            "secondary": { "$value": "{colors.gray.200}" },
+            "secondary-weak": { "$value": "{colors.gray.100}" },
+            "hint": { "$value": "{colors.gray.600}" },
+            "hint-weak": { "$value": "{colors.gray.200}" },
+            "success": { "$value": "{colors.green.500}" },
+            "success-weak": { "$value": "{colors.green.100}" },
+            "danger": { "$value": "{colors.red.500}" },
+            "danger-weak": { "$value": "{colors.red.100}" },
+            "warning": { "$value": "{colors.orange.500}" },
+            "warning-weak": { "$value": "{colors.orange.100}" },
+            "canvas-sunken": { "$value": "{colors.gray.025}" },
+            "canvas-base": { "$value": "{colors.gray.050}" },
+            "canvas-raised": { "$value": "{colors.gray.100}" },
+            "canvas-overlay": { "$value": "{colors.gray.100}" },
+            "canvas-backdrop": {
+                "$description": "base/black",
+                "$value": "{colors.black}",
+                "$extensions": { "io.goorm.vapor": { "opacity": 0.32 } }
             },
-            "primary-weak": {
-                "$value": "{colors.blue.100}"
-            },
-            "secondary": {
-                "$value": "{colors.gray.200}"
-            },
-            "secondary-weak": {
-                "$value": "{colors.gray.100}"
-            },
-            "success": {
-                "$value": "{colors.green.500}"
-            },
-            "success-weak": {
-                "$value": "{colors.green.100}"
-            },
-            "warning": {
-                "$value": "{colors.orange.500}"
-            },
-            "warning-weak": {
-                "$value": "{colors.orange.100}"
-            },
-            "danger": {
-                "$value": "{colors.red.500}"
-            },
-            "danger-weak": {
-                "$value": "{colors.red.100}"
-            },
-            "hint": {
-                "$value": "{colors.gray.600}"
-            },
-            "hint-weak": {
-                "$value": "{colors.gray.200}"
-            },
-            "contrast": {
-                "$value": "{colors.gray.800}"
-            },
-            "contrast-weak": {
-                "$value": "{colors.gray.700}"
-            },
-            "canvas-base": {
-                "$value": "{colors.gray.050}"
-            },
-            "canvas-sunken": {
-                "$value": "{colors.gray.025}"
-            },
-            "canvas-raised": {
-                "$value": "{colors.gray.100}"
-            },
-            "canvas-dim": {
-                "$value": "{colors.black}"
-            },
-            "canvas-overlay": {
-                "$value": "{colors.gray.100}"
-            },
-            "canvas-inverse": {
-                "$value": "{colors.gray.900}"
-            }
+            "canvas-inverse": { "$value": "{colors.gray.900}" },
+            "primary-weak": { "$value": "{colors.blue.100}" },
+            "primary": { "$value": "{colors.blue.500}" }
         },
         "foreground": {
             "$type": "color",
-            "$extensions": {
-                "io.goorm.vapor": {
-                    "gradeRules": {
-                        "100": "Use ONLY on pure white (#ffffff) or transparent backgrounds",
-                        "200": "Use on any surface that is not pure white (#ffffff), including near-white colored backgrounds"
-                    }
-                }
-            },
-            "inverse": {
-                "$description": "The inverse foreground for text and icons on backgrounds where white ensures sufficient contrast.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": [
-                            "text or icon on backgrounds where white provides sufficient contrast against the background color"
-                        ],
-                        "avoid": [
-                            "light or pale backgrounds where dark text provides better readability → use contextual foreground tokens"
-                        ],
-                        "accessibility": {
-                            "role": "foreground",
-                            "minimumContrast": "4.5:1"
-                        }
-                    }
-                },
-                "$value": "{colors.black}"
-            },
-            "primary": {
-                "$value": "{colors.blue.600}"
-            },
-            "primary-strong": {
-                "$value": "{colors.blue.700}"
-            },
-            "secondary": {
-                "$value": "{colors.gray.700}"
-            },
-            "success": {
-                "$value": "{colors.green.600}"
-            },
-            "success-strong": {
-                "$value": "{colors.green.700}"
-            },
-            "warning": {
-                "$value": "{colors.orange.600}"
-            },
-            "warning-strong": {
-                "$value": "{colors.orange.700}"
-            },
-            "danger": {
-                "$value": "{colors.red.600}"
-            },
-            "danger-strong": {
-                "$value": "{colors.red.700}"
-            },
-            "hint": {
-                "$value": "{colors.gray.500}"
-            },
-            "contrast": {
-                "$value": "{colors.white}"
-            },
-            "normal": {
-                "$value": "{colors.gray.900}"
-            },
-            "staticWhite": {
-                "$value": "{colors.white}"
-            },
-            "staticBlack": {
-                "$value": "{colors.black}"
-            }
+            "contrast": { "$value": "{colors.white}" },
+            "normal": { "$value": "{colors.gray.900}" },
+            "secondary": { "$value": "{colors.gray.700}" },
+            "hint": { "$value": "{colors.gray.500}" },
+            "success": { "$value": "{colors.green.600}" },
+            "success-strong": { "$value": "{colors.green.700}" },
+            "danger": { "$value": "{colors.red.600}" },
+            "danger-strong": { "$value": "{colors.red.700}" },
+            "warning": { "$value": "{colors.orange.600}" },
+            "warning-strong": { "$value": "{colors.orange.700}" },
+            "normal-100": { "$value": "{colors.gray.700}" },
+            "staticWhite": { "$value": "{colors.white}" },
+            "inverse": { "$value": "{colors.black}" },
+            "primary": { "$value": "{colors.blue.600}" },
+            "primary-strong": { "$value": "{colors.blue.700}" }
         },
         "border": {
             "$type": "color",
-            "normal": {
-                "$description": "The base border for default outlines and structural boundaries of UI elements.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": [
-                            "default border for standard UI elements requiring a subtle structural boundary",
-                            "divider or separator between content areas that need visual separation without emphasis"
-                        ],
-                        "avoid": [
-                            "borders conveying interactive variant styles → use variant-specific border tokens (colors.border.primary, colors.border.secondary, colors.border.contrast)"
-                        ],
-                        "accessibility": {
-                            "role": "border"
-                        }
-                    }
-                },
-                "$value": "{colors.gray.300}"
-            },
-            "contrast": {
-                "$description": "The base high-contrast border for focused states and contrast-level outline styles.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": [
-                            "border of non-text-input interactive elements such as select, button in focused state via interaction layer",
-                            "border of UI elements requiring high contrast outline style"
-                        ],
-                        "avoid": [
-                            "focused state border of input-type elements → colors.border.primary",
-                            "non-contrast variant outline styles → use variant-specific border tokens (colors.border.primary, colors.border.secondary)"
-                        ],
-                        "accessibility": {
-                            "role": "border",
-                            "minimumContrast": "3:1"
-                        }
-                    }
-                },
-                "$value": "{colors.gray.400}"
-            },
-            "primary": {
-                "$description": "The base primary border for focused states of input-type interactive elements.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": ["border of text input or textarea elements in focused state"],
-                        "avoid": [
-                            "focused state of non-input interactive elements → colors.border.contrast",
-                            "default (unfocused) border of input elements → colors.border.normal"
-                        ],
-                        "accessibility": {
-                            "role": "border",
-                            "minimumContrast": "3:1"
-                        }
-                    }
-                },
-                "$value": "{colors.blue.400}"
-            },
-            "secondary": {
-                "$description": "The base secondary border for UI elements requiring supplementary boundary emphasis.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": [
-                            "border of elements serving a secondary role alongside primary interactive elements"
-                        ],
-                        "avoid": [],
-                        "accessibility": {
-                            "role": "border",
-                            "minimumContrast": "3:1"
-                        }
-                    }
-                },
-                "$value": "{colors.gray.200}"
-            },
-            "success": {
-                "$description": "The base success border for elements indicating positive or completed states.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": [
-                            "border of element indicating a successful or completed action",
-                            "border conveying a positive result to the user"
-                        ],
-                        "avoid": [
-                            "primary action elements → colors.border.primary",
-                            "elements used alongside primary elements → colors.border.secondary"
-                        ],
-                        "accessibility": {
-                            "role": "border",
-                            "minimumContrast": "3:1"
-                        }
-                    }
-                },
-                "$value": "{colors.green.400}"
-            },
-            "warning": {
-                "$description": "The base warning border for elements requiring cautious user decision.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": [
-                            "border of element indicating an action that requires careful consideration",
-                            "border conveying a cautionary state to guide deliberate user decision"
-                        ],
-                        "avoid": ["irreversible or destructive actions → colors.border.danger"],
-                        "accessibility": {
-                            "role": "border",
-                            "minimumContrast": "3:1"
-                        }
-                    }
-                },
-                "$value": "{colors.orange.400}"
-            },
-            "hint": {
-                "$description": "The base hint border for elements that visually imply clickable or tappable interaction.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": [
-                            "border of element that visually implies clickable or tappable interaction"
-                        ],
-                        "avoid": ["non-interactive elements → colors.border.normal"],
-                        "accessibility": {
-                            "role": "border",
-                            "minimumContrast": "4.5:1"
-                        }
-                    }
-                },
-                "$value": "{colors.gray.400}"
-            },
-            "danger": {
-                "$description": "The base danger border for elements indicating destructive or irreversible actions and error states.",
-                "$extensions": {
-                    "io.goorm.vapor": {
-                        "when": [
-                            "border of element indicating a destructive or irreversible action",
-                            "border conveying an error state to the user"
-                        ],
-                        "avoid": [
-                            "cautionary actions that do not involve irreversible risk → colors.border.warning"
-                        ],
-                        "accessibility": {
-                            "role": "border",
-                            "minimumContrast": "3:1"
-                        }
-                    }
-                },
-                "$value": "{colors.red.400}"
-            }
+            "contrast": { "$value": "{colors.gray.500}" },
+            "normal": { "$value": "{colors.gray.200}" },
+            "secondary": { "$value": "{colors.gray.300}" },
+            "hint": { "$value": "{colors.gray.400}" },
+            "success": { "$value": "{colors.green.400}" },
+            "danger": { "$value": "{colors.red.400}" },
+            "warning": { "$value": "{colors.orange.400}" },
+            "primary": { "$value": "{colors.blue.400}" }
         }
     }
 }

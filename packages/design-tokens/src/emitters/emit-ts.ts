@@ -49,6 +49,7 @@ const BASIC_PALETTE_NAMES = [
     'grape',
     'violet',
     'blue',
+    'cobalt',
     'cyan',
     'green',
     'lime',
