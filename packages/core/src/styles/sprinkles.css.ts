@@ -263,6 +263,7 @@ const colorTokens = {
 
     'fg-inverse': foreground.inverse,
     'fg-staticWhite': foreground.staticWhite,
+    'fg-staticBlack': foreground.staticBlack,
 };
 
 const borderColorTokens = {

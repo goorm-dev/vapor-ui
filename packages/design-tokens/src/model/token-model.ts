@@ -88,15 +88,30 @@ function themed(lightFile: DtcgFile, darkFile: DtcgFile, category: TokenCategory
 }
 
 /** An alias whose old name the raws already define yields to that token. */
-function legacyTokens(aliases: Record<string, string>, semantic: Token[]): Token[] {
+function legacyTokens(
+    aliases: Record<string, string>,
+    semantic: Token[],
+    primitive: Token[],
+): Token[] {
     const defined = new Set(semantic.map((t) => t.name));
+    const primitiveNames = new Set(primitive.map((t) => t.name));
     return Object.entries(aliases).flatMap(([oldName, newName]) => {
         if (defined.has(`--vapor-color-${oldName}`)) return [];
-        const [role, ...rest] = oldName.split('-');
-        const target = semantic.find((t) => t.name === `--vapor-color-${newName}`);
-        if (!target) throw new Error(`legacy alias ${oldName}: no semantic ${newName}`);
-        return toToken(['color', role, rest.join('-')], 'legacy-color', target.light, target.dark);
+        const path = ['color', ...splitRole(oldName)];
+        const targetName = `--vapor-color-${newName}`;
+        const target = semantic.find((t) => t.name === targetName);
+        if (target) return toToken(path, 'legacy-color', target.light, target.dark);
+        if (primitiveNames.has(targetName)) {
+            const ref = `var(${targetName})`;
+            return toToken(path, 'legacy-color', ref, ref);
+        }
+        throw new Error(`legacy alias ${oldName}: no semantic or primitive ${newName}`);
     });
+}
+
+function splitRole(name: string): [string, string] {
+    const [role, ...rest] = name.split('-');
+    return [role, rest.join('-')];
 }
 
 /** Legacy aliases go first in their role, matching the order core has shipped. */
@@ -124,7 +139,7 @@ export function buildTokenModel(raws: Raws, legacyAliases: Record<string, string
         ...invariant(raws.typography, 'typography'),
         ...invariant(raws.shadow, 'shadow'),
         ...primitive,
-        ...withLegacy(semantic, legacyTokens(legacyAliases, semantic)),
+        ...withLegacy(semantic, legacyTokens(legacyAliases, semantic, primitive)),
     ];
 
     const seen = new Set<string>();

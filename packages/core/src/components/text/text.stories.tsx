@@ -61,6 +61,7 @@ export default {
                 'normal',
                 'static-inverse',
                 'static-white',
+                'static-black',
                 'white',
             ],
         },

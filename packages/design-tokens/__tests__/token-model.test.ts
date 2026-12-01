@@ -96,7 +96,18 @@ describe('buildTokenModel', () => {
     });
 
     it('throws when a legacy alias target is missing', () => {
-        expect(() => byName({ 'background-x-100': 'background-missing' })).toThrow(/no semantic/);
+        expect(() => byName({ 'background-x-100': 'background-missing' })).toThrow(
+            /no semantic or primitive/,
+        );
+    });
+
+    it('points a legacy alias at a primitive with a var reference in both themes', () => {
+        const token = byName({ 'background-x': 'white' }).get('--vapor-color-background-x');
+        expect(token).toMatchObject({
+            category: 'legacy-color',
+            light: 'var(--vapor-color-white)',
+            dark: 'var(--vapor-color-white)',
+        });
     });
 
     it('throws when light and dark raws declare different tokens', () => {

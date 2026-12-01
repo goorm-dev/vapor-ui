@@ -45,6 +45,7 @@ export const foregroundVariants = {
 
     white: { color: vars.color.white },
     staticWhite: { color: vars.color.foreground.staticWhite },
+    staticBlack: { color: vars.color.foreground.staticBlack },
 };
 
 export const foregrounds = componentRecipe({

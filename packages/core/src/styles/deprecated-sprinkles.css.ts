@@ -260,6 +260,7 @@ const colorTokens = {
 
     white: white,
     staticWhite: foreground.staticWhite,
+    staticBlack: foreground.staticBlack,
 };
 
 const borderColorTokens = {
