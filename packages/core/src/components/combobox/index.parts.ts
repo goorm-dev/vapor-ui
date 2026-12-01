@@ -14,6 +14,7 @@ export {
     ComboboxInputIconPrimitive as InputIconPrimitive,
     ComboboxInputPrimitive as InputPrimitive,
     ComboboxClearPrimitive as ClearPrimitive,
+    ComboboxClearInputPrimitive as ClearInputPrimitive,
     ComboboxTriggerPrimitive as TriggerPrimitive,
     ComboboxValuePrimitive as ValuePrimitive,
     ComboboxTriggerIconPrimitive as TriggerIconPrimitive,

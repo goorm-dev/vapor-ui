@@ -221,10 +221,60 @@ describe('Combobox', () => {
             expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
         });
 
-        it('is not rendered while nothing is selected', () => {
+        it('is not rendered while nothing is selected and the input is empty', () => {
             render(<TestCombobox />);
 
             expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+        });
+
+        it('appears after typing with no selection and empties the input', async () => {
+            render(<TestCombobox />);
+
+            await userEvent.type(screen.getByRole('combobox'), 'ch');
+            await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+            expect(screen.getByRole('combobox')).toHaveValue('');
+            expect(screen.getByRole('combobox')).toHaveFocus();
+            expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+        });
+
+        it('Clear search at the top level clears only the text and keeps the selection', async () => {
+            const onValueChange = vi.fn();
+            render(
+                <Combobox.Root
+                    items={fruits}
+                    defaultValue="Banana"
+                    onValueChange={onValueChange}
+                    aria-label="Fruit"
+                >
+                    <Combobox.InputGroupPrimitive>
+                        <Combobox.InputPrimitive />
+                        <Combobox.ClearInputPrimitive />
+                    </Combobox.InputGroupPrimitive>
+                    <Combobox.Popup>{renderItem}</Combobox.Popup>
+                </Combobox.Root>,
+            );
+
+            await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+
+            expect(screen.getByRole('combobox')).toHaveValue('');
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(screen.getByRole('combobox')).toHaveFocus();
+        });
+
+        it('renders neither clear part while read-only, even with text and a value', async () => {
+            render(
+                <Combobox.Root items={fruits} readOnly defaultValue="Banana" aria-label="Fruit">
+                    <Combobox.InputGroupPrimitive>
+                        <Combobox.InputPrimitive />
+                        <Combobox.ClearPrimitive />
+                        <Combobox.ClearInputPrimitive />
+                    </Combobox.InputGroupPrimitive>
+                </Combobox.Root>,
+            );
+
+            expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
         });
     });
 
@@ -336,17 +386,32 @@ describe('Combobox', () => {
             expect(optionNames()).toEqual(['Banana', 'Durian']);
         });
 
-        it('clears the selection with the clear button in the popup', async () => {
-            render(<TriggerCombobox defaultValue="Banana" />);
+        it('clears only the search text with the clear button in the popup', async () => {
+            const onValueChange = vi.fn();
+            render(<TriggerCombobox defaultValue="Banana" onValueChange={onValueChange} />);
             const trigger = screen.getByTestId('trigger');
 
-            expect(trigger).toHaveTextContent('Banana');
-
             await userEvent.click(trigger);
-            await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+            const search = await screen.findByPlaceholderText('Search fruits');
+            await userEvent.type(search, 'an');
+            await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
 
-            await waitFor(() => expect(trigger).toHaveTextContent('Select a fruit'));
-            expect(trigger).toHaveAttribute('data-placeholder');
+            expect(search).toHaveValue('');
+            expect(search).toHaveFocus();
+            expect(screen.getByTestId('popup')).toBeInTheDocument();
+            expect(trigger).toHaveTextContent('Banana');
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+        });
+
+        it('has no clear button in the popup while the search text is empty, even with a value', async () => {
+            render(<TriggerCombobox defaultValue="Banana" />);
+
+            await userEvent.click(screen.getByTestId('trigger'));
+            await screen.findByPlaceholderText('Search fruits');
+
+            expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
         });
 
         it('has no violations with the popup open', async () => {
@@ -490,11 +555,11 @@ describe('Combobox', () => {
         });
 
         it('releases the reserved space after the value is cleared', async () => {
-            render(<TriggerCombobox defaultValue="Banana" defaultOpen />);
+            const { rerender } = render(<TriggerCombobox value="Banana" defaultOpen />);
 
             expect(await screen.findByRole('listbox')).toHaveAttribute('data-has-value');
 
-            await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+            rerender(<TriggerCombobox value={null} defaultOpen />);
 
             await waitFor(() =>
                 expect(screen.getByRole('listbox')).not.toHaveAttribute('data-has-value'),
@@ -615,26 +680,26 @@ describe('Combobox', () => {
         });
     });
     describe('keyboard clear in the popup', () => {
-        it('reaches the Clear button of the search field with Tab and clears with Enter', async () => {
+        it('reaches the Clear search button with Tab and clears the text with Enter', async () => {
             const onValueChange = vi.fn();
             render(<TriggerCombobox defaultValue="Banana" onValueChange={onValueChange} />);
 
             await userEvent.click(screen.getByTestId('trigger'));
             const search = await screen.findByPlaceholderText('Search fruits');
             await waitFor(() => expect(search).toHaveFocus());
+            await userEvent.type(search, 'an');
 
             await userEvent.tab();
-            const clear = screen.getByRole('button', { name: 'Clear' });
+            const clear = screen.getByRole('button', { name: 'Clear search' });
             expect(clear).toHaveAttribute('tabindex', '0');
             expect(clear).toHaveFocus();
-            expect(screen.getByTestId('popup')).toBeInTheDocument();
 
             await userEvent.keyboard('{Enter}');
 
-            expect(onValueChange).toHaveBeenCalledWith(
-                null,
-                expect.objectContaining({ reason: 'clear-press' }),
-            );
+            expect(search).toHaveValue('');
+            expect(screen.getByTestId('popup')).toBeInTheDocument();
+            expect(screen.getByTestId('trigger')).toHaveTextContent('Banana');
+            expect(onValueChange).not.toHaveBeenCalled();
             await waitFor(() => expect(search).toHaveFocus());
         });
 
