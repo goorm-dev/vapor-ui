@@ -3,6 +3,13 @@
     "description": "Positions the popup against the input group or the trigger and keeps it inside the viewport. Takes `side` and `align` from `Combobox.Root` unless it has its own. Renders a `<div>` element.",
     "props": [
         {
+            "name": "anchor",
+            "type": ["Element", "VirtualElement", "RefObject<Element | null>", "function", "null"],
+            "detailedType": "Element | VirtualElement | RefObject<Element | null> | (() => (Element | VirtualElement | null)) | null | undefined",
+            "required": false,
+            "description": "Element to position the popup against. Defaults to `Combobox.InputGroup`, or the input when there is no group, while the input is outside the popup, and to `Combobox.Trigger` while the search input is inside `Combobox.Popup`."
+        },
+        {
             "name": "className",
             "type": ["string", "function"],
             "detailedType": "string | ((state: Combobox.PositionerPrimitive.State) => (string | undefined)) | undefined",
@@ -30,19 +37,6 @@
             "required": false,
             "description": "Additional offset along the alignment axis in pixels.\nAlso accepts a function that returns the offset to read the dimensions of the anchor\nand positioner elements, along with its side and alignment.\n\nThe function takes a `data` object parameter with the following properties:\n- `data.anchor`: the dimensions of the anchor element with properties `width` and `height`.\n- `data.positioner`: the dimensions of the positioner element with properties `width` and `height`.\n- `data.side`: which side of the anchor element the positioner is aligned against.\n- `data.align`: how the positioner is aligned relative to the specified side.",
             "defaultValue": "0"
-        },
-        {
-            "name": "anchor",
-            "type": [
-                "Element",
-                "VirtualElement",
-                "React.RefObject<Element | null>",
-                "function",
-                "null"
-            ],
-            "detailedType": "Element | VirtualElement | React.RefObject<Element | null> | (() => (Element | VirtualElement | null)) | null | undefined",
-            "required": false,
-            "description": "An element to position the popup against.\nBy default, the popup will be positioned against the trigger."
         },
         {
             "name": "arrowPadding",

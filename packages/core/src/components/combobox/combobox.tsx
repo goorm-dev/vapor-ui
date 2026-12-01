@@ -1009,7 +1009,12 @@ export namespace ComboboxPortalPrimitive {
 
 export namespace ComboboxPositionerPrimitive {
     export type State = BaseCombobox.Positioner.State;
-    export type Props = VaporUIComponentProps<typeof BaseCombobox.Positioner, State>;
+    export interface Props extends VaporUIComponentProps<typeof BaseCombobox.Positioner, State> {
+        /**
+         * Element to position the popup against. Defaults to `Combobox.InputGroup`, or the input when there is no group, while the input is outside the popup, and to `Combobox.Trigger` while the search input is inside `Combobox.Popup`.
+         */
+        anchor?: BaseCombobox.Positioner.Props['anchor'];
+    }
 }
 
 export namespace ComboboxPopupPrimitive {
