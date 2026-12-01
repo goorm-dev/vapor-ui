@@ -456,7 +456,7 @@ export const ComboboxPopupPrimitive = forwardRef<HTMLDivElement, ComboboxPopupPr
             if (node.hasAttribute('aria-label') || node.hasAttribute('aria-labelledby')) return;
 
             warn(
-                'Combobox.Popup is a dialog without an accessible name. Keep the search `Combobox.InputGroup` a direct child of `Combobox.Popup`, not inside a Fragment or another component, or pass `aria-label` to `Combobox.PopupPrimitive`.',
+                'Combobox.Popup is a dialog without an accessible name. Pass `aria-label` or `aria-labelledby` to `Combobox.Root` (needed even with `Field.Label`). Also keep the search `Combobox.InputGroup` a direct child of `Combobox.Popup`, not inside a Fragment or another component, and pass `aria-label` to `Combobox.PopupPrimitive` when composing primitives.',
             );
         });
 
