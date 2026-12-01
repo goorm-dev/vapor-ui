@@ -1,4 +1,4 @@
-import type { DtcgLeaf, DtcgValue } from '../types';
+import type { DtcgDimensionValue, DtcgLeaf, DtcgShadowValue, DtcgValue } from '../types';
 
 export function isDtcgLeaf(obj: unknown): obj is DtcgLeaf {
     return typeof obj === 'object' && obj !== null && '$value' in (obj as Record<string, unknown>);
@@ -14,14 +14,8 @@ export function resolveAlias(raw: string): string {
     });
 }
 
-function encodeDimension(input: unknown): string {
-    if (typeof input === 'string') return input;
-    if (typeof input === 'number') return String(input);
-    if (input && typeof input === 'object' && 'value' in (input as Record<string, unknown>)) {
-        const dim = input as { value: number; unit?: string };
-        return `${dim.value}${dim.unit ?? ''}`;
-    }
-    return String(input);
+function encodeDimension(dim: DtcgDimensionValue): string {
+    return `${dim.value}${dim.unit}`;
 }
 
 /** Round a float to 4 decimals and drop trailing zeros. */
@@ -36,24 +30,9 @@ function encodeColor(input: { colorSpace: string; components: number[]; alpha?: 
     return alpha != null ? `${space}(${comps} / ${round4(alpha)})` : `${space}(${comps})`;
 }
 
-function encodeShadow(input: {
-    offsetX: unknown;
-    offsetY: unknown;
-    blur: unknown;
-    spread: unknown;
-    color: unknown;
-}): string {
-    const parts = [
-        encodeDimension(input.offsetX),
-        encodeDimension(input.offsetY),
-        encodeDimension(input.blur),
-        encodeDimension(input.spread),
-    ];
-    const color =
-        typeof input.color === 'string'
-            ? resolveAlias(input.color)
-            : encodeColor(input.color as Parameters<typeof encodeColor>[0]);
-    return `${parts.join(' ')} ${color}`;
+function encodeShadow({ offsetX, offsetY, blur, spread, color }: DtcgShadowValue): string {
+    const parts = [offsetX, offsetY, blur, spread].map(encodeDimension);
+    return `${parts.join(' ')} ${resolveAlias(color)}`;
 }
 
 /**
@@ -90,7 +69,7 @@ export function encodeValue(value: DtcgValue, $type?: string): string {
 
     if (Array.isArray(value)) {
         if ($type === 'shadow') {
-            return value.map((v) => encodeShadow(v as never)).join(', ');
+            return (value as DtcgShadowValue[]).map(encodeShadow).join(', ');
         }
         if ($type === 'fontFamily') {
             return (value as string[]).map((f) => (f.includes(' ') ? `"${f}"` : f)).join(', ');
@@ -98,11 +77,8 @@ export function encodeValue(value: DtcgValue, $type?: string): string {
         throw new Error(`${$type}: array values are only supported for fontFamily and shadow`);
     }
 
-    if (value && typeof value === 'object') {
-        if ('colorSpace' in value) return encodeColor(value as never);
-        if ('offsetX' in value) return encodeShadow(value as never);
-        if ('value' in value) return encodeDimension(value);
-    }
-
-    return String(value);
+    if ('colorSpace' in value) return encodeColor(value);
+    if ('offsetX' in value) return encodeShadow(value);
+    if ('value' in value) return encodeDimension(value);
+    throw new Error(`unsupported $value ${JSON.stringify(value)}`);
 }

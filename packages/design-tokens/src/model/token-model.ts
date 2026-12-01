@@ -56,14 +56,6 @@ function collectLeaves(file: DtcgFile): Leaf[] {
     return out;
 }
 
-/** Color leaves flattened to `['color', group, key]`; deeper segments join into `key`. */
-function colorLeaves(file: DtcgFile): Leaf[] {
-    return collectLeaves(file).map(({ path, value }) => ({
-        path: path.length > 3 ? [path[0], path[1], path.slice(2).join('-')] : path,
-        value,
-    }));
-}
-
 function toToken(
     path: readonly string[],
     category: TokenCategory,
@@ -74,8 +66,8 @@ function toToken(
 }
 
 function themed(lightFile: DtcgFile, darkFile: DtcgFile, category: TokenCategory): Token[] {
-    const dark = new Map(colorLeaves(darkFile).map((l) => [l.path.join('-'), l.value]));
-    const light = colorLeaves(lightFile);
+    const dark = new Map(collectLeaves(darkFile).map((l) => [l.path.join('-'), l.value]));
+    const light = collectLeaves(lightFile);
     if (light.length !== dark.size) {
         throw new Error(`${category}: light and dark raws declare different tokens`);
     }

@@ -28,7 +28,8 @@ function tailwindName(token: Token, spaceKeys: Set<string>): string | undefined 
         case 'shadow':
             return `shadow-${[group, ...rest].join('-')}`;
         case 'typography':
-            return TYPOGRAPHY_MAP[group] && `${TYPOGRAPHY_MAP[group]}-${key}`;
+            if (!TYPOGRAPHY_MAP[group]) throw new Error(`no Tailwind key for ${token.name}`);
+            return `${TYPOGRAPHY_MAP[group]}-${key}`;
         default:
             throw new Error(`unhandled token category for ${token.name} (${type})`);
     }

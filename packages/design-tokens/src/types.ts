@@ -1,10 +1,7 @@
-export type DtcgDimensionValue =
-    | string
-    | number
-    | {
-          value: number;
-          unit: string;
-      };
+export interface DtcgDimensionValue {
+    value: number;
+    unit: string;
+}
 
 export interface DtcgColorValue {
     colorSpace: 'oklch' | 'srgb' | 'display-p3' | 'rec2020';
@@ -17,7 +14,7 @@ export interface DtcgShadowValue {
     offsetY: DtcgDimensionValue;
     blur: DtcgDimensionValue;
     spread: DtcgDimensionValue;
-    color: string | DtcgColorValue;
+    color: string;
 }
 
 export type DtcgValue =
