@@ -103,7 +103,8 @@ function extractParsedProp(
         ...printer.members(symbol.getTypeAtLocation(declNode), declNode),
         isOptional: symbol.isOptional(),
         isIgnored: isIgnored(symbol),
-        source: ownsAriaDeclaration(symbol) ? 'project' : classifyPropSource(symbol),
+        source: classifyPropSource(symbol),
+        ownsAria: ownsAriaDeclaration(symbol),
         description: getPropDescription(symbol),
         defaultValue: readDefault(symbol),
     };

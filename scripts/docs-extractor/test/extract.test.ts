@@ -1420,6 +1420,31 @@ describe('prop 출처', () => {
         expect(names).not.toContain('aria-hidden');
     });
 
+    it('선언이 없는 mapped type의 aria- 키는 뺀다', () => {
+        const names = run(
+            createFixture({
+                'node_modules/@types/react/index.d.ts': `
+                    export interface AriaAttributes {
+                        'aria-busy'?: boolean;
+                        'aria-hidden'?: boolean;
+                    }
+                `,
+                'box.tsx': `
+                    import type { AriaAttributes } from 'react';
+                    type Keyed<K extends PropertyKey> = { [P in K]?: boolean };
+                    export namespace RecordBox {
+                        export type Props = { label: string } & Record<keyof AriaAttributes, boolean>;
+                    }
+                    export namespace KeyedBox {
+                        export type Props = { label: string } & Keyed<keyof AriaAttributes>;
+                    }
+                `,
+            }),
+        ).map((doc) => doc.props.map((prop) => prop.name));
+
+        expect(names).toEqual([['label'], ['label']]);
+    });
+
     it('sprinkles 모듈의 prop은 빼고 .css.ts의 variant prop은 남긴다', () => {
         const doc = extractOne({
             'styles/sprinkles.css.ts': `export type Sprinkles = { customSpace?: string };`,

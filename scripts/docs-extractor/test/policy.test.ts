@@ -77,16 +77,19 @@ describe('policy', () => {
                 namesOf(
                     prop('data-testid'),
                     prop('aria-hidden', { source: 'react' }),
+                    prop('aria-busy'),
                     prop('aria-label', { source: 'variants' }),
                 ),
             ).toEqual([]);
         });
 
         it('vapor가 직접 선언한 aria- prop은 남긴다', () => {
-            expect(namesOf(prop('aria-label'), prop('aria-labelledby'))).toEqual([
-                'aria-label',
-                'aria-labelledby',
-            ]);
+            expect(
+                namesOf(
+                    prop('aria-label', { ownsAria: true }),
+                    prop('aria-labelledby', { ownsAria: true }),
+                ),
+            ).toEqual(['aria-label', 'aria-labelledby']);
         });
 
         it('Base UI가 직접 선언한 aria- prop은 남긴다', () => {
