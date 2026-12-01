@@ -33,6 +33,12 @@ export default {
 const fonts = ['Sans-serif', 'Serif', 'Monospace', 'Cursive'];
 const languages = ['JavaScript', 'TypeScript', 'Python', 'Java', 'Rust', 'Go', 'Swift'];
 
+type FontGroup = { value: string; items: string[] };
+const fontGroups: FontGroup[] = [
+    { value: 'Font', items: fonts },
+    { value: 'Language', items: languages.slice(0, 2) },
+];
+
 const renderItem = (item: string) => (
     <Combobox.Item key={item} value={item}>
         {item}
@@ -99,6 +105,7 @@ export const TestBed = {
 
                     <Grid.Item $css={openCell}>
                         <Combobox.Root
+                            items={fontGroups}
                             placeholder="Select a font"
                             aria-label="Open field grouped"
                             defaultValue="Monospace"
@@ -107,15 +114,12 @@ export const TestBed = {
                             <Combobox.Trigger />
                             <Combobox.Popup>
                                 <Combobox.InputGroup placeholder="Search" />
-                                <Combobox.Group>
-                                    <Combobox.GroupLabel>Font</Combobox.GroupLabel>
-                                    {fonts.map(renderItem)}
-                                </Combobox.Group>
-                                <Combobox.Separator />
-                                <Combobox.Group>
-                                    <Combobox.GroupLabel>Language</Combobox.GroupLabel>
-                                    {languages.slice(0, 2).map(renderItem)}
-                                </Combobox.Group>
+                                {(group: FontGroup) => (
+                                    <Combobox.Group key={group.value} items={group.items}>
+                                        <Combobox.GroupLabel>{group.value}</Combobox.GroupLabel>
+                                        {renderItem}
+                                    </Combobox.Group>
+                                )}
                             </Combobox.Popup>
                         </Combobox.Root>
                     </Grid.Item>
