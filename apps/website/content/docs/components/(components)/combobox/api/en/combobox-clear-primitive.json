@@ -32,14 +32,6 @@
             "defaultValue": "false"
         },
         {
-            "name": "keepMounted",
-            "type": ["boolean"],
-            "detailedType": "boolean | undefined",
-            "required": false,
-            "description": "Whether the component should remain mounted in the DOM when not visible.",
-            "defaultValue": "true"
-        },
-        {
             "name": "nativeButton",
             "type": ["boolean"],
             "detailedType": "boolean | undefined",

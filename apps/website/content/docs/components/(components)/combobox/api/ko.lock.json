@@ -15,6 +15,16 @@
             "guide": 2,
             "terms": "345ff40e5505524c"
         },
+        "props.disabled": {
+            "source": "beac01633b0203fa",
+            "guide": 2,
+            "terms": "4f53cda18c2baa0c"
+        },
+        "props.nativeButton": {
+            "source": "cad78bc9f7fe7490",
+            "guide": 2,
+            "terms": "2dd8dcdba2b16492"
+        },
         "props.render": {
             "source": "65377c3eea346be4",
             "guide": 2,
@@ -44,11 +54,6 @@
         },
         "props.disabled": {
             "source": "beac01633b0203fa",
-            "guide": 2,
-            "terms": "4f53cda18c2baa0c"
-        },
-        "props.keepMounted": {
-            "source": "8a96d7f3d5358f22",
             "guide": 2,
             "terms": "4f53cda18c2baa0c"
         },
