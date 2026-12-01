@@ -60,8 +60,3 @@ export interface Raws {
     textStyle: DtcgFile;
     shadow: DtcgFile;
 }
-
-export interface EmittedJs {
-    code: string;
-    types: string;
-}

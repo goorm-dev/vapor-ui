@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { emitCss } from '~/emitters/emit-css';
-import { emitJs } from '~/emitters/emit-js';
+import { vars } from '~/index';
 import { LEGACY_ALIASES } from '~/inputs/legacy-aliases';
 import { buildTokenModel } from '~/model/token-model';
 import { loadRaws } from '~/scripts/load-raws';
@@ -55,22 +55,11 @@ describe('emit-css parity with @vapor-ui/core', () => {
     it('covers every core-declared CSS variable (dark)', () => {
         expect(diff(expectedDarkVarNames, emitted.dark)).toEqual([]);
     });
-    it('emit-js vars object mirrors emit-css light names 1:1', () => {
-        const js = emitJs(buildTokenModel(loadRaws(), LEGACY_ALIASES));
-        const varsSection = extractConstSource(js.code, 'vars');
-        const varsRe = /"var\(--vapor-([^)]+)\)"/g;
-        const jsNames = new Set<string>();
-        for (const match of varsSection.matchAll(varsRe)) {
-            jsNames.add(`--vapor-${match[1]}`);
-        }
+    it('public vars object mirrors emit-css light names 1:1', () => {
+        const leaves = (node: unknown): string[] =>
+            typeof node === 'string' ? [node] : Object.values(node as object).flatMap(leaves);
+        const jsNames = new Set(leaves(vars).map((v) => v.replace(/^var\((.+)\)$/, '$1')));
         expect(diff(jsNames, emitted.light)).toEqual([]);
         expect(diff(emitted.light, jsNames)).toEqual([]);
     });
 });
-
-function extractConstSource(code: string, name: string): string {
-    const re = new RegExp(`export const ${name} =([\\s\\S]*?)^};`, 'm');
-    const match = code.match(re);
-    if (!match) throw new Error(`could not find const ${name} in emit-js output`);
-    return match[1];
-}

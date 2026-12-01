@@ -3,7 +3,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { emitCss } from '../emitters/emit-css';
-import { emitJs } from '../emitters/emit-js';
 import { emitTailwind } from '../emitters/emit-tailwind';
 import { LEGACY_ALIASES } from '../inputs/legacy-aliases';
 import { buildTokenModel } from '../model/token-model';
@@ -23,10 +22,6 @@ function main(): void {
 
     write('css/tokens.css', emitCss(model));
     write('preset/tailwind.css', emitTailwind(model));
-
-    const js = emitJs(model);
-    write('js/index.js', js.code);
-    write('js/index.d.ts', js.types);
 }
 
 main();
