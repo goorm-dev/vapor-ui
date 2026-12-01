@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { encodeLeaf } from '~/emitters/encode-value';
+import { FONT_STACKS } from '~/inputs/figma-sources';
 import { buildTokenModel } from '~/model/token-model';
 import {
     extractRaws,
@@ -313,7 +314,7 @@ describe('extractRaws', () => {
         expect(typography.fontSize['100'].$value).toEqual({ value: 16, unit: 'px' });
         expect(typography.fontFamily).toEqual({
             $type: 'fontFamily',
-            sans: { $value: 'Pretendard' },
+            sans: { $value: FONT_STACKS.Pretendard },
         });
         expect(typography.fontWeight['700'].$value).toBe(700);
         expect(typography.lineHeight).toEqual({
@@ -354,7 +355,9 @@ describe('extractRaws', () => {
             'calc(var(--vapor-scale-factor, 1) * -0.1px)',
         );
         expect(byName.get('--vapor-typography-fontWeight-700')?.light).toBe('700');
-        expect(byName.get('--vapor-typography-fontFamily-sans')?.light).toBe('Pretendard');
+        expect(byName.get('--vapor-typography-fontFamily-sans')?.light).toBe(
+            '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif',
+        );
         expect(byName.get('--vapor-shadow-lg')?.light).toBe(
             '0px 4px 8px 0px rgba(0, 0, 0, 0.2), 0px 1px 2px 0px rgba(0, 0, 0, 0.2)',
         );
@@ -440,6 +443,12 @@ describe('extractRaws failures', () => {
         );
         expect(() => extract((f) => (f['t:700'].valuesByMode['type:value'] = 'medium'))).toThrow(
             'font weight "medium" does not match --vapor-typography-fontWeight-700',
+        );
+    });
+
+    it('fails on a font family outside FONT_STACKS', () => {
+        expect(() => extract((f) => (f['t:sans'].valuesByMode['type:value'] = 'Inter'))).toThrow(
+            'typography-fontFamily-sans: font family "Inter" is not in FONT_STACKS',
         );
     });
 

@@ -16,6 +16,7 @@ import { format, resolveConfig } from 'prettier';
 import { VENDOR_EXTENSION, isDtcgLeaf } from '../emitters/encode-value';
 import {
     FIGMA_SOURCES,
+    FONT_STACKS,
     FONT_WEIGHTS,
     NON_COLOR_GROUPS,
     type NonColorType,
@@ -295,7 +296,8 @@ function withMeta(description: string, leaf: DtcgLeaf): DtcgLeaf {
  * `[A-Za-z0-9/_-]`, a duplicate CSS name, an alias that resolves to nothing, a
  * semantic color whose alias target is not a Primitives color of its theme or
  * `base/`, a `primitiveRefs` literal that differs from the primitive it
- * references, a font weight outside `FONT_WEIGHTS` or off its token name, or a
+ * references, a font family outside `FONT_STACKS`, a font weight outside
+ * `FONT_WEIGHTS` or off its token name, or a
  * missing collection, mode or effect style. Rounds every number to 4 decimals.
  */
 export function extractRaws({
@@ -525,7 +527,12 @@ function toDtcg(value: FigmaValue, type: NonColorType, at: string, name: string)
         return { value: round4(value.value), unit: 'px' };
     }
     if (value.kind !== 'string') throw new Error(`${at}: expected a string`);
-    if (type === 'fontFamily') return value.value;
+    if (type === 'fontFamily') {
+        if (!Object.hasOwn(FONT_STACKS, value.value)) {
+            throw new Error(`${at}: font family "${value.value}" is not in FONT_STACKS`);
+        }
+        return [...FONT_STACKS[value.value]];
+    }
     const weight = Object.hasOwn(FONT_WEIGHTS, value.value) ? FONT_WEIGHTS[value.value] : NaN;
     if (!name.endsWith(`-${weight}`)) {
         throw new Error(`${at}: font weight "${value.value}" does not match ${name}`);

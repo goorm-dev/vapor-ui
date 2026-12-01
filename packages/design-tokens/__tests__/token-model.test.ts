@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { emitTailwind } from '~/emitters/emit-tailwind';
+import { encodeLeaf } from '~/emitters/encode-value';
 import { LEGACY_ALIASES } from '~/inputs/legacy-aliases';
 import { buildTokenModel } from '~/model/token-model';
 import { loadRaws } from '~/scripts/load-raws';
@@ -130,5 +131,19 @@ describe('emitters on the shipped raws', () => {
         for (const { path } of legacy) {
             expect(tailwind).not.toContain(`--color-${path.slice(1).join('-')}:`);
         }
+    });
+});
+
+describe('encodeLeaf', () => {
+    it('quotes font family names that contain a space', () => {
+        expect(encodeLeaf({ $value: ['Fira Code', 'Menlo', 'monospace'] }, 'fontFamily')).toBe(
+            '"Fira Code", Menlo, monospace',
+        );
+    });
+
+    it('rejects an array of any other type', () => {
+        expect(() => encodeLeaf({ $value: ['a', 'b'] }, 'dimension')).toThrow(
+            'dimension: array values are only supported for fontFamily and shadow',
+        );
     });
 });

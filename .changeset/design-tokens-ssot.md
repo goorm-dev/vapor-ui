@@ -20,7 +20,7 @@ Move design tokens into `@vapor-ui/design-tokens` as the single source of truth 
 - `--vapor-color-canvas` references `gray-000` (light) and `gray-025` (dark).
 - `background-canvas-dim` stays as a legacy alias of `background-canvas-backdrop` and now carries 32% alpha (`color-mix(in oklch, var(--vapor-color-black) 32%, transparent)`).
 - `typography-lineHeight-*` become px values (`calc(var(--vapor-scale-factor, 1) * 24px)`) instead of unitless ratios.
-- `typography-fontFamily-*` hold the Figma family name only (`Pretendard`, `FiraCode`) with no generic fallback; add fallbacks in your own reset.
+- `typography-fontFamily-*` map the Figma family to a full stack (`"Pretendard Variable", Pretendard, …, sans-serif` and `"Fira Code", Menlo, …, monospace`), the same values `@vapor-ui/core` shipped before. The raws store each stack as a DTCG `fontFamily` array.
 - `foreground-staticBlack` is not in Figma; it stays as a legacy alias of `var(--vapor-color-black)` and is removed in a later release.
 - Numbered names such as `background-primary-100` stay as legacy aliases of the Figma semantic names and are removed in the next major.
 

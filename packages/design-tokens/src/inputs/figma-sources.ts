@@ -77,6 +77,39 @@ export const FONT_WEIGHTS: Readonly<Record<string, number>> = {
 };
 
 /**
+ * Figma font family → DTCG `fontFamily` stack. Figma holds the family name
+ * only; the stack adds the variable-font name and platform fallbacks.
+ */
+export const FONT_STACKS: Readonly<Record<string, readonly string[]>> = {
+    Pretendard: [
+        'Pretendard Variable',
+        'Pretendard',
+        '-apple-system',
+        'BlinkMacSystemFont',
+        'system-ui',
+        'Roboto',
+        'Helvetica Neue',
+        'Segoe UI',
+        'Apple SD Gothic Neo',
+        'Noto Sans KR',
+        'Malgun Gothic',
+        'Apple Color Emoji',
+        'Segoe UI Emoji',
+        'Segoe UI Symbol',
+        'sans-serif',
+    ],
+    FiraCode: [
+        'Fira Code',
+        'Menlo',
+        'Monaco',
+        'Consolas',
+        'Liberation Mono',
+        'Courier New',
+        'monospace',
+    ],
+};
+
+/**
  * Raws file and DTCG `$type` for each non-color CSS name group
  * (`--vapor-<top>-<group>-…`). A variable in any other group fails the extraction.
  */

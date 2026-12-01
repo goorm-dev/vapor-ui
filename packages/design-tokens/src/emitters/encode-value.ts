@@ -92,7 +92,10 @@ export function encodeValue(value: DtcgValue, $type?: string): string {
         if ($type === 'shadow') {
             return value.map((v) => encodeShadow(v as never)).join(', ');
         }
-        return (value as unknown[]).map((v) => (typeof v === 'string' ? v : String(v))).join(', ');
+        if ($type === 'fontFamily') {
+            return (value as string[]).map((f) => (f.includes(' ') ? `"${f}"` : f)).join(', ');
+        }
+        throw new Error(`${$type}: array values are only supported for fontFamily and shadow`);
     }
 
     if (value && typeof value === 'object') {

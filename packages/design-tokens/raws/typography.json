@@ -35,8 +35,36 @@
         },
         "fontFamily": {
             "$type": "fontFamily",
-            "sans": { "$value": "Pretendard" },
-            "code": { "$value": "FiraCode" }
+            "sans": {
+                "$value": [
+                    "Pretendard Variable",
+                    "Pretendard",
+                    "-apple-system",
+                    "BlinkMacSystemFont",
+                    "system-ui",
+                    "Roboto",
+                    "Helvetica Neue",
+                    "Segoe UI",
+                    "Apple SD Gothic Neo",
+                    "Noto Sans KR",
+                    "Malgun Gothic",
+                    "Apple Color Emoji",
+                    "Segoe UI Emoji",
+                    "Segoe UI Symbol",
+                    "sans-serif"
+                ]
+            },
+            "code": {
+                "$value": [
+                    "Fira Code",
+                    "Menlo",
+                    "Monaco",
+                    "Consolas",
+                    "Liberation Mono",
+                    "Courier New",
+                    "monospace"
+                ]
+            }
         },
         "fontWeight": {
             "400": { "$value": 400 },

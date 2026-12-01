@@ -323,7 +323,10 @@ export const values = {
             '050': 'calc(var(--vapor-scale-factor, 1) * 18px)',
             '075': 'calc(var(--vapor-scale-factor, 1) * 22px)',
         },
-        fontFamily: { sans: 'Pretendard', code: 'FiraCode' },
+        fontFamily: {
+            sans: '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif',
+            code: '"Fira Code", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+        },
         fontWeight: { '400': '400', '500': '500', '700': '700', '800': '800' },
         letterSpacing: {
             '100': 'calc(var(--vapor-scale-factor, 1) * -0.1px)',
