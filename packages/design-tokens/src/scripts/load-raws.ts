@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import type { DtcgFile, Raws } from '../types';
 
-// Two levels up from src/scripts/ and from the bundled dist/internal/index.js alike.
+// Two levels up from src/scripts/.
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RAWS_DIR = resolve(PACKAGE_ROOT, 'raws');
 

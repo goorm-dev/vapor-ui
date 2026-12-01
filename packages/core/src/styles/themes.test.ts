@@ -1,14 +1,12 @@
 // @vitest-environment node
 import { createCompiler } from '@vanilla-extract/compiler';
-import {
-    LEGACY_ALIASES,
-    buildTokenModel,
-    emitCss,
-    loadRaws,
-} from '@vapor-ui/design-tokens/internal';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const THEMES = path.resolve(__dirname, 'themes.css.ts');
+/** The CSS that `@vapor-ui/design-tokens/css` ships. */
+const TOKENS_CSS = createRequire(__filename).resolve('@vapor-ui/design-tokens/css');
 const SELECTORS = {
     light: ":root, [data-vapor-theme='light']",
     dark: "[data-vapor-theme='dark']",
@@ -47,7 +45,7 @@ async function compileThemes(): Promise<string> {
 describe('core theme CSS and @vapor-ui/design-tokens', () => {
     it('declare the same variable names per theme block', async () => {
         const core = declaredNames(await compileThemes());
-        const tokens = declaredNames(emitCss(buildTokenModel(loadRaws(), LEGACY_ALIASES)));
+        const tokens = declaredNames(readFileSync(TOKENS_CSS, 'utf8'));
 
         for (const selector of Object.values(SELECTORS)) {
             expect(core.get(selector)?.length).toBeGreaterThan(0);
