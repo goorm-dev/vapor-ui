@@ -1,6 +1,6 @@
 {
     "name": "ComboboxInputGroup",
-    "description": "`Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, `Combobox.ClearPrimitive`를 하나의 파트로 합칩니다. 최상위에 두면 input이 팝업을 열고, `Combobox.Popup`의 직접 자식으로 두면 `Combobox.Trigger`에서 검색할 수 있습니다. 담는 내용을 바꾸려면 프리미티브를 사용하세요. `<div>` 요소로 렌더링됩니다.",
+    "description": "`Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, 지우기 버튼을 하나의 파트로 합칩니다. 지우기 버튼은 최상위에서는 텍스트와 선택을 지우는 `Combobox.ClearPrimitive`이고, `Combobox.Popup` 안에서는 텍스트만 지우는 `Combobox.ClearInputPrimitive`입니다. input이 팝업을 열게 하려면 최상위에서 사용하고, `Combobox.Trigger`에서 검색하려면 `Combobox.Popup`의 직접 자식으로 사용하세요. 포함하는 내용을 바꾸려면 프리미티브를 사용하세요. `<div>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "children",

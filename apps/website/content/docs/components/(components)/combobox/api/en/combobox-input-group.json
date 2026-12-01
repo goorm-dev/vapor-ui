@@ -1,6 +1,6 @@
 {
     "name": "ComboboxInputGroup",
-    "description": "Combines `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive` into a single part. Use it at the top level so the input opens the popup, or as a direct child of `Combobox.Popup` to search from a `Combobox.Trigger`. Use the primitives to change what it holds. Renders a `<div>` element.",
+    "description": "Combines `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and a clear button into a single part. The clear button is `Combobox.ClearPrimitive` at the top level, which clears the text and the selection, and `Combobox.ClearInputPrimitive` inside `Combobox.Popup`, which clears only the text. Use it at the top level so the input opens the popup, or as a direct child of `Combobox.Popup` to search from a `Combobox.Trigger`. Use the primitives to change what it holds. Renders a `<div>` element.",
     "props": [
         {
             "name": "children",

@@ -7,7 +7,7 @@
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
             "required": false,
-            "description": "Content shown inside the group, such as `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive`."
+            "description": "Content shown inside the group, such as `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and `Combobox.ClearPrimitive` or `Combobox.ClearInputPrimitive`."
         },
         {
             "name": "className",

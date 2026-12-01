@@ -1,9 +1,36 @@
 {
-    "combobox-clear-primitive": {
+    "combobox-clear-input-primitive": {
         "description": {
-            "source": "b3755c4b2baad4ba",
+            "source": "bf32b6d5a589f83f",
+            "guide": 2,
+            "terms": "3f97d30ff500acb9"
+        },
+        "props.children": {
+            "source": "e36dfe385fdebbaa",
+            "guide": 2,
+            "terms": "4f53cda18c2baa0c"
+        },
+        "props.className": {
+            "source": "594324ed2c588d62",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        },
+        "props.render": {
+            "source": "65377c3eea346be4",
             "guide": 2,
             "terms": "2dd8dcdba2b16492"
+        },
+        "props.style": {
+            "source": "b21e70bdc0150841",
+            "guide": 2,
+            "terms": "345ff40e5505524c"
+        }
+    },
+    "combobox-clear-primitive": {
+        "description": {
+            "source": "f7d0068a81f1cf43",
+            "guide": 2,
+            "terms": "3f97d30ff500acb9"
         },
         "props.children": {
             "source": "e36dfe385fdebbaa",
@@ -124,7 +151,7 @@
             "terms": "2ca8674534e3f919"
         },
         "props.children": {
-            "source": "b054291c43ea48c2",
+            "source": "ba7db95a0b910a6c",
             "guide": 2,
             "terms": "4f53cda18c2baa0c"
         },
@@ -146,7 +173,7 @@
     },
     "combobox-input-group": {
         "description": {
-            "source": "b4333992a395929f",
+            "source": "dd83a6ad0d5cf5cb",
             "guide": 2,
             "terms": "a39231f9e59a7082"
         },

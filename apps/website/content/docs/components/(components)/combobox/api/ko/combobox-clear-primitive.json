@@ -1,6 +1,6 @@
 {
     "name": "ComboboxClearPrimitive",
-    "description": "선택한 값을 지우는 버튼. 값이 선택되어 있을 때만 표시됩니다. `<button>` 요소로 렌더링됩니다.",
+    "description": "입력 텍스트와 선택한 값을 지운 뒤 input에 포커스를 주는 버튼. input에 텍스트가 있거나 값이 선택되어 있는 동안 표시됩니다. `<button>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "children",
@@ -37,7 +37,7 @@
             "detailedType": "boolean | undefined",
             "required": false,
             "description": "컴포넌트가 보이지 않을 때도 DOM에 마운트된 채로 남아 있어야 하는지 여부.",
-            "defaultValue": "false"
+            "defaultValue": "true"
         },
         {
             "name": "nativeButton",
