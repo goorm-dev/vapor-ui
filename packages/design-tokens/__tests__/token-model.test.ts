@@ -47,7 +47,6 @@ function fixture(overrides: Partial<Raws> = {}): Raws {
         dimension: empty,
         space: empty,
         typography: empty,
-        textStyle: empty,
         shadow: empty,
         ...overrides,
     };

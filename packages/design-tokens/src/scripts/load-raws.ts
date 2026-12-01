@@ -23,7 +23,6 @@ export function loadRaws(): Raws {
         dimension: readRaw('dimension.json'),
         space: readRaw('space.json'),
         typography: readRaw('typography.json'),
-        textStyle: readRaw('text-style.json'),
         shadow: readRaw('shadow.json'),
     };
 }

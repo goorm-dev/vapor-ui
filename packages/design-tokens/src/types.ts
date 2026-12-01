@@ -57,6 +57,5 @@ export interface Raws {
     dimension: DtcgFile;
     space: DtcgFile;
     typography: DtcgFile;
-    textStyle: DtcgFile;
     shadow: DtcgFile;
 }
