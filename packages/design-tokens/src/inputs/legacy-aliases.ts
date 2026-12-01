@@ -3,7 +3,6 @@
  * longer defines. Key: old name after `--vapor-color-`. Value: the Figma
  * semantic name it renames, emitting that name's value in each theme, or a
  * primitive name, emitting `var(--vapor-color-<primitive>)`.
- * The model skips an alias whose old name the raws still define.
  *
  * Remove in the next major.
  */
@@ -32,7 +31,6 @@ export const LEGACY_ALIASES: Record<string, string> = {
     'foreground-danger-200': 'foreground-danger-strong',
     'foreground-hint-100': 'foreground-hint',
     'foreground-hint-200': 'foreground-secondary',
-    'foreground-normal-100': 'foreground-secondary',
     'foreground-normal-200': 'foreground-normal',
     'foreground-secondary-100': 'foreground-secondary',
     'foreground-secondary-200': 'foreground-normal',

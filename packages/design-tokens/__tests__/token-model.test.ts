@@ -86,13 +86,10 @@ describe('buildTokenModel', () => {
         });
     });
 
-    it('skips a legacy alias whose name the raws already define', () => {
-        const tokens = buildTokenModel(fixture(), {
-            'background-canvas-dim': 'background-canvas-backdrop',
-        });
-        expect(tokens.filter((t) => t.name === '--vapor-color-background-canvas-dim')).toEqual([
-            expect.objectContaining({ category: 'semantic-color' }),
-        ]);
+    it('throws on a legacy alias whose name the raws already define', () => {
+        expect(() => byName({ 'background-canvas-dim': 'background-secondary' })).toThrow(
+            'duplicate token --vapor-color-background-canvas-dim',
+        );
     });
 
     it('throws when a legacy alias target is missing', () => {
