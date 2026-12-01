@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { forwardRef, isValidElement } from 'react';
+import { forwardRef, isValidElement, useCallback, useEffect, useRef } from 'react';
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import {
@@ -11,6 +11,7 @@ import {
     SearchOutlineIcon,
 } from '@vapor-ui/icons';
 
+import { useFieldRequired } from '~/components/field/field';
 import { useRenderElement } from '~/hooks/use-render-element';
 import { createContext } from '~/libs/create-context';
 import { cn } from '~/utils/cn';
@@ -19,6 +20,7 @@ import { createSplitProps } from '~/utils/create-split-props';
 import { createDataAttributes } from '~/utils/data-attributes';
 import { resolveStyles } from '~/utils/resolve-styles';
 import type { VaporUIComponentProps } from '~/utils/types';
+import { warn } from '~/utils/warn';
 
 import * as styles from './combobox.css';
 import type { InputGroupVariants } from './combobox.css';
@@ -80,10 +82,18 @@ const sortPopupChildren = (nodes: unknown[]) => {
 export const ComboboxRoot = <Value,>(props: ComboboxRoot.Props<Value>) => {
     const { side = 'bottom', align = 'start', ...componentProps } = props;
 
-    const [contextProps, otherProps] = createSplitProps<Omit<ComboboxContext, 'side' | 'align'>>()(
-        componentProps,
-        ['size', 'invalid', 'placeholder', 'readOnly', 'aria-label', 'aria-labelledby'],
-    );
+    const [contextProps, otherProps] = createSplitProps<
+        Omit<ComboboxContext, 'side' | 'align' | 'inPopup'>
+    >()(componentProps, [
+        'size',
+        'invalid',
+        'placeholder',
+        'readOnly',
+        'aria-label',
+        'aria-labelledby',
+    ]);
+
+    useFieldRequired(otherProps.required);
 
     return (
         <ComboboxProvider value={{ ...contextProps, side, align }}>
@@ -106,7 +116,7 @@ export const ComboboxInputGroupPrimitive = forwardRef<
 >((props, ref) => {
     const { className, ...componentProps } = resolveStyles(props);
 
-    const { size, invalid } = useComboboxContext();
+    const { size, invalid, inPopup } = useComboboxContext();
     const dataAttrs = createDataAttributes({ invalid });
 
     return (
@@ -114,6 +124,8 @@ export const ComboboxInputGroupPrimitive = forwardRef<
             ref={ref}
             className={cn(styles.inputGroup({ size, invalid }), className)}
             {...dataAttrs}
+            // Base UI adds `data-invalid` from the Field state. The search field in the popup never shows it.
+            {...(inPopup ? { 'data-invalid': undefined } : undefined)}
             {...componentProps}
         />
     );
@@ -204,7 +216,7 @@ export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClea
             ...componentProps
         } = resolveStyles(props);
 
-        const { size, readOnly } = useComboboxContext();
+        const { size, readOnly, inPopup } = useComboboxContext();
 
         const childrenRender = createRender(childrenProp, <ErrorCircleIcon />);
         const children = useRenderElement({
@@ -218,6 +230,8 @@ export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClea
             <BaseCombobox.Clear
                 ref={ref}
                 aria-label={ariaLabel}
+                // Top level: Escape on the closed input clears. In the popup, Tab is the only keyboard way.
+                tabIndex={inPopup ? 0 : -1}
                 className={cn(styles.icon({ size }), styles.clear, className)}
                 {...componentProps}
             >
@@ -423,10 +437,35 @@ export const ComboboxPopupPrimitive = forwardRef<HTMLDivElement, ComboboxPopupPr
 
         const context = useComboboxContext();
 
+        const popupRef = useRef<HTMLDivElement | null>(null);
+        const mergedRef = useCallback(
+            (node: HTMLDivElement | null) => {
+                popupRef.current = node;
+                if (typeof ref === 'function') ref(node);
+                else if (ref) ref.current = node;
+            },
+            [ref],
+        );
+
+        // A search input inside the popup makes Base UI render it as a dialog, which needs a name.
+        useEffect(() => {
+            if (process.env.NODE_ENV === 'production') return;
+
+            const node = popupRef.current;
+            if (node?.getAttribute('role') !== 'dialog') return;
+            if (node.hasAttribute('aria-label') || node.hasAttribute('aria-labelledby')) return;
+
+            warn(
+                'Combobox.Popup is a dialog without an accessible name. Keep the search `Combobox.InputGroup` a direct child of `Combobox.Popup`, not inside a Fragment or another component, or pass `aria-label` to `Combobox.PopupPrimitive`.',
+            );
+        });
+
         return (
-            <ComboboxProvider value={{ ...context, placeholder: undefined, invalid: false }}>
+            <ComboboxProvider
+                value={{ ...context, placeholder: undefined, invalid: false, inPopup: true }}
+            >
                 <BaseCombobox.Popup
-                    ref={ref}
+                    ref={mergedRef}
                     className={cn(styles.popup, className)}
                     {...componentProps}
                 />
@@ -661,8 +700,10 @@ type ComboboxSide = 'top' | 'bottom' | 'left' | 'right';
 type ComboboxAlign = 'start' | 'center' | 'end';
 
 type ComboboxVariants = InputGroupVariants;
-type ComboboxContext = ComboboxVariants &
-    Pick<
+type ComboboxContext = ComboboxVariants & {
+    /** Set by `Combobox.PopupPrimitive` for the parts inside the popup. */
+    inPopup?: boolean;
+} & Pick<
         ComboboxRoot.Props<unknown>,
         'placeholder' | 'readOnly' | 'aria-label' | 'aria-labelledby'
     > &
