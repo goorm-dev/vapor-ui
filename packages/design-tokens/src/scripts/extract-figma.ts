@@ -55,6 +55,8 @@ export interface FigmaVariable {
 export interface FigmaCollection {
     id: string;
     name: string;
+    /** A library collection the file references; it can share a local collection's name. */
+    remote: boolean;
     defaultModeId: string;
     modes: { modeId: string; name: string }[];
     variableIds: string[];
@@ -165,6 +167,7 @@ export function parseVariables(json: unknown): VariablesFile {
         return {
             id,
             name: str(c.name, `${at}.name`),
+            remote: c.remote === true,
             defaultModeId: str(c.defaultModeId, `${at}.defaultModeId`),
             modes: arr(c.modes, `${at}.modes`).map((m, i) => {
                 const mode = obj(m, `${at}.modes[${i}]`);
@@ -276,7 +279,7 @@ const RAW_FILES: readonly RawFileName[] = [
 const MODES = ['light', 'dark'] as const;
 type Mode = (typeof MODES)[number];
 
-const WEB_SYNTAX = /^var\((--vapor-[A-Za-z0-9-]+)\)$/;
+const NAME_CHARS = /^[A-Za-z0-9/_-]+$/;
 
 /** `--vapor-color-background-canvas-base` → `['colors', 'background', 'canvas-base']`. */
 function rawPath(name: string): string[] {
@@ -290,10 +293,12 @@ function withMeta(description: string, leaf: DtcgLeaf): DtcgLeaf {
 }
 
 /**
- * Turns parsed Figma data into raws. Throws on a missing or malformed
- * codeSyntax.WEB, a duplicate CSS name, an alias that resolves to nothing, a
- * semantic color whose alias target is not a `primitive/` color, or a missing
- * collection, mode or effect style.
+ * Turns parsed Figma data into raws, naming each token by the rules in
+ * `FIGMA_SOURCES`. Throws on a variable name with a character outside
+ * `[A-Za-z0-9/_-]`, a duplicate CSS name, an alias that resolves to nothing, a
+ * semantic color whose alias target is not a Primitives color of its theme or
+ * `base/`, or a missing collection, mode or effect style. Warns when
+ * codeSyntax.WEB disagrees with the rule name.
  */
 export function extractRaws({
     foundation,
@@ -337,9 +342,9 @@ export function extractRaws({
         );
     };
 
-    const collectionNamed = (name: string) =>
-        foundation.collections.find((c) => c.name === name) ??
-        fail(`collection "${name}"`, 'in the Foundation file');
+    const collectionNamed = (name: string, file = foundation, label = 'Foundation') =>
+        file.collections.find((c) => c.name === name && !c.remote) ??
+        fail(`collection "${name}"`, `in the ${label} file`);
 
     const modeOf = (c: FigmaCollection, name?: string): string => {
         if (name === undefined) {
@@ -352,29 +357,42 @@ export function extractRaws({
         );
     };
 
-    const members = (c: FigmaCollection, include?: readonly string[]) =>
+    const members = (
+        c: FigmaCollection,
+        { include, exclude }: { include?: readonly string[]; exclude?: readonly string[] } = {},
+        file = foundation,
+    ) =>
         c.variableIds
-            .map(
-                (id) =>
-                    foundation.variables.get(id) ?? fail(`${c.name} member ${id}`, 'a variable'),
-            )
-            .filter((v) => !include || include.some((prefix) => v.name.startsWith(prefix)));
+            .map((id) => file.variables.get(id) ?? fail(`${c.name} member ${id}`, 'a variable'))
+            .filter((v) => !include || include.some((prefix) => v.name.startsWith(prefix)))
+            .filter((v) => !exclude?.some((prefix) => v.name.startsWith(prefix)))
+            .map((v) => {
+                if (!NAME_CHARS.test(v.name)) {
+                    throw new Error(
+                        `${JSON.stringify(v.name)}: variable name has a character outside [A-Za-z0-9/_-]`,
+                    );
+                }
+                return v;
+            });
 
     const claimed = new Set<string>();
-    const cssName = (v: FigmaVariable): string => {
-        const name = WEB_SYNTAX.exec(v.web?.trim() ?? '')?.[1];
-        if (!name) {
-            throw new Error(
-                `${v.name}: codeSyntax.WEB must be var(--vapor-…), got ${v.web ?? 'none'}`,
-            );
-        }
-        return claim(name);
-    };
-    const claim = (name: string): string => {
-        if (claimed.has(name)) throw new Error(`duplicate CSS name ${name}`);
-        claimed.add(name);
+    /** `scope` keeps light and dark primitives apart; they share names. */
+    const claim = (name: string, scope = ''): string => {
+        if (claimed.has(scope + name)) throw new Error(`duplicate CSS name ${name}`);
+        claimed.add(scope + name);
         return name;
     };
+    /** Warns when codeSyntax.WEB names the token differently; the rule name wins. */
+    const checkWeb = (v: FigmaVariable, name: string) => {
+        const web = v.web
+            ?.trim()
+            .replace(/^var\((.*)\)$/, '$1')
+            .replace(/^--/, '');
+        if (web && web !== name.slice(2)) {
+            console.warn(`${v.name}: codeSyntax.WEB ${v.web} differs from rule name ${name}`);
+        }
+    };
+    const lastSegment = (v: FigmaVariable) => v.name.slice(v.name.lastIndexOf('/') + 1);
 
     const put = (file: RawFileName, name: string, leaf: DtcgLeaf, type: string) => {
         const path = rawPath(name);
@@ -390,63 +408,74 @@ export function extractRaws({
         node[key] = leaf;
     };
 
-    // Colors: primitives first, so semantic aliases can map back to primitive names.
-    const { color } = FIGMA_SOURCES;
-    const colorVars = color.collections.flatMap((name) => {
-        const c = collectionNamed(name);
-        const modes = { light: modeOf(c, color.modes.light), dark: modeOf(c, color.modes.dark) };
-        return members(c, color.include).map((v) => ({ v, modes }));
-    });
-    const isPrimitive = (v: FigmaVariable) => v.name.startsWith(color.primitivePrefix);
-
+    // Primitive colors: straight from the Primitives file, one theme per name prefix.
+    const primitivesCollection = collectionNamed(
+        FIGMA_SOURCES.primitives.collection,
+        primitives,
+        'Primitives',
+    );
+    const primitiveMode = modeOf(primitivesCollection);
+    /**
+     * Primitives variable key → its CSS name. Keyed by key, not id: the Foundation
+     * file carries its own remote copies of these variables under other ids.
+     */
     const primitiveName = new Map<string, string>();
-    // Per mode: id of the variable a primitive aliases → primitive name (null when two share it).
-    const sourceName: Record<Mode, Map<string, string | null>> = {
-        light: new Map(),
-        dark: new Map(),
-    };
-    for (const { v, modes } of colorVars.filter(({ v }) => isPrimitive(v))) {
-        const name = cssName(v);
-        primitiveName.set(v.id, name);
-        for (const mode of MODES) {
-            const value = valueIn(v, modes[mode], mode);
-            const source = value.kind === 'alias' ? lookup(value.id) : undefined;
-            if (source) {
-                const taken = sourceName[mode].has(source.id);
-                sourceName[mode].set(source.id, taken ? null : name);
-            }
-            const literal = resolveLiteral(value, `${v.name} (${mode})`);
-            if (literal.kind !== 'color') throw new Error(`${v.name} (${mode}): not a color`);
+    for (const v of members(primitivesCollection, {}, primitives)) {
+        const [prefix] = v.name.split('/');
+        const themes: readonly Mode[] =
+            prefix === 'base' ? MODES : MODES.filter((mode) => mode === prefix);
+        if (themes.length === 0) {
+            throw new Error(`${v.name}: Primitives name must start with light/, dark/ or base/`);
+        }
+        const name = `--vapor-color-${lastSegment(v)}`;
+        checkWeb(v, name);
+        primitiveName.set(v.key, name);
+        const literal = resolveLiteral(valueIn(v, primitiveMode, 'only mode'), v.name);
+        if (literal.kind !== 'color') throw new Error(`${v.name}: not a color`);
+        for (const mode of themes) {
             put(
                 `primitive-color.${mode}`,
-                name,
+                claim(name, mode),
                 withMeta(v.description, { $value: oklchValue(literal) }),
                 'color',
             );
         }
     }
 
-    for (const { v, modes } of colorVars.filter(({ v }) => !isPrimitive(v))) {
-        const name = cssName(v);
-        for (const mode of MODES) {
-            const at = `${v.name} (${mode})`;
-            const value = valueIn(v, modes[mode], mode);
-            if (value.kind !== 'alias')
-                throw new Error(`${at}: a semantic color must alias a primitive`);
-            const target = lookup(value.id);
-            if (!target) throw new Error(`${at}: alias ${value.id} resolves to no variable`);
-            const ref = primitiveName.get(target.id) ?? sourceName[mode].get(target.id);
-            if (!ref) {
-                throw new Error(
-                    `${at}: alias target ${target.name} is not a ${color.primitivePrefix} color` +
-                        (ref === null ? ' (more than one primitive aliases it)' : ''),
-                );
+    // Semantic colors: aliases to a Primitives color of the same theme, or `base/`.
+    const { color } = FIGMA_SOURCES;
+    for (const collectionName of color.collections) {
+        const c = collectionNamed(collectionName);
+        const modes = { light: modeOf(c, color.modes.light), dark: modeOf(c, color.modes.dark) };
+        for (const v of members(c, color)) {
+            const role = v.name.slice(0, v.name.indexOf('/'));
+            const last = lastSegment(v);
+            const name = claim(
+                `--vapor-color-${last.startsWith(`${role}-`) ? last : `${role}-${last}`}`,
+            );
+            checkWeb(v, name);
+            for (const mode of MODES) {
+                const at = `${v.name} (${mode})`;
+                const value = valueIn(v, modes[mode], mode);
+                if (value.kind !== 'alias')
+                    throw new Error(`${at}: a semantic color must alias a primitive`);
+                const target = lookup(value.id);
+                if (!target) throw new Error(`${at}: alias ${value.id} resolves to no variable`);
+                const ref = primitiveName.get(target.key);
+                if (
+                    !ref ||
+                    !(target.name.startsWith(`${mode}/`) || target.name.startsWith('base/'))
+                ) {
+                    throw new Error(
+                        `${at}: alias target ${target.name} is not a ${mode}/ or base/ Primitives color`,
+                    );
+                }
+                const leaf: DtcgLeaf = { $value: `{${rawPath(ref).join('.')}}` };
+                if (value.opacity !== undefined && value.opacity !== 1) {
+                    leaf.$extensions = { [VENDOR_EXTENSION]: { opacity: value.opacity } };
+                }
+                put(`semantic-color.${mode}`, name, withMeta(v.description, leaf), 'color');
             }
-            const leaf: DtcgLeaf = { $value: `{${rawPath(ref).join('.')}}` };
-            if (value.opacity !== undefined && value.opacity !== 1) {
-                leaf.$extensions = { [VENDOR_EXTENSION]: { opacity: value.opacity } };
-            }
-            put(`semantic-color.${mode}`, name, withMeta(v.description, leaf), 'color');
         }
     }
 
@@ -460,8 +489,9 @@ export function extractRaws({
     for (const source of nonColorSources) {
         const c = collectionNamed(source.collection);
         const modeId = modeOf(c, source.mode);
-        for (const v of members(c, source.include)) {
-            const name = cssName(v);
+        for (const v of members(c, source)) {
+            const name = claim(`--vapor-${lastSegment(v)}`);
+            checkWeb(v, name);
             const [top, group] = rawPath(name);
             const spec = NON_COLOR_GROUPS[`${top}-${group}`];
             if (!spec) throw new Error(`${v.name}: ${name} is in no known token group`);

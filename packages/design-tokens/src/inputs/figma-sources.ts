@@ -1,19 +1,29 @@
 /**
  * What `pnpm generate` reads from Figma. Only these collections, modes and
- * name prefixes become raws; everything else in the files is ignored.
+ * name prefixes become raws; everything else in the files is ignored. CSS names
+ * come from the variable names by rule, not from codeSyntax.
  */
 export const FIGMA_SOURCES = {
     files: {
         foundation: 'GrYPCNbSqF8WUvJ6238yb0',
         primitives: 'ujOg3BMgdL6jjXzfiAVFZE',
     },
+    /**
+     * Primitives file, single mode. `light/…` fills the light raws, `dark/…`
+     * the dark raws, `base/…` both. Every variable becomes `--vapor-color-<last segment>`.
+     */
+    primitives: { collection: '⚙️Primitives' },
+    /**
+     * Semantic colors. `<role>/…/<last>` becomes `--vapor-color-<last>` when
+     * `<last>` starts with `<role>-`, else `--vapor-color-<role>-<last>`.
+     */
     color: {
         collections: ['● Token/Color', '● Token/Color(goorm)'],
         modes: { light: 'light', dark: 'dark' },
-        /** Variables under `primitive/` become primitive-color raws; the rest become semantic-color raws. */
-        primitivePrefix: 'primitive/',
-        include: ['primitive/', 'background/', 'foreground/', 'border/'],
+        include: ['background/', 'foreground/', 'border/'],
+        exclude: ['foreground/logo/'],
     },
+    /* Sizes and typography: `--vapor-<last segment>`. */
     scaling: {
         collection: '● Token/Scaling',
         mode: 'scaling-100',
