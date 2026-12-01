@@ -2,9 +2,14 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
+import { warn } from '~/utils/warn';
+
 import { Combobox } from '.';
 import { Field } from '../field';
 import { Form } from '../form';
+
+// warn() dedupes per module, so spy on it to keep the popup name warning tests order-independent
+vi.mock('~/utils/warn', () => ({ warn: vi.fn() }));
 
 const fruits = ['Apple', 'Banana', 'Cherry', 'Durian'];
 
@@ -641,6 +646,8 @@ describe('Combobox', () => {
     });
 
     describe('popup name warning', () => {
+        beforeEach(() => vi.mocked(warn).mockClear());
+
         const renderWrapped = (wrapped: boolean) => {
             const search = <Combobox.InputGroup placeholder="Search fruits" />;
 
@@ -656,26 +663,21 @@ describe('Combobox', () => {
         };
 
         it('warns once when the search field is wrapped in a Fragment', async () => {
-            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-            // the message is deduplicated per module, so assert on the call rather than the count across tests
             renderWrapped(true);
 
             await screen.findByTestId('popup');
             await waitFor(() =>
-                expect(warnSpy).toHaveBeenCalledWith(
-                    expect.stringContaining('without an accessible name'),
+                expect(warn).toHaveBeenCalledWith(
+                    expect.stringContaining('aria-label` or `aria-labelledby` to `Combobox.Root`'),
                 ),
             );
-            warnSpy.mockRestore();
         });
 
         it('does not warn when the search field is a direct child', async () => {
-            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
             renderWrapped(false);
 
             expect(await screen.findByTestId('popup')).toHaveAttribute('aria-label', 'Fruit');
-            expect(warnSpy).not.toHaveBeenCalled();
-            warnSpy.mockRestore();
+            expect(warn).not.toHaveBeenCalled();
         });
     });
 
