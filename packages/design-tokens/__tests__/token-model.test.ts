@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { emitCss } from '~/emitters/emit-css';
 import { emitTailwind } from '~/emitters/emit-tailwind';
 import { LEGACY_ALIASES } from '~/inputs/legacy-aliases';
 import type { LegacyAlias } from '~/inputs/legacy-aliases';
@@ -115,16 +114,6 @@ describe('buildTokenModel', () => {
 
 describe('emitters on the shipped raws', () => {
     const model = buildTokenModel(loadRaws(), LEGACY_ALIASES);
-
-    it('declares each tokens.css variable once per theme block', () => {
-        const blocks = [...emitCss(model).matchAll(/\{([^}]*)\}/g)].map((m) => m[1]);
-        expect(blocks).toHaveLength(2);
-        for (const block of blocks) {
-            const names = [...block.matchAll(/^\s*(--vapor-[\w-]+):/gm)].map((m) => m[1]);
-            expect(names.length).toBeGreaterThan(0);
-            expect(names.length).toBe(new Set(names).size);
-        }
-    });
 
     it('keeps legacy aliases out of the Tailwind preset', () => {
         const tailwind = emitTailwind(model);

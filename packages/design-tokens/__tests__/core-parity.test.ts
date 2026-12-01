@@ -58,8 +58,8 @@ function parseBlock(css: string, selector: RegExp): Map<string, string> {
     return out;
 }
 
-const LIGHT_BLOCK_RE = /:root,\s*\[data-vapor-theme='light'\]\s*\{([\s\S]*?)\n\}/;
-const DARK_BLOCK_RE = /\[data-vapor-theme='dark'\]\s*\{([\s\S]*?)\n\}/;
+const LIGHT_BLOCK_RE = /:root,\s*\[data-vapor-theme='light'\]\s*\{([\s\S]*?)\n\s*\}/;
+const DARK_BLOCK_RE = /\[data-vapor-theme='dark'\]\s*\{([\s\S]*?)\n\s*\}/;
 
 // --- core flat expectation ----------------------------------------------
 

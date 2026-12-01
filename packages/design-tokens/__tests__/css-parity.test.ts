@@ -16,8 +16,8 @@ interface Blocks {
 }
 
 function splitBlocks(css: string): Blocks {
-    const lightMatch = css.match(/:root,\s*\[data-vapor-theme='light'\]\s*\{([\s\S]*?)\n\}/);
-    const darkMatch = css.match(/\[data-vapor-theme='dark'\]\s*\{([\s\S]*?)\n\}/);
+    const lightMatch = css.match(/:root,\s*\[data-vapor-theme='light'\]\s*\{([\s\S]*?)\n\s*\}/);
+    const darkMatch = css.match(/\[data-vapor-theme='dark'\]\s*\{([\s\S]*?)\n\s*\}/);
     if (!lightMatch || !darkMatch) {
         throw new Error('emitCss did not produce the expected light + dark blocks');
     }
