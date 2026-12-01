@@ -104,6 +104,13 @@ describe('extract', () => {
                         description: '뱃지 라벨',
                     },
                     {
+                        name: 'aria-label',
+                        type: ['string'],
+                        detailedType: 'string | undefined',
+                        required: false,
+                        description: '스크린리더 레이블',
+                    },
+                    {
                         name: 'size',
                         type: ['sm', 'md', 'lg'],
                         detailedType: '"sm" | "md" | "lg" | undefined',
@@ -1389,12 +1396,28 @@ describe('prop 출처', () => {
         expect(doc.props.map((prop) => prop.name)).toEqual(['label', 'className', 'style']);
     });
 
-    it('data-·aria- prop은 뺀다', () => {
-        const names = run(createFixture({ 'badge.tsx': BADGE_SOURCE }))[0].props.map(
-            (prop) => prop.name,
-        );
+    it('vapor가 직접 선언한 aria- prop은 남기고 React가 물려준 aria- prop은 뺀다', () => {
+        const names = run(
+            createFixture({
+                'node_modules/@types/react/index.d.ts': `
+                    export interface HTMLAttributes {
+                        'aria-hidden'?: boolean;
+                        'aria-labelledby'?: string;
+                    }
+                `,
+                'box.tsx': `
+                    import type { HTMLAttributes } from 'react';
+                    export namespace Box {
+                        export type Props = HTMLAttributes & {
+                            'aria-labelledby'?: string;
+                        };
+                    }
+                `,
+            }),
+        )[0].props.map((prop) => prop.name);
 
-        expect(names).not.toContain('aria-label');
+        expect(names).toContain('aria-labelledby');
+        expect(names).not.toContain('aria-hidden');
     });
 
     it('sprinkles 모듈의 prop은 빼고 .css.ts의 variant prop은 남긴다', () => {

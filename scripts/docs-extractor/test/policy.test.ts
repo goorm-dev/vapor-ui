@@ -72,14 +72,21 @@ describe('policy', () => {
             expect(namesOf(prop('children', { source: 'react', isOptional: false }))).toEqual([]);
         });
 
-        it('data-·aria-로 시작하는 prop은 뺀다', () => {
+        it('data-로 시작하는 prop과 project·Base UI가 아닌 곳의 aria- prop은 뺀다', () => {
             expect(
                 namesOf(
                     prop('data-testid'),
-                    prop('aria-hidden'),
+                    prop('aria-hidden', { source: 'react' }),
                     prop('aria-label', { source: 'variants' }),
                 ),
             ).toEqual([]);
+        });
+
+        it('vapor가 직접 선언한 aria- prop은 남긴다', () => {
+            expect(namesOf(prop('aria-label'), prop('aria-labelledby'))).toEqual([
+                'aria-label',
+                'aria-labelledby',
+            ]);
         });
 
         it('Base UI가 직접 선언한 aria- prop은 남긴다', () => {

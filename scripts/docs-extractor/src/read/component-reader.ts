@@ -68,6 +68,14 @@ function isIgnored(symbol: TsSymbol): boolean {
     );
 }
 
+/**
+ * An aria-* prop that vapor-ui re-declares on top of React's AriaAttributes merges
+ * into one symbol whose first declaration is React's. Count it as vapor's own.
+ */
+function ownsAriaDeclaration(symbol: TsSymbol): boolean {
+    return symbol.getName().startsWith('aria-') && symbol.getDeclarations().some(isOwn);
+}
+
 function getPropDescription(symbol: TsSymbol): string | undefined {
     return symbol
         .getDeclarations()
@@ -95,7 +103,7 @@ function extractParsedProp(
         ...printer.members(symbol.getTypeAtLocation(declNode), declNode),
         isOptional: symbol.isOptional(),
         isIgnored: isIgnored(symbol),
-        source: classifyPropSource(symbol),
+        source: ownsAriaDeclaration(symbol) ? 'project' : classifyPropSource(symbol),
         description: getPropDescription(symbol),
         defaultValue: readDefault(symbol),
     };
