@@ -1,6 +1,6 @@
 {
     "name": "ComboboxPopup",
-    "description": "`Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, `Combobox.ListPrimitive`를 입력 그룹 또는 트리거 아래로 열리는 하나의 파트로 합칩니다. 직접 자식은 `Combobox.InputGroup`, `Combobox.Empty`, 나머지 순서로 정렬되어 나머지는 목록에 들어갑니다. 방향, 정렬, 컨테이너를 바꾸려면 프리미티브를 사용하세요. `<div>` 요소로 렌더링됩니다.",
+    "description": "`Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, `Combobox.ListPrimitive`를 하나의 파트로 합칩니다. `Combobox.Root`가 `side`나 `align`을 지정하지 않으면 입력 그룹 또는 트리거의 아래쪽에 시작 지점에 맞춰 열립니다. 직접 자식은 순서대로 정렬됩니다. `Combobox.InputGroup`이 맨 앞에, 그다음 `Combobox.Empty`, 나머지는 목록 안에 놓입니다. 오프셋이나 컨테이너를 바꾸려면 프리미티브를 사용하세요. `<div>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "children",

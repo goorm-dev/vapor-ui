@@ -1,6 +1,6 @@
 {
     "name": "ComboboxRoot",
-    "description": "Root of the Combobox compound component, which lets the user type to filter a list in a popup and pick one option. Manages the selected value, input text, and open state, and passes `size`, `invalid`, `placeholder`, and the accessible name to its parts. Doesn't render its own HTML element.",
+    "description": "Root of the Combobox compound component, which lets the user type to filter a list in a popup and pick one option. Manages the selected value, input text, and open state, and passes `size`, `invalid`, `placeholder`, `side`, `align`, and the accessible name to its parts. Doesn't render its own HTML element.",
     "props": [
         {
             "name": "invalid",
@@ -67,6 +67,14 @@
             "description": "The selected value of the combobox. Use when controlled."
         },
         {
+            "name": "align",
+            "type": ["center", "end", "start"],
+            "detailedType": "\"center\" | \"end\" | \"start\" | undefined",
+            "required": false,
+            "description": "How the popup lines up with the input group or trigger along the chosen side. `Combobox.PositionerPrimitive` takes it unless it sets its own `align`.",
+            "defaultValue": "start"
+        },
+        {
             "name": "children",
             "type": ["ReactNode"],
             "detailedType": "ReactNode",
@@ -79,6 +87,14 @@
             "detailedType": "string | undefined",
             "required": false,
             "description": "Text shown in the closed control while nothing is selected: the input of a top-level `Combobox.InputGroup`, or the value of `Combobox.Trigger`. A search input inside `Combobox.Popup` doesn't use it. Give that input its own `placeholder`."
+        },
+        {
+            "name": "side",
+            "type": ["bottom", "left", "right", "top"],
+            "detailedType": "\"bottom\" | \"left\" | \"right\" | \"top\" | undefined",
+            "required": false,
+            "description": "Side of the input group or trigger the popup opens on. `Combobox.PositionerPrimitive` takes it unless it sets its own `side`.",
+            "defaultValue": "bottom"
         },
         {
             "name": "actionsRef",

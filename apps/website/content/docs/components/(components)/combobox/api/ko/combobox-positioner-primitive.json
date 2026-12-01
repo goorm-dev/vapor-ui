@@ -1,6 +1,6 @@
 {
     "name": "ComboboxPositionerPrimitive",
-    "description": "팝업을 입력 그룹 기준으로 배치하고 뷰포트 안에 유지합니다. `<div>` 요소로 렌더링됩니다.",
+    "description": "입력 그룹 또는 트리거를 기준으로 팝업을 배치하고 뷰포트 안에 유지합니다. 자체 `side`와 `align`이 없으면 `Combobox.Root`의 값을 따릅니다. `<div>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "className",
@@ -21,8 +21,7 @@
             "type": ["center", "end", "start"],
             "detailedType": "\"center\" | \"end\" | \"start\" | undefined",
             "required": false,
-            "description": "지정한 방향을 기준으로 팝업을 정렬하는 방식.",
-            "defaultValue": "start"
+            "description": "지정한 방향을 기준으로 팝업을 정렬하는 방식."
         },
         {
             "name": "alignOffset",
@@ -97,8 +96,7 @@
             "type": ["bottom", "left", "right", "top", "inline-end", "inline-start"],
             "detailedType": "\"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\" | undefined",
             "required": false,
-            "description": "팝업을 정렬할 앵커 요소의 방향. 충돌을 피하려고 자동으로 바뀔 수 있습니다.",
-            "defaultValue": "bottom"
+            "description": "팝업을 정렬할 앵커 요소의 방향. 충돌을 피하려고 자동으로 바뀔 수 있습니다."
         },
         {
             "name": "sideOffset",
