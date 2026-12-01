@@ -51,7 +51,7 @@
     "scripts": {
         "build": "rimraf dist && tsup && tsx src/scripts/build.ts",
         "clean": "rimraf dist node_modules .turbo",
-        "generate": "tsx src/scripts/generate-raws.ts",
+        "generate": "tsx --env-file=\"$(git rev-parse --show-toplevel)/.env\" src/scripts/extract-figma.ts",
         "generate:api": "tsx src/scripts/generate-api.ts",
         "lint": "eslint ./src",
         "prepublishOnly": "pnpm build",
