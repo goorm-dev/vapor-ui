@@ -15,6 +15,14 @@ export default {
             control: { type: 'inline-radio' },
             options: ['sm', 'md', 'lg', 'xl'],
         },
+        side: {
+            control: { type: 'inline-radio' },
+            options: ['top', 'bottom', 'left', 'right'],
+        },
+        align: {
+            control: { type: 'inline-radio' },
+            options: ['start', 'center', 'end'],
+        },
         invalid: { control: 'boolean' },
         disabled: { control: 'boolean' },
         readOnly: { control: 'boolean' },
@@ -69,6 +77,34 @@ export const WithTrigger: StoryObj<ComboboxProps> = {
                 </Combobox.Popup>
             </Combobox.Root>
         </Box>
+    ),
+};
+
+const sides = ['top', 'bottom', 'left', 'right'] as const;
+const aligns = ['start', 'center', 'end'] as const;
+
+// Not part of the TestBed: the popups open on click, so the visual regression baseline stays the same.
+export const Positioning: StoryObj<ComboboxProps> = {
+    render: () => (
+        <Grid.Root $css={{ gap: '24px', margin: '200px' }} templateColumns="repeat(3, 240px)">
+            {sides.flatMap((side) =>
+                aligns.map((align) => (
+                    <Grid.Item key={`${side}-${align}`}>
+                        <Combobox.Root
+                            items={languages}
+                            side={side}
+                            align={align}
+                            placeholder={`${side} / ${align}`}
+                            aria-label={`Popup ${side} ${align}`}
+                        >
+                            <Combobox.InputGroup />
+
+                            <Combobox.Popup>{renderItem}</Combobox.Popup>
+                        </Combobox.Root>
+                    </Grid.Item>
+                )),
+            )}
+        </Grid.Root>
     ),
 };
 
