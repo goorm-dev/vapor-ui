@@ -130,7 +130,7 @@ export const inputGroup = componentRecipe({
 
 export const trigger = componentRecipe({
     base: [
-        interaction(),
+        interaction({ scale: 'light' }),
         field,
         foregrounds({ color: 'normal' }),
         {
@@ -140,7 +140,6 @@ export const trigger = componentRecipe({
 
             selectors: {
                 '&[data-placeholder]': { color: hintColor },
-                [`${when.readonly()}:active::before`]: { opacity: 0.08 },
             },
         },
     ],
