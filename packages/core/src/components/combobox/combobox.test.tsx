@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe';
 
 import { Combobox } from '.';
 import { Field } from '../field';
+import { Form } from '../form';
 
 const fruits = ['Apple', 'Banana', 'Cherry', 'Durian'];
 
@@ -606,6 +607,144 @@ describe('Combobox', () => {
 
             expect(screen.getByTestId('group')).not.toHaveAttribute('data-invalid');
             expect(screen.getByRole('combobox')).not.toHaveAttribute('aria-invalid');
+        });
+    });
+    describe('keyboard clear in the popup', () => {
+        it('reaches the Clear button of the search field with Tab and clears with Enter', async () => {
+            const onValueChange = vi.fn();
+            render(<TriggerCombobox defaultValue="Banana" onValueChange={onValueChange} />);
+
+            await userEvent.click(screen.getByTestId('trigger'));
+            const search = await screen.findByPlaceholderText('Search fruits');
+            await waitFor(() => expect(search).toHaveFocus());
+
+            await userEvent.tab();
+            const clear = screen.getByRole('button', { name: 'Clear' });
+            expect(clear).toHaveAttribute('tabindex', '0');
+            expect(clear).toHaveFocus();
+            expect(screen.getByTestId('popup')).toBeInTheDocument();
+
+            await userEvent.keyboard('{Enter}');
+
+            expect(onValueChange).toHaveBeenCalledWith(
+                null,
+                expect.objectContaining({ reason: 'clear-press' }),
+            );
+            await waitFor(() => expect(search).toHaveFocus());
+        });
+
+        it('keeps the top-level Clear button out of the tab order', () => {
+            render(<TestCombobox defaultValue="Banana" />);
+
+            expect(screen.getByRole('button', { name: 'Clear' })).toHaveAttribute('tabindex', '-1');
+        });
+    });
+
+    describe('popup name warning', () => {
+        const renderWrapped = (wrapped: boolean) => {
+            const search = <Combobox.InputGroup placeholder="Search fruits" />;
+
+            return render(
+                <Combobox.Root items={fruits} aria-label="Fruit" defaultOpen>
+                    <Combobox.Trigger />
+                    <Combobox.Popup data-testid="popup">
+                        {wrapped ? <>{search}</> : search}
+                        {renderItem}
+                    </Combobox.Popup>
+                </Combobox.Root>,
+            );
+        };
+
+        it('warns once when the search field is wrapped in a Fragment', async () => {
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            // the message is deduplicated per module, so assert on the call rather than the count across tests
+            renderWrapped(true);
+
+            await screen.findByTestId('popup');
+            await waitFor(() =>
+                expect(warnSpy).toHaveBeenCalledWith(
+                    expect.stringContaining('without an accessible name'),
+                ),
+            );
+            warnSpy.mockRestore();
+        });
+
+        it('does not warn when the search field is a direct child', async () => {
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            renderWrapped(false);
+
+            expect(await screen.findByTestId('popup')).toHaveAttribute('aria-label', 'Fruit');
+            expect(warnSpy).not.toHaveBeenCalled();
+            warnSpy.mockRestore();
+        });
+    });
+
+    describe('field validation', () => {
+        it('does not paint the popup search field invalid, and the trigger keeps it', async () => {
+            render(
+                <Form>
+                    <Field.Root name="fruit">
+                        <Field.Label>Fruit</Field.Label>
+                        <Combobox.Root items={fruits} required aria-label="Fruit">
+                            <Combobox.Trigger data-testid="trigger" />
+                            <Combobox.Popup>
+                                <Combobox.InputGroup
+                                    data-testid="search-group"
+                                    placeholder="Search"
+                                />
+                                {renderItem}
+                            </Combobox.Popup>
+                        </Combobox.Root>
+                        <Field.Error match="valueMissing">Pick one</Field.Error>
+                    </Field.Root>
+                    <button type="submit">Submit</button>
+                </Form>,
+            );
+            await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+            await screen.findByText('Pick one');
+            expect(screen.getByTestId('trigger')).toHaveAttribute('data-invalid');
+
+            await userEvent.click(screen.getByTestId('trigger'));
+            const group = await screen.findByTestId('search-group');
+
+            expect(group).not.toHaveAttribute('data-invalid');
+            expect(screen.getByPlaceholderText('Search')).not.toHaveAttribute('aria-invalid');
+        });
+
+        it('shows Field.RequiredSymbol for a required Combobox', () => {
+            render(
+                <Field.Root>
+                    <Field.Label>
+                        Fruit
+                        <Field.RequiredSymbol data-testid="required" />
+                    </Field.Label>
+                    <Combobox.Root items={fruits} required>
+                        <Combobox.InputGroup />
+                        <Combobox.Popup>{renderItem}</Combobox.Popup>
+                    </Combobox.Root>
+                </Field.Root>,
+            );
+
+            expect(screen.getByTestId('required')).toBeInTheDocument();
+        });
+    });
+
+    describe('erasing the input text', () => {
+        it('clears the value with input-clear while the popup stays open', async () => {
+            const onValueChange = vi.fn();
+            render(<TestCombobox defaultValue="Banana" onValueChange={onValueChange} />);
+            const input = screen.getByRole('combobox');
+
+            await userEvent.click(input);
+            expect(screen.getByRole('listbox')).toHaveAttribute('data-has-value');
+
+            await userEvent.type(input, '{Backspace}'.repeat('Banana'.length));
+
+            expect(onValueChange).toHaveBeenLastCalledWith(
+                null,
+                expect.objectContaining({ reason: 'input-clear' }),
+            );
+            expect(screen.getByRole('listbox')).not.toHaveAttribute('data-has-value');
         });
     });
 });

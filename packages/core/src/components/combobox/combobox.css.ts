@@ -32,6 +32,7 @@ export const popup = componentStyle({
     backgroundColor: vars.color.background['canvas-overlay'],
     padding: vars.size.space['050'],
     minWidth: 'var(--anchor-width)',
+    maxWidth: 'var(--available-width)',
     maxHeight: 'var(--available-height)',
 
     selectors: {
@@ -249,9 +250,10 @@ export const item = componentStyle([
         borderRadius: vars.size.borderRadius['300'],
 
         cursor: 'default',
-
         paddingBlock: vars.size.space['100'],
+
         paddingInline: vars.size.space['150'],
+        overflowWrap: 'anywhere',
 
         selectors: {
             [when.disabled()]: { opacity: 0.32, pointerEvents: 'none' },
