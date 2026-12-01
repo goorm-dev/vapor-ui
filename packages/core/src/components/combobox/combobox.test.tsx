@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
@@ -209,7 +211,10 @@ describe('Combobox', () => {
 
             await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
 
-            expect(onValueChange).toHaveBeenLastCalledWith(null, expect.anything());
+            expect(onValueChange).toHaveBeenLastCalledWith(
+                null,
+                expect.objectContaining({ reason: 'clear-press' }),
+            );
             expect(screen.getByRole('combobox')).toHaveValue('');
             expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
         });
@@ -260,6 +265,84 @@ describe('Combobox', () => {
             expect(screen.getByRole('combobox')).toHaveValue('');
             expect(onValueChange).not.toHaveBeenCalled();
             expect(screen.getByRole('combobox')).toHaveFocus();
+
+            await userEvent.click(screen.getByRole('combobox'));
+            expect(screen.getByRole('option', { name: 'Banana' })).toHaveAttribute(
+                'aria-selected',
+                'true',
+            );
+        });
+
+        it('does not report the input-clear close to onOpenChange when the popup stays open', async () => {
+            const onOpenChange = vi.fn();
+            render(
+                <Combobox.Root
+                    items={fruits}
+                    defaultValue="Banana"
+                    openOnInputClick={false}
+                    defaultOpen
+                    onOpenChange={onOpenChange}
+                    aria-label="Fruit"
+                >
+                    <Combobox.InputGroupPrimitive>
+                        <Combobox.InputPrimitive />
+                        <Combobox.ClearInputPrimitive />
+                    </Combobox.InputGroupPrimitive>
+                    <Combobox.Popup>{renderItem}</Combobox.Popup>
+                </Combobox.Root>,
+            );
+
+            // Base UI marks the button aria-hidden while the popup is open.
+            await userEvent.click(
+                document.querySelector<HTMLButtonElement>('button[aria-label="Clear search"]')!,
+            );
+
+            expect(screen.getByRole('combobox')).toHaveValue('');
+            expect(onOpenChange).not.toHaveBeenCalled();
+            expect(screen.getByRole('listbox')).toBeInTheDocument();
+        });
+
+        it('Clear with text and no selection empties the input without calling onValueChange', async () => {
+            const onValueChange = vi.fn();
+            render(<TestCombobox onValueChange={onValueChange} />);
+
+            await userEvent.type(screen.getByRole('combobox'), 'ch');
+            await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+            expect(screen.getByRole('combobox')).toHaveValue('');
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [
+                'Root',
+                (c: ReactNode) => (
+                    <Combobox.Root items={fruits} disabled defaultValue="Banana" aria-label="Fruit">
+                        {c}
+                    </Combobox.Root>
+                ),
+            ],
+            [
+                'Field',
+                (c: ReactNode) => (
+                    <Field.Root disabled>
+                        <Combobox.Root items={fruits} defaultValue="Banana" aria-label="Fruit">
+                            {c}
+                        </Combobox.Root>
+                    </Field.Root>
+                ),
+            ],
+        ])('renders Clear search disabled when %s is disabled', (_, wrap) => {
+            render(
+                wrap(
+                    <Combobox.InputGroupPrimitive>
+                        <Combobox.InputPrimitive />
+                        <Combobox.ClearInputPrimitive />
+                    </Combobox.InputGroupPrimitive>,
+                ),
+            );
+
+            expect(screen.getByRole('button', { name: 'Clear search' })).toBeDisabled();
         });
 
         it('renders neither clear part while read-only, even with text and a value', async () => {

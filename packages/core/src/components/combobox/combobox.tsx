@@ -1,6 +1,6 @@
 'use client';
 
-import type { MouseEvent, ReactNode, RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { forwardRef, isValidElement, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
@@ -86,6 +86,7 @@ export const ComboboxRoot = <Value,>(props: ComboboxRoot.Props<Value>) => {
         side = 'bottom',
         align = 'start',
         onInputValueChange,
+        onOpenChange,
         onValueChange,
         ...componentProps
     } = props;
@@ -126,13 +127,21 @@ export const ComboboxRoot = <Value,>(props: ComboboxRoot.Props<Value>) => {
         if (!eventDetails.isCanceled) setInputValueState(value);
     };
 
+    const handleOpenChange: ComboboxRoot.Props<Value>['onOpenChange'] = (open, eventDetails) => {
+        // Base UI also closes the popup in the same input-clear change, which it already refuses once the selection is kept.
+        if (keepSelectionRef.current && eventDetails.reason === 'input-clear') {
+            return eventDetails.cancel();
+        }
+        onOpenChange?.(open, eventDetails);
+    };
+
     const handleValueChange: ComboboxRoot.Props<Value>['onValueChange'] = (value, eventDetails) => {
         // Base UI clears the selection when a top-level input is emptied. Clearing only the text keeps it.
         if (keepSelectionRef.current) return eventDetails.cancel();
         onValueChange?.(value, eventDetails);
     };
 
-    // Runs Base UI's own input change handling, so `onInputValueChange` reports the change with real event details.
+    // Sets the value through the native setter so React sees a change, then dispatches `input` so Base UI's own onChange runs (reason `input-change`).
     const clearInputText = () => {
         const input = inputRef.current;
         if (!input || input.disabled) return;
@@ -156,6 +165,7 @@ export const ComboboxRoot = <Value,>(props: ComboboxRoot.Props<Value>) => {
             <BaseCombobox.Root
                 {...otherProps}
                 onInputValueChange={handleInputValueChange}
+                onOpenChange={handleOpenChange}
                 onValueChange={handleValueChange}
                 readOnly={contextProps.readOnly}
                 multiple={false}
@@ -276,10 +286,11 @@ export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClea
             'aria-label': ariaLabel = 'Clear',
             className,
             children: childrenProp,
+            onClick,
             ...componentProps
         } = resolveStyles(props);
 
-        const { size, readOnly, inPopup, inputValue } = useComboboxContext();
+        const { size, readOnly, inPopup, inputValue, clearInputText } = useComboboxContext();
 
         const childrenRender = createRender(childrenProp, <ErrorCircleIcon />);
         const children = useRenderElement({
@@ -296,12 +307,20 @@ export const ComboboxClearPrimitive = forwardRef<HTMLButtonElement, ComboboxClea
                     inputValue !== '' || selectedValue != null ? (
                         <BaseCombobox.Clear
                             ref={ref}
-                            keepMounted
                             aria-label={ariaLabel}
                             // Top level: Escape on the closed input clears. In the popup, Tab is the only keyboard way.
                             tabIndex={inPopup ? 0 : -1}
                             className={cn(styles.icon({ size }), styles.clear, className)}
                             {...componentProps}
+                            onClick={(event) => {
+                                onClick?.(event);
+                                // Base UI would report a null-to-null `onValueChange` here.
+                                if (selectedValue == null) {
+                                    event.preventBaseUIHandler();
+                                    clearInputText();
+                                }
+                            }}
+                            keepMounted
                         >
                             {children}
                         </BaseCombobox.Clear>
@@ -326,11 +345,9 @@ export const ComboboxClearInputPrimitive = forwardRef<
 >((props, ref) => {
     const {
         'aria-label': ariaLabel = 'Clear search',
-        render,
         className,
         children: childrenProp,
         onClick,
-        onMouseDown,
         ...componentProps
     } = resolveStyles(props);
 
@@ -342,32 +359,26 @@ export const ComboboxClearInputPrimitive = forwardRef<
         props: defaultIconProps(childrenProp),
     });
 
-    const element = useRenderElement({
-        ref,
-        render,
-        defaultTagName: 'button',
-        props: {
-            type: 'button',
-            'aria-label': ariaLabel,
-            tabIndex: inPopup ? 0 : -1,
-            className: cn(styles.icon({ size }), styles.clear, className),
-            // Keeps focus in the input.
-            onMouseDown: (event: MouseEvent<HTMLButtonElement>) => {
-                onMouseDown?.(event);
-                event.preventDefault();
-            },
-            onClick: (event: MouseEvent<HTMLButtonElement>) => {
-                onClick?.(event);
-                clearInputText();
-            },
-            children,
-            ...componentProps,
-        },
-    });
-
     if (readOnly || inputValue === '') return null;
 
-    return element;
+    // Base UI Clear gives the disabled state and focus handling, but its own click also clears the selection.
+    return (
+        <BaseCombobox.Clear
+            ref={ref}
+            aria-label={ariaLabel}
+            tabIndex={inPopup ? 0 : -1}
+            className={cn(styles.icon({ size }), styles.clear, className)}
+            {...componentProps}
+            onClick={(event) => {
+                onClick?.(event);
+                event.preventBaseUIHandler();
+                clearInputText();
+            }}
+            keepMounted
+        >
+            {children}
+        </BaseCombobox.Clear>
+    );
 });
 ComboboxClearInputPrimitive.displayName = 'Combobox.ClearInputPrimitive';
 
@@ -927,7 +938,10 @@ export namespace ComboboxInputPrimitive {
 
 export namespace ComboboxClearPrimitive {
     export type State = BaseCombobox.Clear.State;
-    export interface Props extends VaporUIComponentProps<typeof BaseCombobox.Clear, State> {
+    export interface Props extends Omit<
+        VaporUIComponentProps<typeof BaseCombobox.Clear, State>,
+        'keepMounted'
+    > {
         /**
          * Icon shown in place of the default close icon.
          */
@@ -936,12 +950,15 @@ export namespace ComboboxClearPrimitive {
 }
 
 export namespace ComboboxClearInputPrimitive {
-    export type State = {};
-    export interface Props extends VaporUIComponentProps<'button', State> {
+    export type State = BaseCombobox.Clear.State;
+    export interface Props extends Omit<
+        VaporUIComponentProps<typeof BaseCombobox.Clear, State>,
+        'keepMounted'
+    > {
         /**
          * Icon shown in place of the default close icon.
          */
-        children?: ReactNode;
+        children?: BaseCombobox.Clear.Props['children'];
     }
 }
 
