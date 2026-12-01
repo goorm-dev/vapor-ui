@@ -1,205 +1,48 @@
-import type { ExtraTokens } from '../inputs/raws-meta';
-import type { DtcgFile, DtcgLeaf, EmittedJs, Raws } from '../types';
-import { encodeValue, isDtcgLeaf } from './encode-value';
-import { wrapScalable } from './scale-wrap';
-
-type Leaves = Record<string, string | Record<string, string>>;
-
-function encodeLeafValue(leaf: DtcgLeaf, inheritedType?: string): string {
-    return encodeValue(leaf.$value, leaf.$type ?? inheritedType);
-}
-
-/** Merge dot-pathed extras into the buildPrimitiveColors result. */
-export function applyPrimitiveExtras(primitive: Leaves, extras: Record<string, DtcgLeaf>): void {
-    for (const [path, leaf] of Object.entries(extras)) {
-        const segments = path.split('.');
-        if (segments[0] !== 'colors') {
-            throw new Error(`Primitive extra must start at 'colors.': ${path}`);
-        }
-        const rest = segments.slice(1);
-        const encoded = encodeLeafValue(leaf, 'color');
-        if (rest.length === 1) {
-            primitive[rest[0]] = encoded;
-        } else if (rest.length === 2) {
-            const [group, scale] = rest;
-            const existing = primitive[group];
-            if (existing === undefined || typeof existing === 'string') {
-                primitive[group] = { [scale]: encoded };
-            } else {
-                existing[scale] = encoded;
-            }
-        } else {
-            throw new Error(`Primitive extras support at most group.scale depth: ${path}`);
-        }
-    }
-}
-
-/** Merge dot-pathed extras into the buildSemanticColors result. */
-export function applySemanticExtras(
-    semantic: Record<string, Record<string, string>>,
-    extras: Record<string, DtcgLeaf>,
-): void {
-    for (const [path, leaf] of Object.entries(extras)) {
-        const segments = path.split('.');
-        if (segments[0] !== 'colors' || segments.length !== 3) {
-            throw new Error(`Semantic extra must match colors.<role>.<key>: ${path}`);
-        }
-        const [, role, key] = segments;
-        const bucket = semantic[role] ?? (semantic[role] = {});
-        bucket[key] = encodeLeafValue(leaf, 'color');
-    }
-}
-
-export function buildPrimitiveColors(file: DtcgFile): Leaves {
-    const out: Leaves = {};
-    const colors = file.colors as Record<string, unknown> | undefined;
-    if (!colors) return out;
-    const parentType = (colors as Record<string, unknown>).$type as string | undefined;
-    for (const [key, value] of Object.entries(colors)) {
-        if (key.startsWith('$')) continue;
-        if (isDtcgLeaf(value)) {
-            out[key] = encodeLeafValue(value, parentType);
-        } else if (value && typeof value === 'object') {
-            const groupType = (value as Record<string, unknown>).$type as string | undefined;
-            const scales: Record<string, string> = {};
-            for (const [shade, shadeVal] of Object.entries(value as Record<string, unknown>)) {
-                if (shade.startsWith('$')) continue;
-                if (isDtcgLeaf(shadeVal)) {
-                    scales[shade] = encodeLeafValue(shadeVal, groupType ?? parentType);
-                }
-            }
-            out[key] = scales;
-        }
-    }
-    return out;
-}
-
-export function buildSemanticColors(file: DtcgFile): Record<string, Record<string, string>> {
-    const out: Record<string, Record<string, string>> = {};
-    const colors = file.colors as Record<string, unknown> | undefined;
-    if (!colors) return out;
-    for (const [role, roleGroup] of Object.entries(colors)) {
-        if (role.startsWith('$')) continue;
-        if (!roleGroup || typeof roleGroup !== 'object' || isDtcgLeaf(roleGroup)) continue;
-        const roleType = (roleGroup as Record<string, unknown>).$type as string | undefined;
-        const bucket: Record<string, string> = {};
-        for (const [key, value] of Object.entries(roleGroup as Record<string, unknown>)) {
-            if (key.startsWith('$')) continue;
-            if (isDtcgLeaf(value)) {
-                bucket[key] = encodeLeafValue(value, roleType);
-                continue;
-            }
-            if (!value || typeof value !== 'object') continue;
-            for (const [innerKey, innerVal] of Object.entries(value as Record<string, unknown>)) {
-                if (innerKey.startsWith('$')) continue;
-                if (isDtcgLeaf(innerVal)) {
-                    bucket[`${key}-${innerKey}`] = encodeLeafValue(innerVal, roleType);
-                }
-            }
-        }
-        out[role] = bucket;
-    }
-    return out;
-}
-
-export function buildFlatScale(
-    file: DtcgFile,
-    topKey: string,
-    subKey: string,
-): Record<string, string> {
-    const top = file[topKey] as Record<string, unknown> | undefined;
-    const group = top?.[subKey] as Record<string, unknown> | undefined;
-    if (!group) return {};
-    const groupType = group.$type as string | undefined;
-    const out: Record<string, string> = {};
-    for (const [key, value] of Object.entries(group)) {
-        if (key.startsWith('$')) continue;
-        if (isDtcgLeaf(value)) {
-            out[key] = wrapScalable([topKey, subKey, key], encodeLeafValue(value, groupType));
-        }
-    }
-    return out;
-}
-
-export function buildShadow(file: DtcgFile): Record<string, string> {
-    const group = file.shadow as Record<string, unknown> | undefined;
-    if (!group) return {};
-    const groupType = group.$type as string | undefined;
-    const out: Record<string, string> = {};
-    for (const [key, value] of Object.entries(group)) {
-        if (key.startsWith('$')) continue;
-        if (isDtcgLeaf(value)) {
-            out[key] = encodeLeafValue(value, groupType);
-        }
-    }
-    return out;
-}
-
-export function buildTypography(file: DtcgFile): Record<string, Record<string, string>> {
-    const typography = file.typography as Record<string, unknown> | undefined;
-    if (!typography) return {};
-    const out: Record<string, Record<string, string>> = {};
-    for (const [groupKey, groupVal] of Object.entries(typography)) {
-        if (groupKey.startsWith('$')) continue;
-        if (!groupVal || typeof groupVal !== 'object') continue;
-        const groupType = (groupVal as Record<string, unknown>).$type as string | undefined;
-        const sub: Record<string, string> = {};
-        for (const [key, value] of Object.entries(groupVal as Record<string, unknown>)) {
-            if (key.startsWith('$')) continue;
-            if (isDtcgLeaf(value)) {
-                sub[key] = wrapScalable(
-                    ['typography', groupKey, key],
-                    encodeLeafValue(value, groupType),
-                );
-            }
-        }
-        out[groupKey] = sub;
-    }
-    return out;
-}
+import type { Token, TokenModel } from '../model/token-model';
+import type { EmittedJs } from '../types';
 
 type ValuesTree = Record<string, unknown>;
 
-function buildValues(raws: Raws, extras?: ExtraTokens): ValuesTree {
-    const primitive = buildPrimitiveColors(raws.primitiveColorLight);
-    const semantic = buildSemanticColors(raws.semanticColorLight);
-    if (extras) {
-        applyPrimitiveExtras(primitive, extras.primitive.light);
-        applySemanticExtras(semantic, extras.semantic.light);
-    }
-    const color: ValuesTree = { ...primitive, ...semantic };
-
-    return {
-        color,
-        space: buildFlatScale(raws.space, 'size', 'space'),
-        dimension: buildFlatScale(raws.dimension, 'size', 'dimension'),
-        borderRadius: buildFlatScale(raws.borderRadius, 'size', 'borderRadius'),
-        shadow: buildShadow(raws.shadow),
-        typography: buildTypography(raws.typography),
-    };
-}
-
-function rewriteTopSegment(top: string): string[] {
-    if (top === 'space' || top === 'dimension' || top === 'borderRadius') {
-        return ['size', top];
-    }
-    return [top];
-}
-
-function buildVarsMirror(values: ValuesTree, path: string[] = []): ValuesTree {
+/** Nest tokens by `path.slice(drop)`, keeping model order. */
+function nest(tokens: readonly Token[], drop: number, pick: (t: Token) => string): ValuesTree {
     const out: ValuesTree = {};
-    for (const [key, value] of Object.entries(values)) {
-        const nextPath = path.length === 0 ? rewriteTopSegment(key) : [...path, key];
-        if (typeof value === 'string') {
-            out[key] = `var(--vapor-${nextPath.join('-')})`;
-        } else if (value && typeof value === 'object') {
-            out[key] = buildVarsMirror(value as ValuesTree, nextPath);
-        }
+    for (const token of tokens) {
+        const keys = token.path.slice(drop);
+        let node = out;
+        for (const key of keys.slice(0, -1)) node = (node[key] ??= {}) as ValuesTree;
+        node[keys[keys.length - 1]] = pick(token);
     }
     return out;
 }
 
+const light = (t: Token) => t.light;
+const dark = (t: Token) => {
+    if (t.dark === undefined) throw new Error(`${t.name} has no dark value`);
+    return t.dark;
+};
+const cssVar = (t: Token) => `var(${t.name})`;
+
+function buildTree(model: TokenModel, pick: (t: Token) => string): ValuesTree {
+    const under = (...prefix: string[]) =>
+        model.filter((t) => prefix.every((segment, i) => t.path[i] === segment));
+    return {
+        color: nest(
+            model.filter((t) => t.path[0] === 'color'),
+            1,
+            pick,
+        ),
+        space: nest(under('size', 'space'), 2, pick),
+        dimension: nest(under('size', 'dimension'), 2, pick),
+        borderRadius: nest(under('size', 'borderRadius'), 2, pick),
+        shadow: nest(under('shadow'), 1, pick),
+        typography: nest(under('typography'), 1, pick),
+    };
+}
+
 const BASIC_PALETTE_NAMES = [
+    'black',
+    'white',
+    'canvas',
     'red',
     'pink',
     'grape',
@@ -213,27 +56,25 @@ const BASIC_PALETTE_NAMES = [
     'gray',
 ] as const;
 
-function buildBasicColors(file: DtcgFile, extras?: Record<string, DtcgLeaf>): ValuesTree {
-    const nested = buildPrimitiveColors(file);
-    if (extras) applyPrimitiveExtras(nested, extras);
+function buildBasicColors(model: TokenModel, pick: (t: Token) => string): ValuesTree {
+    const nested = nest(
+        model.filter((t) => t.category === 'primitive-color'),
+        1,
+        pick,
+    );
     const out: ValuesTree = {};
-    const BLACK = nested.black;
-    const WHITE = nested.white;
-    if (BLACK !== undefined) out.black = BLACK;
-    if (WHITE !== undefined) out.white = WHITE;
-    if (nested.canvas !== undefined) out.canvas = nested.canvas;
     for (const palette of BASIC_PALETTE_NAMES) {
         if (nested[palette] !== undefined) out[palette] = nested[palette];
     }
     return out;
 }
 
-function buildBaseBasicColors(file: DtcgFile): ValuesTree {
-    const nested = buildPrimitiveColors(file);
-    const out: ValuesTree = {};
-    if (nested.black !== undefined) out.black = nested.black;
-    if (nested.white !== undefined) out.white = nested.white;
-    return out;
+function buildSemanticColors(model: TokenModel, pick: (t: Token) => string): ValuesTree {
+    return nest(
+        model.filter((t) => t.category === 'semantic-color' || t.category === 'legacy-color'),
+        1,
+        pick,
+    );
 }
 
 function stringifyJs(value: unknown, indent = 0): string {
@@ -282,19 +123,15 @@ function typeLiteral(value: unknown): string {
     return 'unknown';
 }
 
-export function emitJs(raws: Raws, extras?: ExtraTokens): EmittedJs {
-    const values = buildValues(raws, extras);
-    const vars = buildVarsMirror(values);
+export function emitJs(model: TokenModel): EmittedJs {
+    const values = buildTree(model, light);
+    const vars = buildTree(model, cssVar);
 
-    const baseBasicColors = buildBaseBasicColors(raws.primitiveColorLight);
-    const lightBasicColors = buildBasicColors(raws.primitiveColorLight, extras?.primitive.light);
-    const darkBasicColors = buildBasicColors(raws.primitiveColorDark, extras?.primitive.dark);
-    const lightSemanticColors = buildSemanticColors(raws.semanticColorLight);
-    const darkSemanticColors = buildSemanticColors(raws.semanticColorDark);
-    if (extras) {
-        applySemanticExtras(lightSemanticColors, extras.semantic.light);
-        applySemanticExtras(darkSemanticColors, extras.semantic.dark);
-    }
+    const lightBasicColors = buildBasicColors(model, light);
+    const baseBasicColors = { black: lightBasicColors.black, white: lightBasicColors.white };
+    const darkBasicColors = buildBasicColors(model, dark);
+    const lightSemanticColors = buildSemanticColors(model, light);
+    const darkSemanticColors = buildSemanticColors(model, dark);
 
     const code =
         '// Generated by @vapor-ui/design-tokens. Do not edit by hand.\n' +

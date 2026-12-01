@@ -1,14 +1,4 @@
-import type { ExtraTokens } from '../inputs/raws-meta';
-import type { Raws } from '../types';
-import {
-    applyPrimitiveExtras,
-    applySemanticExtras,
-    buildFlatScale,
-    buildPrimitiveColors,
-    buildSemanticColors,
-    buildShadow,
-    buildTypography,
-} from './emit-js';
+import type { Token, TokenModel } from '../model/token-model';
 
 const INDENT = '    ';
 
@@ -20,59 +10,51 @@ const TYPOGRAPHY_MAP: Record<string, string> = {
     fontFamily: 'font',
 };
 
-function twLine(twName: string, vaporSuffix: string): string {
-    return `${INDENT}--${twName}: var(--vapor-${vaporSuffix});`;
+/** Tailwind theme key for a token, or undefined when the preset skips it. */
+function tailwindName(token: Token, spaceKeys: Set<string>): string | undefined {
+    const [type, group, ...rest] = token.path;
+    const key = rest.join('-');
+    switch (token.category) {
+        case 'primitive-color':
+        case 'semantic-color':
+            return token.path.join('-');
+        case 'legacy-color':
+            return undefined;
+        case 'size':
+            if (group === 'borderRadius') return `radius-${key}`;
+            // space wins over dimension on a shared key
+            if (group === 'dimension' && spaceKeys.has(key)) return undefined;
+            return `spacing-${key}`;
+        case 'shadow':
+            return `shadow-${[group, ...rest].join('-')}`;
+        case 'typography':
+            return TYPOGRAPHY_MAP[group] && `${TYPOGRAPHY_MAP[group]}-${key}`;
+        default:
+            throw new Error(`unhandled token category for ${token.name} (${type})`);
+    }
 }
 
-export function emitTailwind(raws: Raws, extras?: ExtraTokens): string {
-    const lines: string[] = [];
+const ORDER: Token['category'][] = [
+    'primitive-color',
+    'semantic-color',
+    'size',
+    'shadow',
+    'typography',
+];
 
-    const primitive = buildPrimitiveColors(raws.primitiveColorLight);
-    if (extras) applyPrimitiveExtras(primitive, extras.primitive.light);
-    for (const [key, value] of Object.entries(primitive)) {
-        if (typeof value === 'string') {
-            lines.push(twLine(`color-${key}`, `color-${key}`));
-        } else {
-            for (const shade of Object.keys(value)) {
-                lines.push(twLine(`color-${key}-${shade}`, `color-${key}-${shade}`));
-            }
-        }
-    }
-
-    const semantic = buildSemanticColors(raws.semanticColorLight);
-    if (extras) applySemanticExtras(semantic, extras.semantic.light);
-    for (const [role, bucket] of Object.entries(semantic)) {
-        for (const subkey of Object.keys(bucket)) {
-            lines.push(twLine(`color-${role}-${subkey}`, `color-${role}-${subkey}`));
-        }
-    }
-
-    const space = buildFlatScale(raws.space, 'size', 'space');
-    const dimension = buildFlatScale(raws.dimension, 'size', 'dimension');
-    const spacingKeys = Array.from(new Set([...Object.keys(space), ...Object.keys(dimension)]));
-    for (const key of spacingKeys) {
-        const vaporSuffix = key in space ? `size-space-${key}` : `size-dimension-${key}`;
-        lines.push(twLine(`spacing-${key}`, vaporSuffix));
-    }
-
-    const radius = buildFlatScale(raws.borderRadius, 'size', 'borderRadius');
-    for (const key of Object.keys(radius)) {
-        lines.push(twLine(`radius-${key}`, `size-borderRadius-${key}`));
-    }
-
-    const shadow = buildShadow(raws.shadow);
-    for (const key of Object.keys(shadow)) {
-        lines.push(twLine(`shadow-${key}`, `shadow-${key}`));
-    }
-
-    const typography = buildTypography(raws.typography);
-    for (const [typographyKey, bucket] of Object.entries(typography)) {
-        const twKey = TYPOGRAPHY_MAP[typographyKey];
-        if (!twKey) continue;
-        for (const key of Object.keys(bucket)) {
-            lines.push(twLine(`${twKey}-${key}`, `typography-${typographyKey}-${key}`));
-        }
-    }
-
+export function emitTailwind(model: TokenModel): string {
+    const spaceKeys = new Set(
+        model.filter((t) => t.path[1] === 'space').map((t) => t.path.slice(2).join('-')),
+    );
+    const sizeRank = (t: Token) => ['space', 'dimension', 'borderRadius'].indexOf(t.path[1]);
+    const lines = ORDER.flatMap((category) =>
+        model
+            .filter((t) => t.category === category)
+            .sort((a, b) => (category === 'size' ? sizeRank(a) - sizeRank(b) : 0))
+            .flatMap((t) => {
+                const name = tailwindName(t, spaceKeys);
+                return name ? [`${INDENT}--${name}: var(${t.name});`] : [];
+            }),
+    );
     return `@theme {\n${lines.join('\n')}\n}\n`;
 }

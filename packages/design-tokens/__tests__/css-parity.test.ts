@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { emitCss } from '~/emitters/emit-css';
 import { emitJs } from '~/emitters/emit-js';
-import { EXTRA_TOKENS } from '~/inputs/raws-meta';
+import { LEGACY_ALIASES } from '~/inputs/legacy-aliases';
+import { buildTokenModel } from '~/model/token-model';
 import { loadRaws } from '~/scripts/load-raws';
 
 import { expectedDarkVarNames, expectedLightVarNames } from './expected-core-names';
@@ -39,7 +40,7 @@ function diff(a: Set<string>, b: Set<string>): string[] {
 }
 
 describe('emit-css parity with @vapor-ui/core', () => {
-    const css = emitCss(loadRaws(), EXTRA_TOKENS);
+    const css = emitCss(buildTokenModel(loadRaws(), LEGACY_ALIASES));
     const emitted = splitBlocks(css);
 
     it('emits no CSS variable names that core does not declare (light)', () => {
@@ -55,7 +56,7 @@ describe('emit-css parity with @vapor-ui/core', () => {
         expect(diff(expectedDarkVarNames, emitted.dark)).toEqual([]);
     });
     it('emit-js vars object mirrors emit-css light names 1:1', () => {
-        const js = emitJs(loadRaws(), EXTRA_TOKENS);
+        const js = emitJs(buildTokenModel(loadRaws(), LEGACY_ALIASES));
         const varsSection = extractConstSource(js.code, 'vars');
         const varsRe = /"var\(--vapor-([^)]+)\)"/g;
         const jsNames = new Set<string>();

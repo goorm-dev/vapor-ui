@@ -44,7 +44,7 @@ Reads the frozen snapshot at `src/inputs/core-palette-snapshot.ts` (captured fro
 
 ## Non-color metadata
 
-`src/inputs/raws-meta.ts` holds the DTCG `$schema`, group-level `$description` strings, and `EXTRA_TOKENS` — semantic aliases or extra primitives that `color-generator` does not produce (e.g. `canvas-base/sunken/raised/dim/overlay/inverse`, `staticWhite/Black`, `gray-025`). The emitters apply this metadata on top of whatever the active mode produces, so the final raws always carry the full DTCG surface.
+`src/inputs/raws-meta.ts` holds the DTCG `$schema`, group-level `$description` strings, and `EXTRA_TOKENS.primitive` — primitives `color-generator` does not produce (`canvas`), which `generate-raws` writes into the primitive raws. Emitters read only the raws plus `src/inputs/legacy-aliases.ts` (numbered semantic names kept until the next major), through one token model in `src/model/token-model.ts`. A color alias leaf can carry `"$extensions": { "io.goorm.vapor": { "opacity": 0.32 } }` to emit `color-mix(in oklch, var(--vapor-color-…) 32%, transparent)`.
 
 ## Tests
 

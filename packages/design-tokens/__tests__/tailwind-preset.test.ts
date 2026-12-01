@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { emitCss } from '~/emitters/emit-css';
 import { emitTailwind } from '~/emitters/emit-tailwind';
+import { LEGACY_ALIASES } from '~/inputs/legacy-aliases';
+import { buildTokenModel } from '~/model/token-model';
 import { loadRaws } from '~/scripts/load-raws';
 
 const VAR_REF_RE = /var\(--vapor-([A-Za-z0-9-]+)\)/g;
 const VAR_DECL_RE = /^\s*(--vapor-[A-Za-z0-9-]+)\s*:/gm;
 
 describe('emit-tailwind preset', () => {
-    const raws = loadRaws();
-    const tailwind = emitTailwind(raws);
-    const css = emitCss(raws);
+    const model = buildTokenModel(loadRaws(), LEGACY_ALIASES);
+    const tailwind = emitTailwind(model);
+    const css = emitCss(model);
 
     it('wraps output in a @theme block', () => {
         expect(tailwind).toMatch(/^@theme \{\n/);

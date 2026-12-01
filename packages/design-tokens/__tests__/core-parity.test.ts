@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { emitCss } from '~/emitters/emit-css';
 import { DARK_SEMANTIC_COLORS, LIGHT_SEMANTIC_COLORS } from '~/inputs/core-semantic-snapshot';
-import { EXTRA_TOKENS } from '~/inputs/raws-meta';
+import { LEGACY_ALIASES } from '~/inputs/legacy-aliases';
+import { buildTokenModel } from '~/model/token-model';
 import { loadRaws } from '~/scripts/load-raws';
 
 /**
@@ -133,7 +134,7 @@ function channelDelta(a: [number, number, number], b: [number, number, number]):
 
 // --- build emitted CSS once ---------------------------------------------
 
-const css = emitCss(loadRaws(), EXTRA_TOKENS);
+const css = emitCss(buildTokenModel(loadRaws(), LEGACY_ALIASES));
 const emittedLight = parseBlock(css, LIGHT_BLOCK_RE);
 const emittedDark = parseBlock(css, DARK_BLOCK_RE);
 

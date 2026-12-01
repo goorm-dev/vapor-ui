@@ -56,6 +56,34 @@ function encodeShadow(input: {
     return `${parts.join(' ')} ${color}`;
 }
 
+/**
+ * Vendor extension for a translucent alias:
+ * `{ "$value": "{colors.gray.900}", "$extensions": { "io.goorm.vapor": { "opacity": 0.32 } } }`
+ * emits `color-mix(in oklch, var(--vapor-color-gray-900) 32%, transparent)`.
+ * `opacity` is a number from 0 to 1. `io.goorm.vapor` is the namespace the raws
+ * already use for vendor data.
+ */
+export const VENDOR_EXTENSION = 'io.goorm.vapor';
+
+function readOpacity(leaf: DtcgLeaf): number | undefined {
+    const vendor = leaf.$extensions?.[VENDOR_EXTENSION] as { opacity?: unknown } | undefined;
+    const opacity = vendor?.opacity;
+    if (opacity === undefined) return undefined;
+    if (typeof opacity !== 'number' || !(opacity >= 0 && opacity <= 1)) {
+        throw new Error(
+            `${VENDOR_EXTENSION}.opacity must be a number from 0 to 1, got ${String(opacity)}`,
+        );
+    }
+    return opacity;
+}
+
+export function encodeLeaf(leaf: DtcgLeaf, $type?: string): string {
+    const encoded = encodeValue(leaf.$value, $type);
+    const opacity = readOpacity(leaf);
+    if (opacity === undefined) return encoded;
+    return `color-mix(in oklch, ${encoded} ${round4(opacity * 100)}%, transparent)`;
+}
+
 export function encodeValue(value: DtcgValue, $type?: string): string {
     if (typeof value === 'string') return resolveAlias(value);
     if (typeof value === 'number') return String(value);

@@ -31,10 +31,6 @@ export interface ExtraTokens {
         light: Record<string, DtcgLeaf>;
         dark: Record<string, DtcgLeaf>;
     };
-    semantic: {
-        light: Record<string, DtcgLeaf>;
-        dark: Record<string, DtcgLeaf>;
-    };
 }
 
 function alias(ref: string): DtcgLeaf {
@@ -48,7 +44,7 @@ function alias(ref: string): DtcgLeaf {
  * but @vapor-ui/core and the website both consume as a stable primitive.
  * It aliases to the lightest / darkest neutral the generator emits.
  *
- * `semantic` is empty: its entries now live in the semantic raws.
+ * generate-raws writes these into the primitive raws; emitters read raws only.
  */
 export const EXTRA_TOKENS: ExtraTokens = {
     primitive: {
@@ -58,9 +54,5 @@ export const EXTRA_TOKENS: ExtraTokens = {
         dark: {
             'colors.canvas': alias('colors.gray.025'),
         },
-    },
-    semantic: {
-        light: {},
-        dark: {},
     },
 };
