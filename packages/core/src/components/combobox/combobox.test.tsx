@@ -353,6 +353,106 @@ describe('Combobox', () => {
         });
     });
 
+    describe('popup position', () => {
+        // jsdom has no layout, so Base UI never flips the popup and `data-side` and `data-align`
+        // keep the requested values. These tests check the requested position, not a measured one.
+        const patterns = [
+            ['input group', TestCombobox],
+            ['trigger', TriggerCombobox],
+        ] as const;
+
+        // The positioner is the direct parent of the popup that `Combobox.Popup` renders.
+        const findPositioner = async () => {
+            const popup = await screen.findByTestId('popup');
+
+            return popup.parentElement as HTMLElement;
+        };
+
+        it.each(patterns)(
+            'opens below the %s and aligned to its start by default',
+            async (_, Pattern) => {
+                render(<Pattern defaultOpen />);
+                const positioner = await findPositioner();
+
+                expect(positioner).toHaveAttribute('data-side', 'bottom');
+                expect(positioner).toHaveAttribute('data-align', 'start');
+            },
+        );
+
+        it.each(patterns)('takes side and align from Root with the %s', async (_, Pattern) => {
+            render(<Pattern side="top" align="end" defaultOpen />);
+            const positioner = await findPositioner();
+
+            expect(positioner).toHaveAttribute('data-side', 'top');
+            expect(positioner).toHaveAttribute('data-align', 'end');
+        });
+
+        it('lets side and align on the positioner primitive win over Root', async () => {
+            render(
+                <Combobox.Root items={fruits} aria-label="Fruit" side="top" align="end" defaultOpen>
+                    <Combobox.InputGroup />
+                    <Combobox.PortalPrimitive>
+                        <Combobox.PositionerPrimitive
+                            data-testid="positioner"
+                            side="left"
+                            align="center"
+                        >
+                            <Combobox.PopupPrimitive>
+                                <Combobox.ListPrimitive>{renderItem}</Combobox.ListPrimitive>
+                            </Combobox.PopupPrimitive>
+                        </Combobox.PositionerPrimitive>
+                    </Combobox.PortalPrimitive>
+                </Combobox.Root>,
+            );
+            const positioner = await screen.findByTestId('positioner');
+
+            expect(positioner).toHaveAttribute('data-side', 'left');
+            expect(positioner).toHaveAttribute('data-align', 'center');
+        });
+
+        it('falls back to Root when the positioner primitive passes undefined', async () => {
+            render(
+                <Combobox.Root items={fruits} aria-label="Fruit" side="top" align="end" defaultOpen>
+                    <Combobox.InputGroup />
+                    <Combobox.PortalPrimitive>
+                        <Combobox.PositionerPrimitive
+                            data-testid="positioner"
+                            side={undefined}
+                            align={undefined}
+                        >
+                            <Combobox.PopupPrimitive>
+                                <Combobox.ListPrimitive>{renderItem}</Combobox.ListPrimitive>
+                            </Combobox.PopupPrimitive>
+                        </Combobox.PositionerPrimitive>
+                    </Combobox.PortalPrimitive>
+                </Combobox.Root>,
+            );
+            const positioner = await screen.findByTestId('positioner');
+
+            expect(positioner).toHaveAttribute('data-side', 'top');
+            expect(positioner).toHaveAttribute('data-align', 'end');
+        });
+
+        it('keeps the other value from Root when the positioner primitive sets only one', async () => {
+            render(
+                <Combobox.Root items={fruits} aria-label="Fruit" side="top" align="end" defaultOpen>
+                    <Combobox.InputGroup />
+                    <Combobox.PortalPrimitive>
+                        <Combobox.PositionerPrimitive data-testid="positioner" side="left">
+                            <Combobox.PopupPrimitive>
+                                <Combobox.ListPrimitive>{renderItem}</Combobox.ListPrimitive>
+                            </Combobox.PopupPrimitive>
+                        </Combobox.PositionerPrimitive>
+                    </Combobox.PortalPrimitive>
+                </Combobox.Root>,
+            );
+            const positioner = await screen.findByTestId('positioner');
+
+            expect(positioner).toHaveAttribute('data-side', 'left');
+            expect(positioner).toHaveAttribute('data-align', 'end');
+        });
+    });
+
     describe('item indicator', () => {
         it('renders before the label', async () => {
             render(<TestCombobox defaultValue="Apple" defaultOpen />);

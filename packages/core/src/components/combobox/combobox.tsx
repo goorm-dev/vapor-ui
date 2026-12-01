@@ -75,20 +75,18 @@ const sortPopupChildren = (nodes: unknown[]) => {
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Root of the Combobox compound component, which lets the user type to filter a list in a popup and pick one option. Manages the selected value, input text, and open state, and passes `size`, `invalid`, `placeholder`, and the accessible name to its parts. Doesn't render its own HTML element.
+ * Root of the Combobox compound component, which lets the user type to filter a list in a popup and pick one option. Manages the selected value, input text, and open state, and passes `size`, `invalid`, `placeholder`, `side`, `align`, and the accessible name to its parts. Doesn't render its own HTML element.
  */
 export const ComboboxRoot = <Value,>(props: ComboboxRoot.Props<Value>) => {
-    const [contextProps, otherProps] = createSplitProps<ComboboxContext>()(props, [
-        'size',
-        'invalid',
-        'placeholder',
-        'readOnly',
-        'aria-label',
-        'aria-labelledby',
-    ]);
+    const { side = 'bottom', align = 'start', ...componentProps } = props;
+
+    const [contextProps, otherProps] = createSplitProps<Omit<ComboboxContext, 'side' | 'align'>>()(
+        componentProps,
+        ['size', 'invalid', 'placeholder', 'readOnly', 'aria-label', 'aria-labelledby'],
+    );
 
     return (
-        <ComboboxProvider value={contextProps}>
+        <ComboboxProvider value={{ ...contextProps, side, align }}>
             <BaseCombobox.Root {...otherProps} readOnly={contextProps.readOnly} multiple={false} />
         </ComboboxProvider>
     );
@@ -385,28 +383,28 @@ ComboboxPortalPrimitive.displayName = 'Combobox.PortalPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Positions the popup against the input group and keeps it inside the viewport. Renders a `<div>` element.
+ * Positions the popup against the input group or the trigger and keeps it inside the viewport. Takes `side` and `align` from `Combobox.Root` unless it has its own. Renders a `<div>` element.
  */
 export const ComboboxPositionerPrimitive = forwardRef<
     HTMLDivElement,
     ComboboxPositionerPrimitive.Props
 >((props, ref) => {
-    const {
-        side = 'bottom',
-        align = 'start',
-        sideOffset = 4,
-        className,
-        ...componentProps
-    } = resolveStyles(props);
+    const { sideOffset = 4, className, ...componentProps } = resolveStyles(props);
+
+    const { side: contextSide, align: contextAlign } = useComboboxContext();
+
+    // `??` also covers an explicit `undefined` on this part, which falls back to Root like an omitted prop.
+    const side = componentProps.side ?? contextSide;
+    const align = componentProps.align ?? contextAlign;
 
     return (
         <BaseCombobox.Positioner
             ref={ref}
-            side={side}
-            align={align}
             sideOffset={sideOffset}
             className={cn(styles.positioner, className)}
             {...componentProps}
+            side={side}
+            align={align}
         />
     );
 });
@@ -470,7 +468,7 @@ ComboboxListPrimitive.displayName = 'Combobox.ListPrimitive';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Combines `Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, and `Combobox.ListPrimitive` into a single part that opens below the input group or the trigger. Direct children are sorted: a `Combobox.InputGroup` first, then `Combobox.Empty`, then everything else in the list. Use the primitives to change the side, alignment, or container. Renders a `<div>` element.
+ * Combines `Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, and `Combobox.ListPrimitive` into a single part that opens against the input group or the trigger, below it and aligned to its start unless `Combobox.Root` sets `side` or `align`. Direct children are sorted: a `Combobox.InputGroup` first, then `Combobox.Empty`, then everything else in the list. Use the primitives to change the offset or container. Renders a `<div>` element.
  */
 export const ComboboxPopup = forwardRef<HTMLDivElement, ComboboxPopup.Props>((props, ref) => {
     const { children, ...componentProps } = props;
@@ -659,12 +657,16 @@ ComboboxEmpty.displayName = 'Combobox.Empty';
 
 /* -----------------------------------------------------------------------------------------------*/
 
+type ComboboxSide = 'top' | 'bottom' | 'left' | 'right';
+type ComboboxAlign = 'start' | 'center' | 'end';
+
 type ComboboxVariants = InputGroupVariants;
 type ComboboxContext = ComboboxVariants &
     Pick<
         ComboboxRoot.Props<unknown>,
         'placeholder' | 'readOnly' | 'aria-label' | 'aria-labelledby'
-    >;
+    > &
+    Required<Pick<ComboboxRoot.Props<unknown>, 'side' | 'align'>>;
 
 export interface ComboboxRootProps<Value = unknown>
     extends ComboboxVariants, Omit<BaseCombobox.Root.Props<Value, false>, 'multiple'> {
@@ -672,6 +674,16 @@ export interface ComboboxRootProps<Value = unknown>
      * Text shown in the closed control while nothing is selected: the input of a top-level `Combobox.InputGroup`, or the value of `Combobox.Trigger`. A search input inside `Combobox.Popup` doesn't use it. Give that input its own `placeholder`.
      */
     placeholder?: string;
+
+    /**
+     * Side of the input group or trigger the popup opens on. `Combobox.PositionerPrimitive` takes it unless it sets its own `side`.
+     */
+    side?: ComboboxSide;
+
+    /**
+     * How the popup lines up with the input group or trigger along the chosen side. `Combobox.PositionerPrimitive` takes it unless it sets its own `align`.
+     */
+    align?: ComboboxAlign;
 
     /**
      * Accessible name for the input or trigger, for use when there is no visible `Field.Label`.
