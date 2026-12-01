@@ -432,9 +432,9 @@
     },
     "combobox-popup": {
         "description": {
-            "source": "b6522abc251ba409",
+            "source": "4da24cdf59fb6d48",
             "guide": 2,
-            "terms": "24215d539a5e3c22"
+            "terms": "49373865066a1383"
         },
         "props.children": {
             "source": "3eeb6ec0cfb33550",
@@ -501,9 +501,9 @@
     },
     "combobox-positioner-primitive": {
         "description": {
-            "source": "ebe670dbe463e1a2",
+            "source": "068dce333ab0bf45",
             "guide": 2,
-            "terms": "2a8a98cd65f33bcc"
+            "terms": "77e0e4133f4e50e3"
         },
         "props.align": {
             "source": "b736661aca18ff69",
@@ -583,7 +583,7 @@
     },
     "combobox-root": {
         "description": {
-            "source": "db12ce941b41918f",
+            "source": "375503dca5225d45",
             "guide": 2,
             "terms": "af16667537cb5cd8"
         },
@@ -591,6 +591,11 @@
             "source": "24581180d252be1a",
             "guide": 2,
             "terms": "a71c4fb15ba00b43"
+        },
+        "props.align": {
+            "source": "a535ee53ace6a0e0",
+            "guide": 2,
+            "terms": "0a5450480d5dbb08"
         },
         "props.autoComplete": {
             "source": "03473f87cdb20de3",
@@ -771,6 +776,11 @@
             "source": "2e4c5447b214bba6",
             "guide": 2,
             "terms": "4f53cda18c2baa0c"
+        },
+        "props.side": {
+            "source": "83284d6fc8162818",
+            "guide": 2,
+            "terms": "0a5450480d5dbb08"
         },
         "props.size": {
             "source": "f5b121a2602f22ed",

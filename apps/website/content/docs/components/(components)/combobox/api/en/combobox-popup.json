@@ -1,6 +1,6 @@
 {
     "name": "ComboboxPopup",
-    "description": "Combines `Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, and `Combobox.ListPrimitive` into a single part that opens below the input group or the trigger. Direct children are sorted: a `Combobox.InputGroup` first, then `Combobox.Empty`, then everything else in the list. Use the primitives to change the side, alignment, or container. Renders a `<div>` element.",
+    "description": "Combines `Combobox.PortalPrimitive`, `Combobox.PositionerPrimitive`, `Combobox.PopupPrimitive`, and `Combobox.ListPrimitive` into a single part that opens against the input group or the trigger, below it and aligned to its start unless `Combobox.Root` sets `side` or `align`. Direct children are sorted: a `Combobox.InputGroup` first, then `Combobox.Empty`, then everything else in the list. Use the primitives to change the offset or container. Renders a `<div>` element.",
     "props": [
         {
             "name": "children",

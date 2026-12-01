@@ -1,6 +1,6 @@
 {
     "name": "ComboboxPositionerPrimitive",
-    "description": "Positions the popup against the input group and keeps it inside the viewport. Renders a `<div>` element.",
+    "description": "Positions the popup against the input group or the trigger and keeps it inside the viewport. Takes `side` and `align` from `Combobox.Root` unless it has its own. Renders a `<div>` element.",
     "props": [
         {
             "name": "className",
@@ -21,8 +21,7 @@
             "type": ["center", "end", "start"],
             "detailedType": "\"center\" | \"end\" | \"start\" | undefined",
             "required": false,
-            "description": "How to align the popup relative to the specified side.",
-            "defaultValue": "start"
+            "description": "How to align the popup relative to the specified side."
         },
         {
             "name": "alignOffset",
@@ -97,8 +96,7 @@
             "type": ["bottom", "left", "right", "top", "inline-end", "inline-start"],
             "detailedType": "\"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\" | undefined",
             "required": false,
-            "description": "Which side of the anchor element to align the popup against.\nMay automatically change to avoid collisions.",
-            "defaultValue": "bottom"
+            "description": "Which side of the anchor element to align the popup against.\nMay automatically change to avoid collisions."
         },
         {
             "name": "sideOffset",
