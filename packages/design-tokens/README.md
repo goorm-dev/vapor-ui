@@ -29,7 +29,7 @@ Raws are generated from Figma Variables. Never edit `raws/*.json` by hand; the n
 pnpm --filter @vapor-ui/design-tokens generate
 ```
 
-The script reads `FIGMA_TOKEN` from the repo-root `.env`. The token needs the `file_variables:read` scope for Variables and `file_content:read` for the shadow effect styles. `src/inputs/figma-sources.ts` lists the files, collections, modes and name prefixes it reads. Each variable's CSS name comes from its `codeSyntax.WEB`. The script stops without writing when a variable lacks that name, two variables claim the same name, an alias resolves to nothing, or a legacy alias loses its target.
+The script reads `FIGMA_TOKEN` from the repo-root `.env`. The token needs the `file_variables:read` scope for Variables and `file_content:read` for the shadow effect styles. `src/inputs/figma-sources.ts` lists the files, collections, modes and name prefixes it reads. Each variable's CSS name comes from its Figma variable name by the rules in that file; `codeSyntax.WEB` is ignored. The script stops without writing when a variable name has a character outside `[A-Za-z0-9/_-]`, two variables claim the same name, an alias resolves to nothing, or a legacy alias loses its target.
 
 `text-style.json` and `resolver.json` are not extraction targets and stay hand-maintained.
 

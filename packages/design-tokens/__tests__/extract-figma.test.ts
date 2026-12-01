@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { encodeLeaf } from '~/emitters/encode-value';
 import { buildTokenModel } from '~/model/token-model';
@@ -25,8 +25,8 @@ const alias = (id: string) => ({ type: 'VARIABLE_ALIAS', id });
 const remote = (key: string) => alias(`VariableID:${key}/1:99`);
 const web = (name: string) => ({ WEB: `var(${name})` });
 
-function variable(collection: string, name: string, valuesByMode: Json, codeSyntax: Json = {}) {
-    return { key: `key-${name}`, name, variableCollectionId: collection, codeSyntax, valuesByMode };
+function variable(collection: string, name: string, valuesByMode: Json) {
+    return { key: `key-${name}`, name, variableCollectionId: collection, valuesByMode };
 }
 
 function collection(name: string, modes: string[], variableIds: string[]) {
@@ -44,14 +44,12 @@ function file(collections: Json, variables: Json) {
 
 function primitivesJson() {
     const P = 'VariableCollectionId:p';
-    const prim = (name: string, key: string, color: Json, codeSyntax: Json = {}) => ({
-        ...variable(P, name, { 'prim:value': color }, codeSyntax),
+    const prim = (name: string, key: string, color: Json) => ({
+        ...variable(P, name, { 'prim:value': color }),
         key,
     });
     const vars: Json = {
-        'p:red-light': prim('light/red/red-500', 'kRedLight', rgb(1, 0, 0), {
-            WEB: 'vapor-color-red-500',
-        }),
+        'p:red-light': prim('light/red/red-500', 'kRedLight', rgb(1, 0, 0)),
         'p:red-dark': prim('dark/red/red-500', 'kRedDark', rgb(0.8, 0, 0)),
         'p:blue-light': prim('light/blue/blue-500', 'kBlueLight', rgb(0, 0, 1)),
         'p:blue-dark': prim('dark/blue/blue-500', 'kBlueDark', rgb(0, 0, 0.8)),
@@ -83,7 +81,6 @@ function foundationJson() {
             'C',
             'background/background-danger',
             lightDark(remote('kRedLight'), remote('kRedDark')),
-            web('--vapor-color-background-danger'),
         ),
         'f:canvas-base': variable(
             'C',
@@ -107,12 +104,10 @@ function foundationJson() {
         ),
     };
     const scaling: Json = {
-        's:space': variable(
-            'S',
-            'size/size-space-100',
-            { 'scaling:scaling-090': 7, 'scaling:scaling-100': 8 },
-            web('--vapor-size-space-100'),
-        ),
+        's:space': variable('S', 'size/size-space-100', {
+            'scaling:scaling-090': 7,
+            'scaling:scaling-100': 8,
+        }),
         's:font': variable('S', 'typography/typography-fontSize-100', {
             'scaling:scaling-090': 14,
             'scaling:scaling-100': 16,
@@ -365,22 +360,12 @@ describe('extractRaws', () => {
         );
     });
 
-    it('warns, without failing, when codeSyntax.WEB differs from the rule name', () => {
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        try {
-            const raws = extract(
-                (f) => (f['f:backdrop'].codeSyntax = web('--vapor-color-background-canvas-dim')),
-            );
-            expect(raws['semantic-color.light'].colors).toHaveProperty(
-                'background.canvas-backdrop',
-            );
-            expect(warn).toHaveBeenCalledOnce();
-            expect(warn.mock.calls[0][0]).toContain(
-                'background/canvas/canvas-backdrop: codeSyntax.WEB var(--vapor-color-background-canvas-dim) differs from rule name --vapor-color-background-canvas-backdrop',
-            );
-        } finally {
-            warn.mockRestore();
-        }
+    it('names tokens by rule and ignores codeSyntax.WEB', () => {
+        const raws = extract(
+            (f) => (f['f:backdrop'].codeSyntax = web('--vapor-color-background-canvas-dim')),
+        );
+        expect(raws['semantic-color.light'].colors).toHaveProperty('background.canvas-backdrop');
+        expect(raws['semantic-color.light'].colors).not.toHaveProperty('background.canvas-dim');
     });
 });
 

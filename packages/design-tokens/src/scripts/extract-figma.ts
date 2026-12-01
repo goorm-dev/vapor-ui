@@ -48,8 +48,6 @@ export interface FigmaVariable {
     name: string;
     collectionId: string;
     description: string;
-    /** `codeSyntax.WEB`, e.g. `var(--vapor-color-red-500)`. */
-    web?: string;
     valuesByMode: Record<string, FigmaValue>;
 }
 
@@ -143,7 +141,6 @@ export function parseVariables(json: unknown): VariablesFile {
     for (const [id, raw] of Object.entries(obj(meta.variables, 'meta.variables'))) {
         const at = `variables[${id}]`;
         const v = obj(raw, at);
-        const codeSyntax = v.codeSyntax === undefined ? {} : obj(v.codeSyntax, `${at}.codeSyntax`);
         const values = obj(v.valuesByMode, `${at}.valuesByMode`);
         variables.set(id, {
             id,
@@ -151,7 +148,6 @@ export function parseVariables(json: unknown): VariablesFile {
             name: str(v.name, `${at}.name`),
             collectionId: str(v.variableCollectionId, `${at}.variableCollectionId`),
             description: typeof v.description === 'string' ? v.description : '',
-            web: typeof codeSyntax.WEB === 'string' ? codeSyntax.WEB : undefined,
             valuesByMode: Object.fromEntries(
                 Object.entries(values).map(([mode, value]) => [
                     mode,
@@ -301,7 +297,6 @@ function withMeta(description: string, leaf: DtcgLeaf): DtcgLeaf {
  * `base/`, a `primitiveRefs` literal that differs from the primitive it
  * references, a font weight outside `FONT_WEIGHTS` or off its token name, or a
  * missing collection, mode or effect style. Rounds every number to 4 decimals.
- * Warns when codeSyntax.WEB disagrees with the rule name.
  */
 export function extractRaws({
     foundation,
@@ -385,16 +380,6 @@ export function extractRaws({
         claimed.add(scope + name);
         return name;
     };
-    /** Warns when codeSyntax.WEB names the token differently; the rule name wins. */
-    const checkWeb = (v: FigmaVariable, name: string) => {
-        const web = v.web
-            ?.trim()
-            .replace(/^var\((.*)\)$/, '$1')
-            .replace(/^--/, '');
-        if (web && web !== name.slice(2)) {
-            console.warn(`${v.name}: codeSyntax.WEB ${v.web} differs from rule name ${name}`);
-        }
-    };
     const lastSegment = (v: FigmaVariable) => v.name.slice(v.name.lastIndexOf('/') + 1);
 
     const put = (file: RawFileName, name: string, leaf: DtcgLeaf, type: string) => {
@@ -434,7 +419,6 @@ export function extractRaws({
             throw new Error(`${v.name}: Primitives name must start with light/, dark/ or base/`);
         }
         const name = `--vapor-color-${lastSegment(v)}`;
-        checkWeb(v, name);
         primitiveName.set(v.key, name);
         const literal = resolveLiteral(valueIn(v, primitiveMode, 'only mode'), v.name);
         if (literal.kind !== 'color') throw new Error(`${v.name}: not a color`);
@@ -474,7 +458,6 @@ export function extractRaws({
             const name = claim(
                 `--vapor-color-${last.startsWith(`${role}-`) ? last : `${role}-${last}`}`,
             );
-            checkWeb(v, name);
             for (const mode of MODES) {
                 const at = `${v.name} (${mode})`;
                 const value = valueIn(v, modes[mode], mode);
@@ -511,7 +494,6 @@ export function extractRaws({
         const modeId = modeOf(c, source.mode);
         for (const v of members(c, source)) {
             const name = claim(`--vapor-${lastSegment(v)}`);
-            checkWeb(v, name);
             const [top, group] = rawPath(name);
             const spec = NON_COLOR_GROUPS[`${top}-${group}`];
             if (!spec) throw new Error(`${v.name}: ${name} is in no known token group`);
