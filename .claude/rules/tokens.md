@@ -66,7 +66,7 @@ Foundation token names come from `@vapor-ui/design-tokens`: its extractor names 
 variable by rule, and `themes.css.ts` maps the `values` path onto `--vapor-…` with `path.join('-')`.
 Renaming a foundation token therefore means renaming the Figma variable and regenerating the raws,
 and every consumer moves with it. Numbered names such as `background-primary-100` are legacy
-aliases, kept only until the next major; do not use them in new code.
+aliases, kept only until `@vapor-ui/core` 2.0; do not use them in new code.
 Component token names are written by hand in `createGlobalVar`, so this grammar is what keeps them
 aligned.
 

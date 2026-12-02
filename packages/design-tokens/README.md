@@ -41,7 +41,7 @@ After an extraction, run `pnpm --filter @vapor-ui/design-tokens generate:api` to
 
 ## How emitters read raws
 
-Emitters read only the raws plus `src/inputs/legacy-aliases.ts`, through one token model in `src/model/token-model.ts`. The legacy aliases keep the numbered semantic names (`--vapor-color-background-primary-100` …) that Figma no longer defines; they are removed in the next major. A color alias leaf can carry `"$extensions": { "io.goorm.vapor": { "opacity": 0.32 } }` to emit `color-mix(in oklch, var(--vapor-color-…) 32%, transparent)`.
+Emitters read only the raws plus `src/inputs/legacy-aliases.ts`, through one token model in `src/model/token-model.ts`. The legacy aliases keep the numbered semantic names (`--vapor-color-background-primary-100` …) that Figma no longer defines; they are removed in `@vapor-ui/core` 2.0, and design-tokens drops them in the same release. A color alias leaf can carry `"$extensions": { "io.goorm.vapor": { "opacity": 0.32 } }` to emit `color-mix(in oklch, var(--vapor-color-…) 32%, transparent)`.
 
 `@vapor-ui/core` checks in `src/styles/themes.test.ts` that its theme CSS declares the same variable names as `@vapor-ui/design-tokens/css`.
 

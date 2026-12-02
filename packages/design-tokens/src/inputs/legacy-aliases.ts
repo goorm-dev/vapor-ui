@@ -4,7 +4,7 @@
  * semantic name it renames, emitting that name's value in each theme, or a
  * primitive name, emitting `var(--vapor-color-<primitive>)`.
  *
- * Remove in the next major.
+ * Remove in @vapor-ui/core 2.0, together with core's references to these names.
  */
 export const LEGACY_ALIASES: Record<string, string> = {
     'background-primary-100': 'background-primary-weak',
@@ -42,6 +42,6 @@ export const LEGACY_ALIASES: Record<string, string> = {
     // Figma's link tokens declare this name with the same values as foreground-hint.
     'foreground-contrast-200': 'foreground-hint',
     // Not in Figma (designer: no product usage). Kept to avoid a breaking change;
-    // remove together with the core references in a separate PR.
+    // remove with the other aliases in @vapor-ui/core 2.0.
     'foreground-staticBlack': 'black',
 };
