@@ -1,11 +1,11 @@
 ---
-'@vapor-ui/design-tokens': major
-'@vapor-ui/core': major
+'@vapor-ui/design-tokens': minor
+'@vapor-ui/core': minor
 ---
 
 Move design tokens into `@vapor-ui/design-tokens` as the single source of truth so Tailwind, Figma, and other integrations can consume Vapor tokens without depending on `@vapor-ui/core`.
 
-**`@vapor-ui/design-tokens`** goes from an internal JSON-only package to its first public release, `1.0.0`. It now exports:
+**`@vapor-ui/design-tokens`** goes from an internal JSON-only package to its first public release, `0.1.0`. It stays in 0.x so users can try it before a stable 1.0. It now exports:
 
 - `.` — JS objects: `values` (raw strings), `vars` (`var(--vapor-...)` references), and legacy color constants (`BASE_BASIC_COLORS`, `LIGHT_BASIC_COLORS`, `DARK_BASIC_COLORS`, `LIGHT_SEMANTIC_COLORS`, `DARK_SEMANTIC_COLORS`, `BasicColorPalette`) with the same shape `@vapor-ui/core` used to ship.
 - `./css` — CSS variable declarations for `:root` and `[data-vapor-theme='dark']` inside `@layer vapor.theme`, plus `@property` rules for `--vapor-scale-factor` and `--vapor-radius-factor`. Names follow `--vapor-${path.join('-')}` with camelCase preserved, identical to the names `@vapor-ui/core` currently emits. Core users do not need it.
@@ -24,5 +24,3 @@ Move design tokens into `@vapor-ui/design-tokens` as the single source of truth 
 - Numbered names such as `background-primary-100` stay as legacy aliases of the Figma semantic names and are removed in the next major.
 
 **`@vapor-ui/core`** gains `@vapor-ui/design-tokens` as a dependency, pinned to the exact version it is released with, and deletes `src/styles/tokens/color/basic-color.ts` and `semantic-color.ts`. Its token exports keep their names and shapes and now take their values from `@vapor-ui/design-tokens`: `BASE_BASIC_COLORS`, `LIGHT_BASIC_COLORS`, `DARK_BASIC_COLORS`, `LIGHT_SEMANTIC_COLORS`, `DARK_SEMANTIC_COLORS` and `BasicColorPalette` are re-exported from it, and the size, shadow and typography constants read its `values`. Core users keep importing them from `@vapor-ui/core` and do not install `@vapor-ui/design-tokens` themselves. The emitted CSS now carries the new color-generator palette, so any surface relying on the old sRGB values will shift visibly. `styles.css` again declares the `@property` rules for `--vapor-scale-factor` and `--vapor-radius-factor`. `tailwind.css` is now a single `@import` of `@vapor-ui/design-tokens/preset/tailwind`: every class it generated before keeps the same declarations, and `shadow-v-*` is added.
-
-**`@vapor-ui/composites`** has no code change. It gets a major bump only because it depends on `@vapor-ui/core`, which takes one.
