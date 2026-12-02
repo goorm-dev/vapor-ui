@@ -204,6 +204,20 @@ describe('Meter', () => {
         expect(indicator).toHaveClass(styles.indicator({ type: 'warning' }));
     });
 
+    it('should merge a user `aria-describedby` with `Meter.Description`', () => {
+        render(
+            <>
+                <span id="external">External hint</span>
+                <MeterTest aria-describedby="external">
+                    <Meter.Label>{LABEL_TEXT}</Meter.Label>
+                    <Meter.Description>Inner hint</Meter.Description>
+                </MeterTest>
+            </>,
+        );
+
+        expect(screen.getByRole('meter')).toHaveAccessibleDescription('External hint Inner hint');
+    });
+
     it('should render no indicator when `Meter.TrackPrimitive` is used directly', () => {
         render(
             <MeterTest aria-label={LABEL_TEXT}>

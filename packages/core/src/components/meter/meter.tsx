@@ -42,7 +42,13 @@ const [MeterProvider, useMeterContext] = createContext<MeterContext>({
  * Displays a measurement inside a known range, such as disk usage or a score. Renders a `<div>` element.
  */
 export const MeterRoot = forwardRef<HTMLDivElement, MeterRoot.Props>((props, ref) => {
-    const { className, min = 0, max = 100, ...componentProps } = resolveStyles(props);
+    const {
+        className,
+        min = 0,
+        max = 100,
+        'aria-describedby': ariaDescribedByProp,
+        ...componentProps
+    } = resolveStyles(props);
     const [variantProps, otherProps] = createSplitProps<MeterSharedProps>()(componentProps, [
         'type',
         'size',
@@ -51,7 +57,6 @@ export const MeterRoot = forwardRef<HTMLDivElement, MeterRoot.Props>((props, ref
     const hasLabelRef = useRef(false);
     const ariaLabel = otherProps['aria-label'];
     const ariaLabelledBy = otherProps['aria-labelledby'];
-    const ariaDescribedByProp = otherProps['aria-describedby'];
 
     const [descriptionIds, setDescriptionIds] = useState<string[]>([]);
     const registerDescription = useCallback((id: string) => {
