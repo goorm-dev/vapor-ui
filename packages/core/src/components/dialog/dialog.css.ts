@@ -13,7 +13,6 @@ export const overlay = componentStyle({
 
     transition: 'opacity 0.15s cubic-bezier(.45,1.005,0,1.005)',
 
-    opacity: 0.32,
     backgroundColor: vars.color.background['canvas-dim'],
 
     selectors: {

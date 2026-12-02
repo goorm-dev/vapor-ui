@@ -4,8 +4,8 @@
     "props": [
         {
             "name": "colorPalette",
-            "type": ["primary", "secondary", "success", "warning", "danger", "contrast"],
-            "detailedType": "\"primary\" | \"secondary\" | \"success\" | \"warning\" | \"danger\" | \"contrast\" | undefined",
+            "type": ["contrast", "secondary", "success", "danger", "warning", "primary"],
+            "detailedType": "\"contrast\" | \"secondary\" | \"success\" | \"danger\" | \"warning\" | \"primary\" | undefined",
             "required": false,
             "description": "Color palette of the button, applied to its background, text, and border according to `variant`.",
             "defaultValue": "primary"

@@ -1,733 +1,782 @@
 {
     "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
     "colors": {
-        "white": {
+        "$type": "color",
+        "gray": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9097468263028454, 3.390989926018776e-8, 89.87556293336843]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8265622147674815, 3.080927640543464e-8, 89.87556296514312]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7444284201864839, 2.7747821867345423e-8, 89.87556293892483]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.6500412870883127, 2.4229636153692238e-8, 89.87556313060949]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5486270925722577, 2.0449523897173027e-8, 89.87556305229097]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.47835914501922233, 1.7830356776178806e-8, 89.87556332401081]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.4165397010417281, 1.5526099052754232e-8, 89.87556338903751]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.34458381983043185, 1.2844015833335621e-8, 89.87556345377222]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.26861828157099304, 1.0012476674833328e-8, 89.87556305090912]
+                }
+            },
             "$type": "color",
-            "$description": "Absolute white. Used as a base reference, not for direct use in themes.",
-            "$value": {
-                "colorSpace": "oklch",
-                "components": [1, 0, 0]
-            }
-        },
-        "black": {
-            "$type": "color",
-            "$description": "Absolute black. Used as a base reference, not for direct use in themes.",
-            "$value": {
-                "colorSpace": "oklch",
-                "components": [0, 0, 0]
-            }
-        },
-        "canvas": {
-            "$type": "color",
-            "$description": "Background canvas scale. Currently defined at the primitive level but carries semantic intent.",
-            "$value": {
-                "colorSpace": "oklch",
-                "components": [1, 0, 0]
+            "000": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9999999934735462, 3.7273995535192846e-8, 89.87556309590244]
+                }
+            },
+            "025": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9761387857214001, 3.6384592884780316e-8, 89.8755628154061]
+                }
+            },
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9551400467108032, 3.560188613730349e-8, 89.87556327272381]
+                }
             }
         },
         "red": {
-            "$type": "color",
-            "$description": "Red color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.98, 0.01, 24.32]
-                }
-            },
             "100": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.91, 0.04, 19.72]
+                    "components": [0.9145111825782729, 0.04379953503544165, 21.455441477447764]
                 }
             },
             "200": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.84, 0.09, 19.96]
+                    "components": [0.8373920397642469, 0.0858349555721499, 22.57620962207054]
                 }
             },
             "300": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.74, 0.16, 20.63]
+                    "components": [0.7608261979110035, 0.14243500986261706, 22.50908626368284]
                 }
             },
             "400": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.69, 0.18, 20.46]
+                    "components": [0.6759343366976827, 0.212020408629494, 23.397460341500345]
                 }
             },
             "500": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.59, 0.2, 22.21]
+                    "components": [0.5770280794960687, 0.22853129767222316, 24.191085338342145]
                 }
             },
             "600": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.51, 0.2, 24.18]
+                    "components": [0.5032006272684661, 0.20369527068301974, 24.367540141237956]
                 }
             },
             "700": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.44, 0.18, 28.27]
+                    "components": [0.43870699370076366, 0.1775591431867585, 24.295308724207118]
                 }
             },
             "800": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.36, 0.15, 29.23]
+                    "components": [0.3633730978202494, 0.14680303009034323, 23.464104545852564]
                 }
             },
             "900": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.29, 0.12, 29.23]
+                    "components": [0.2836441543368196, 0.11449054278909318, 23.029197631440173]
                 }
-            }
-        },
-        "pink": {
+            },
             "$type": "color",
-            "$description": "Pink color scale.",
             "050": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.98, 0.01, 3.49]
-                }
-            },
-            "100": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.92, 0.05, 0.81]
-                }
-            },
-            "200": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.84, 0.09, 1.69]
-                }
-            },
-            "300": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.74, 0.15, 1.52]
-                }
-            },
-            "400": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.69, 0.18, 1.66]
-                }
-            },
-            "500": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.59, 0.19, 1.6]
-                }
-            },
-            "600": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.51, 0.2, 1.61]
-                }
-            },
-            "700": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.44, 0.18, 4.31]
-                }
-            },
-            "800": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.36, 0.15, 9.49]
-                }
-            },
-            "900": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.29, 0.11, 15.78]
-                }
-            }
-        },
-        "grape": {
-            "$type": "color",
-            "$description": "Grape color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.98, 0.01, 318.7]
-                }
-            },
-            "100": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.92, 0.06, 319.46]
-                }
-            },
-            "200": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.84, 0.11, 319.12]
-                }
-            },
-            "300": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.74, 0.17, 318.84]
-                }
-            },
-            "400": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.69, 0.2, 319.05]
-                }
-            },
-            "500": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.6, 0.22, 319.09]
-                }
-            },
-            "600": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.51, 0.23, 318.75]
-                }
-            },
-            "700": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.45, 0.22, 318.28]
-                }
-            },
-            "800": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.37, 0.18, 315.66]
-                }
-            },
-            "900": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.29, 0.15, 312.06]
-                }
-            }
-        },
-        "violet": {
-            "$type": "color",
-            "$description": "Violet color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.98, 0.01, 304.14]
-                }
-            },
-            "100": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.92, 0.05, 305.47]
-                }
-            },
-            "200": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.84, 0.1, 305.18]
-                }
-            },
-            "300": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.73, 0.15, 298.86]
-                }
-            },
-            "400": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.69, 0.17, 295.47]
-                }
-            },
-            "500": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.59, 0.21, 290.06]
-                }
-            },
-            "600": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.5, 0.21, 290.23]
-                }
-            },
-            "700": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.44, 0.21, 290.17]
-                }
-            },
-            "800": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.37, 0.21, 289.98]
-                }
-            },
-            "900": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.29, 0.17, 286.26]
-                }
-            }
-        },
-        "blue": {
-            "$type": "color",
-            "$description": "Blue color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.97, 0.01, 240.95]
-                }
-            },
-            "100": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.91, 0.05, 241.64]
-                }
-            },
-            "200": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.82, 0.1, 242.82]
-                }
-            },
-            "300": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.71, 0.14, 247.99]
-                }
-            },
-            "400": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.67, 0.16, 252]
-                }
-            },
-            "500": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.57, 0.19, 259.7]
-                }
-            },
-            "600": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.49, 0.19, 259.76]
-                }
-            },
-            "700": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.43, 0.19, 261.22]
-                }
-            },
-            "800": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.36, 0.18, 263.22]
-                }
-            },
-            "900": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.29, 0.18, 264.21]
-                }
-            }
-        },
-        "cyan": {
-            "$type": "color",
-            "$description": "Cyan color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.97, 0.01, 209.81]
-                }
-            },
-            "100": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.91, 0.04, 211.85]
-                }
-            },
-            "200": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.82, 0.08, 212.09]
-                }
-            },
-            "300": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.71, 0.12, 212.77]
-                }
-            },
-            "400": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.66, 0.11, 214.15]
-                }
-            },
-            "500": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.56, 0.1, 219.52]
-                }
-            },
-            "600": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.47, 0.09, 223.24]
-                }
-            },
-            "700": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.41, 0.08, 226.66]
-                }
-            },
-            "800": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.34, 0.07, 233.02]
-                }
-            },
-            "900": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.27, 0.06, 240.55]
-                }
-            }
-        },
-        "green": {
-            "$type": "color",
-            "$description": "Green color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.97, 0.02, 166.73]
-                }
-            },
-            "100": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.9, 0.06, 167.05]
-                }
-            },
-            "200": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.81, 0.11, 167.48]
-                }
-            },
-            "300": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.7, 0.12, 167.2]
-                }
-            },
-            "400": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.65, 0.12, 167.46]
-                }
-            },
-            "500": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.55, 0.11, 167.28]
-                }
-            },
-            "600": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.47, 0.1, 163.7]
-                }
-            },
-            "700": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.41, 0.09, 161.79]
-                }
-            },
-            "800": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.33, 0.08, 157.79]
-                }
-            },
-            "900": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.26, 0.07, 152.19]
-                }
-            }
-        },
-        "lime": {
-            "$type": "color",
-            "$description": "Lime color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.97, 0.03, 128.76]
-                }
-            },
-            "100": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.9, 0.1, 130.28]
-                }
-            },
-            "200": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.81, 0.18, 129.92]
-                }
-            },
-            "300": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.7, 0.19, 132.06]
-                }
-            },
-            "400": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.65, 0.18, 133.24]
-                }
-            },
-            "500": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.55, 0.16, 135.49]
-                }
-            },
-            "600": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.47, 0.15, 138.41]
-                }
-            },
-            "700": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.41, 0.13, 140.86]
-                }
-            },
-            "800": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.34, 0.11, 142.5]
-                }
-            },
-            "900": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.26, 0.09, 142.5]
-                }
-            }
-        },
-        "yellow": {
-            "$type": "color",
-            "$description": "Yellow color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.98, 0.02, 84.59]
-                }
-            },
-            "100": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.91, 0.1, 85.28]
-                }
-            },
-            "200": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.83, 0.17, 84.5]
-                }
-            },
-            "300": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.72, 0.15, 77.5]
-                }
-            },
-            "400": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.67, 0.14, 74.08]
-                }
-            },
-            "500": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.58, 0.13, 67.82]
-                }
-            },
-            "600": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.49, 0.11, 61.8]
-                }
-            },
-            "700": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.43, 0.11, 54.86]
-                }
-            },
-            "800": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.35, 0.1, 46.87]
-                }
-            },
-            "900": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.28, 0.09, 37.13]
+                    "components": [0.9579277765757231, 0.02075403805612484, 21.171816336759353]
                 }
             }
         },
         "orange": {
-            "$type": "color",
-            "$description": "Orange color scale.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.98, 0.01, 51.32]
-                }
-            },
             "100": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.91, 0.05, 45.51]
+                    "components": [0.9136618414700169, 0.04412257039864995, 44.55845573362037]
                 }
             },
             "200": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.84, 0.09, 45.87]
+                    "components": [0.835024819614074, 0.08665651985981261, 42.8898914680561]
                 }
             },
             "300": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.73, 0.15, 45.89]
+                    "components": [0.7591783866814992, 0.14907850516562074, 40.26610537351919]
                 }
             },
             "400": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.69, 0.18, 45.9]
+                    "components": [0.6738924207925355, 0.21862990553649925, 38.00434005561189]
                 }
             },
             "500": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.59, 0.19, 39.37]
+                    "components": [0.5695046653981323, 0.19408565070292255, 36.21516012987974]
                 }
             },
             "600": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.5, 0.19, 32.51]
+                    "components": [0.49762852437687016, 0.17067540777815707, 35.94258389233331]
                 }
             },
             "700": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.44, 0.18, 29.23]
+                    "components": [0.432814695921929, 0.14622541453357016, 36.59111891464291]
                 }
             },
             "800": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.36, 0.15, 29.23]
+                    "components": [0.35797872008135545, 0.11633995213584475, 38.33405784910461]
                 }
             },
             "900": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.28, 0.12, 29.23]
+                    "components": [0.27876300573538526, 0.08739714354261605, 40.05155637540037]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.957414543402632, 0.021419718224398254, 46.98795504120419]
                 }
             }
         },
-        "gray": {
-            "$type": "color",
-            "$description": "Neutral gray scale. Chroma is 0 across all steps.",
-            "050": {
-                "$value": {
-                    "colorSpace": "oklch",
-                    "components": [0.98, 0, 0]
-                }
-            },
+        "yellow": {
             "100": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.91, 0, 0]
+                    "components": [0.9116352289708012, 0.08825643941550446, 82.50767369733764]
                 }
             },
             "200": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.83, 0, 0]
+                    "components": [0.8325991655997868, 0.15742440946068, 78.52741861895666]
                 }
             },
             "300": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.72, 0, 0]
+                    "components": [0.7505824082566577, 0.14979101989473612, 74.60225649500303]
                 }
             },
             "400": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.67, 0, 0]
+                    "components": [0.6575689869687615, 0.1426581644797989, 69.76035095941079]
                 }
             },
             "500": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.57, 0, 0]
+                    "components": [0.5557204017708987, 0.1247519686916908, 64.92798198488929]
                 }
             },
             "600": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.48, 0, 0]
+                    "components": [0.4873909462512908, 0.11272052461067626, 61.45898239017189]
                 }
             },
             "700": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.42, 0, 0]
+                    "components": [0.42364843207781494, 0.10167263371674908, 57.75356551262924]
                 }
             },
             "800": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.34, 0, 0]
+                    "components": [0.3510605706414822, 0.08849485668068341, 53.53963692448679]
                 }
             },
             "900": {
                 "$value": {
                     "colorSpace": "oklch",
-                    "components": [0.27, 0, 0]
+                    "components": [0.2750991794099579, 0.07343876838786764, 49.328421082095566]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9542649645647149, 0.04682397166489114, 83.94268265469944]
                 }
             }
-        }
+        },
+        "pink": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9157329620237188, 0.042712385907824425, 1.5879062955691756]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8383587171750126, 0.08570800264643617, 1.5188687125760358]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7638909891809696, 0.1510209645989151, 1.8429040490712234]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.6796783669412567, 0.22645892385598826, 1.714900435136584]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5798118039140086, 0.23420443179591108, 1.7739188622090007]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5055092660133083, 0.2041651098297117, 1.8417245074165627]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.43977130453518576, 0.17694433997465195, 4.056429726151993]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.3640474547038588, 0.1456255239405202, 9.494221402722594]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.28329727532637555, 0.1132861568826929, 15.50168848219212]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9584885437791986, 0.02017899805722804, 2.2734254098076656]
+                }
+            }
+        },
+        "grape": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9145927012041356, 0.04425447273336846, 318.9570376060284]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8364380503731591, 0.08540902080303232, 319.1859277051108]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7649362058799422, 0.17700227835394364, 319.0851851040322]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.6842929982637548, 0.2663847896896369, 318.7262545768181]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5875106888164495, 0.28296055211470306, 318.8251276114801]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5128143220225312, 0.24786784439337362, 318.6189885056179]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.44580339438397554, 0.21592820124923623, 318.2198999351414]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.3696951069376352, 0.18024178774725894, 316.9675680716172]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.28770236483454426, 0.14102883944554132, 315.9336316216275]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9576514969927031, 0.02020962983498863, 318.39799849983734]
+                }
+            }
+        },
+        "violet": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.913470457236951, 0.04359441087555294, 303.0982325781425]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8333890811064124, 0.0868184536173387, 300.2929799371337]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7574852209483801, 0.14024792233628308, 297.0231498688833]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.6694331238009238, 0.1941829792444981, 293.3297036672187]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5771156352882876, 0.2519296819704776, 290.4928393863147]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5152583918102238, 0.27884932743557694, 290.01716764745316]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.45007837166081044, 0.25483106156997576, 289.902803278138]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.37313545355494665, 0.2114807377060851, 289.7393721787456]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.2907595639380297, 0.1647477868588615, 289.78342447858375]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9558900862659944, 0.021235079237709443, 306.8400740299866]
+                }
+            }
+        },
+        "blue": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9087034409565621, 0.043325386108243755, 242.94749312423926]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8243242834980196, 0.08582775851804784, 247.87852362741862]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7429770709429466, 0.1365154514495547, 251.80568991314647]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.6537772294836565, 0.18725113676214541, 255.6096711184769]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5565971615560055, 0.21897515139275295, 259.30248688298025]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.4910983573493739, 0.21251933808358167, 261.02148716487255]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.42963322979509, 0.20103614797414177, 262.15287488449735]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.3583744280489077, 0.18492630836926663, 263.2246760485701]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.29116427527878375, 0.2012609257438519, 264.29980541897504]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9539678061341769, 0.021025144947702516, 241.3499968944879]
+                }
+            }
+        },
+        "cobalt": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9091852205019542, 0.043797522473177634, 261.16997740400683]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8276005867117674, 0.08608551210242167, 259.8964995772083]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7474671900282048, 0.12990574540968783, 260.66222176030675]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.6557735518385084, 0.18332741985295928, 261.06539766729964]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5597752151587833, 0.22495981301637755, 261.5360832474071]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.4919284974696551, 0.2246287523544073, 261.8255940245015]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.4341704034895431, 0.2281460864730851, 263.38171840428186]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.3685746886449098, 0.22900414508562736, 266.89625002153275]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.29078246952562514, 0.18945427862676725, 270.6713283265515]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.955501730256336, 0.021173035676125974, 259.19071942278805]
+                }
+            }
+        },
+        "cyan": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9057323788195647, 0.04372450276788641, 214.58240220612612]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8183175430760884, 0.08595408558293327, 215.7886409698595]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7360282708698533, 0.10146510758884451, 217.96702790032305]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.640734973602493, 0.11661930690855996, 219.95182672582553]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5412568413579497, 0.10119623182723149, 223.46651304782574]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.47205615814189894, 0.09036433394784835, 226.1152712623772]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.4106284650217211, 0.08168364502318372, 229.84294780316765]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.3401139436966474, 0.07259585529263383, 235.44068263945036]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.2682174897863209, 0.06202459183411586, 240.5536542820328]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9536260781823362, 0.021740445174843692, 211.04624624049353]
+                }
+            }
+        },
+        "green": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.903724142905295, 0.04344168366238538, 166.7116749411045]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8156932666950749, 0.08638733109193006, 166.0545355264369]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7311949500551683, 0.10966268779911013, 165.8716494800194]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.6339509616104194, 0.13313065771818988, 165.08556022957487]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5340861863005788, 0.11366629899637015, 164.095844178978]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.4668021000647269, 0.10113267727296617, 162.83173712792933]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.40632617983661845, 0.0914713052998749, 160.3044146032321]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.3367727973075811, 0.08093425693297181, 156.49154407086598]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.2604210005792064, 0.06756666688475756, 152.6390912575494]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9523365677246991, 0.020818020639221665, 166.0918162998513]
+                }
+            }
+        },
+        "lime": {
+            "100": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.90105080738863, 0.08783519251201342, 131.0979168268402]
+                }
+            },
+            "200": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.8133027942975214, 0.1570538677241281, 132.57273117670044]
+                }
+            },
+            "300": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.7291693763531638, 0.17242406781773384, 134.29404794938412]
+                }
+            },
+            "400": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.6331323183849018, 0.18967423144937573, 136.39236916353838]
+                }
+            },
+            "500": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.5354293406827193, 0.1660274203273597, 138.17753765810292]
+                }
+            },
+            "600": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.4641757859193765, 0.1465189906918582, 139.05805878657287]
+                }
+            },
+            "700": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.4038291824363416, 0.12915805933166555, 139.6912866424286]
+                }
+            },
+            "800": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.3348891183442908, 0.10863193931963298, 140.3556338917523]
+                }
+            },
+            "900": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.2594485923059856, 0.08492669498742446, 140.773922686143]
+                }
+            },
+            "$type": "color",
+            "050": {
+                "$value": {
+                    "colorSpace": "oklch",
+                    "components": [0.9518887063053262, 0.047055464690149255, 129.60331966967803]
+                }
+            }
+        },
+        "white": {
+            "$value": {
+                "colorSpace": "oklch",
+                "components": [0.9999999934735462, 3.7273995535192846e-8, 89.87556309590244]
+            }
+        },
+        "black": { "$value": { "colorSpace": "oklch", "components": [0, 0, 0] } },
+        "canvas": { "$value": "{colors.gray.000}" }
     }
 }

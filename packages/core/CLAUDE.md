@@ -118,7 +118,7 @@ Use `createVar` to avoid N×M `compoundVariants`:
 const variables = { foreground: createVar('foreground'), background: createVar('background') };
 
 variants: {
-    colorPalette: { primary: { vars: { [variables.background]: vars.color.background.primary[200] } } },
+    colorPalette: { primary: { vars: { [variables.background]: vars.color.background.primary } } },
     variant: { fill: { backgroundColor: variables.background } },
 }
 ```

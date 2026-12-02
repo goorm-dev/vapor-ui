@@ -46,7 +46,7 @@
                 "default": "./dist/components/*/index.cjs"
             }
         },
-        "./tailwind.css": "./dist/styles/tailwind-preset.css.ts.vanilla.css",
+        "./tailwind.css": "./dist/styles/tailwind.css",
         "./styles.css": "./dist/styles/themes.css.ts.vanilla.css",
         "./figma-blueprint/*": "./figma-blueprint/*"
     },
@@ -79,6 +79,7 @@
         "@vanilla-extract/dynamic": "^2.1.5",
         "@vanilla-extract/recipes": "^0.5.7",
         "@vanilla-extract/sprinkles": "^1.7.1",
+        "@vapor-ui/design-tokens": "workspace:*",
         "@vapor-ui/hooks": "workspace:^",
         "@vapor-ui/icons": "workspace:^",
         "clsx": "^2.1.1",
@@ -97,6 +98,7 @@
         "@types/node": "^22.20.5",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
+        "@vanilla-extract/compiler": "^0.7.2",
         "@vanilla-extract/rollup-plugin": "^1.5.4",
         "@vanilla-extract/vite-plugin": "^5.2.6",
         "@vapor-ui/figma-blueprint": "workspace:*",

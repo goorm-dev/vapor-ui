@@ -1,13 +1,74 @@
 {
     "name": "@vapor-ui/design-tokens",
     "version": "0.0.1",
-    "private": true,
-    "description": "Vapor design tokens (W3C DTCG 2025.10). Raw JSON only.",
+    "description": "Vapor design tokens (W3C DTCG 2025.10). Raw JSON + emitted CSS variables, JS values, and Tailwind v4 preset.",
+    "keywords": [
+        "design-tokens",
+        "dtcg",
+        "theme",
+        "css-variables",
+        "tailwind"
+    ],
+    "homepage": "https://github.com/goorm-dev/vapor-ui",
+    "bugs": {
+        "url": "https://github.com/goorm-dev/vapor-ui/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/goorm-dev/vapor-ui.git",
+        "directory": "packages/design-tokens"
+    },
+    "license": "MIT",
+    "author": "Vapor Team <vapor.ui@goorm.io>",
     "type": "module",
     "exports": {
-        "./raws/*": "./raws/*.json"
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            },
+            "require": {
+                "types": "./dist/index.d.cts",
+                "default": "./dist/index.cjs"
+            },
+            "default": "./dist/index.cjs"
+        },
+        "./css": "./dist/css/tokens.css",
+        "./preset/tailwind": "./dist/preset/tailwind.css",
+        "./raws/*.json": "./raws/*.json"
     },
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
     "files": [
+        "dist",
         "raws"
-    ]
+    ],
+    "scripts": {
+        "build": "rimraf dist && tsup && tsx src/scripts/build.ts",
+        "clean": "rimraf dist node_modules .turbo",
+        "generate": "tsx --env-file=\"$(git rev-parse --show-toplevel)/.env\" src/scripts/extract-figma.ts",
+        "generate:api": "tsx src/scripts/generate-api.ts",
+        "lint": "eslint ./src",
+        "prepublishOnly": "pnpm build",
+        "test": "vitest --run",
+        "test:watch": "vitest",
+        "typecheck": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@repo/eslint-config": "workspace:*",
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "^22.20.5",
+        "eslint": "catalog:",
+        "prettier": "^3.9.10",
+        "rimraf": "^6.1.4",
+        "tailwindcss": "^4.3.5",
+        "tsup": "^8.5.1",
+        "tsx": "^4.23.15",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    },
+    "publishConfig": {
+        "access": "public"
+    }
 }

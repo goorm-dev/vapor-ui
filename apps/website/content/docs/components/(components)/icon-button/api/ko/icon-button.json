@@ -4,8 +4,8 @@
     "props": [
         {
             "name": "colorPalette",
-            "type": ["primary", "secondary", "success", "warning", "danger", "contrast"],
-            "detailedType": "\"primary\" | \"secondary\" | \"success\" | \"warning\" | \"danger\" | \"contrast\" | undefined",
+            "type": ["contrast", "secondary", "success", "danger", "warning", "primary"],
+            "detailedType": "\"contrast\" | \"secondary\" | \"success\" | \"danger\" | \"warning\" | \"primary\" | undefined",
             "required": false,
             "description": "버튼의 컬러 팔레트. `variant`에 따라 배경, 텍스트, 테두리에 적용됩니다.",
             "defaultValue": "primary"
