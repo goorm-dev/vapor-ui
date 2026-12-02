@@ -26,8 +26,8 @@ const MeterExample = ({
     <Meter.Root {...args}>
         <Meter.Label>{label}</Meter.Label>
         {!hideValue && <Meter.Value />}
-        <Meter.Track />
-        <Meter.Description>{description}</Meter.Description>
+        <Meter.Track $css={{ marginTop: '$100' }} />
+        <Meter.Description $css={{ marginTop: '$075' }}>{description}</Meter.Description>
     </Meter.Root>
 );
 

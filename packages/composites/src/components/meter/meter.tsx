@@ -10,6 +10,10 @@ import { createSlots } from '~/utils/create-slots';
 
 /* -----------------------------------------------------------------------------------------------*/
 
+/** True when React would paint something for `node`. */
+const hasContent = (node: ReactNode) =>
+    node !== null && node !== undefined && node !== '' && typeof node !== 'boolean';
+
 const slots = createSlots({
     label: MeterPrimitives.Label,
     description: MeterPrimitives.Description,
@@ -42,11 +46,7 @@ export const Meter = ({
         typeof maxValueTextProp === 'function' ? maxValueTextProp(max) : maxValueTextProp;
 
     const renderValue = (formattedValue: string, value: number) => {
-        const hasMaxValueText =
-            maxValueText !== undefined &&
-            maxValueText !== null &&
-            maxValueText !== '' &&
-            typeof maxValueText !== 'boolean';
+        const hasMaxValueText = hasContent(maxValueText);
 
         return (
             <>
@@ -61,12 +61,7 @@ export const Meter = ({
         );
     };
 
-    const hasErrorIcon =
-        type === 'warning' &&
-        descriptionProp !== null &&
-        descriptionProp !== undefined &&
-        descriptionProp !== '' &&
-        typeof descriptionProp !== 'boolean';
+    const hasErrorIcon = type === 'warning' && hasContent(descriptionProp);
 
     const errorIcon = hasErrorIcon && (
         <HStack render={<span />} $css={{ alignItems: 'center' }}>
@@ -80,6 +75,8 @@ export const Meter = ({
             {descriptionProp}
         </>
     );
+
+    const hasLabelRow = hasContent(label) || valueTextProp !== false;
 
     return (
         <MeterPrimitives.Root
@@ -101,7 +98,9 @@ export const Meter = ({
                 {renderValue}
             </MeterPrimitives.Value>
 
-            <MeterPrimitives.TrackPrimitive $css={{ gridArea: 'track' }}>
+            <MeterPrimitives.TrackPrimitive
+                $css={{ gridArea: 'track', marginTop: hasLabelRow ? '$100' : '$000' }}
+            >
                 <MeterPrimitives.IndicatorPrimitive />
             </MeterPrimitives.TrackPrimitive>
 
@@ -112,6 +111,7 @@ export const Meter = ({
                     display: 'flex',
                     alignItems: 'center',
                     gap: '$050',
+                    marginTop: '$075',
                 }}
             />
         </MeterPrimitives.Root>

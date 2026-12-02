@@ -16,7 +16,6 @@ export const root = componentStyle({
 export const track = componentRecipe({
     base: {
         gridColumn: '1 / -1',
-        marginTop: vars.size.space['100'],
         borderRadius: vars.size.borderRadius['900'],
         backgroundColor: vars.color.background['secondary'],
         overflow: 'hidden',
@@ -55,20 +54,16 @@ export const indicator = componentRecipe({
 
 export const label = componentStyle([
     typography({ style: 'subtitle1' }),
-    {
-        color: vars.color.foreground['normal'],
-    },
+    { color: vars.color.foreground['normal'] },
 ]);
 
 export const value = componentStyle([
     typography({ style: 'body2' }),
-    {
-        color: vars.color.foreground['hint'],
-    },
+    { color: vars.color.foreground['hint'] },
 ]);
 
 export const description = componentRecipe({
-    base: [typography({ style: 'subtitle1' }), { marginTop: vars.size.space['075'] }],
+    base: typography({ style: 'subtitle1' }),
     defaultVariants: { type: 'default' },
     variants: {
         type: {
