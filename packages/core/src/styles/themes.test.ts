@@ -5,7 +5,10 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const THEMES = path.resolve(__dirname, 'themes.css.ts');
-/** The CSS that `@vapor-ui/design-tokens/css` ships. */
+/**
+ * The CSS that `@vapor-ui/design-tokens/css` ships. Core reads design-tokens from its build, as
+ * its `values` do, so rebuild design-tokens after editing raws; `turbo run test` builds it first.
+ */
 const TOKENS_CSS = createRequire(__filename).resolve('@vapor-ui/design-tokens/css');
 const SELECTORS = {
     light: ":root, [data-vapor-theme='light']",
