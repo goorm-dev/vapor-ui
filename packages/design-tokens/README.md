@@ -48,3 +48,5 @@ Emitters read only the raws plus `src/inputs/legacy-aliases.ts`, through one tok
 ## Version policy
 
 This package follows semantic versioning. Primitive color changes are a major bump; adding tokens is a minor; emit shape tweaks that stay compatible are a patch.
+
+`@vapor-ui/core` depends on this package at the exact version it was released with, because its `tailwind.css` imports this package's preset and new classes must not point at variables an older core does not declare. Adding tokens is therefore a minor for both packages: whoever writes the changeset marks `@vapor-ui/core` minor too.
