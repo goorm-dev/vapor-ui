@@ -1,7 +1,6 @@
 ---
 '@vapor-ui/design-tokens': major
 '@vapor-ui/core': major
-'@vapor-ui/css-generator': patch
 ---
 
 Move design tokens into `@vapor-ui/design-tokens` as the single source of truth so Tailwind, Figma, and other integrations can consume Vapor tokens without depending on `@vapor-ui/core`.
@@ -25,7 +24,5 @@ Move design tokens into `@vapor-ui/design-tokens` as the single source of truth 
 - Numbered names such as `background-primary-100` stay as legacy aliases of the Figma semantic names and are removed in the next major.
 
 **`@vapor-ui/core`** gains `@vapor-ui/design-tokens` as a dependency and deletes `src/styles/tokens/color/basic-color.ts` and `semantic-color.ts`. Its token exports keep their names and shapes and now take their values from `@vapor-ui/design-tokens`: `BASE_BASIC_COLORS`, `LIGHT_BASIC_COLORS`, `DARK_BASIC_COLORS`, `LIGHT_SEMANTIC_COLORS`, `DARK_SEMANTIC_COLORS` and `BasicColorPalette` are re-exported from it, and the size, shadow and typography constants read its `values`. Core users keep importing them from `@vapor-ui/core` and do not install `@vapor-ui/design-tokens` themselves. The emitted CSS now carries the new color-generator palette, so any surface relying on the old sRGB values will shift visibly. `styles.css` again declares the `@property` rules for `--vapor-scale-factor` and `--vapor-radius-factor`.
-
-**`@vapor-ui/css-generator`** marks every public export (`generateColorCSS`, `generateColorCSSFromTheme`, `generateRadiusCSS`, `generateScalingCSS`, `generateCompleteCSS`, `formatCSS`, `createCSSVariable`, `createCSSVariableReference`, `ColorThemeConfig`, `CompleteCSSConfig`, `CSSGeneratorOptions`, `RadiusKey`, `ThemeVariant`, `CSSProperty`, `CSSRule`) as `@deprecated` in JSDoc, pointing consumers to `@vapor-ui/design-tokens`. It keeps its own generation engine and does not read `@vapor-ui/design-tokens`; behavior is unchanged. The package will be removed in the next major.
 
 **`@vapor-ui/composites`** has no code change. It gets a major bump only because it depends on `@vapor-ui/core`, which takes one.

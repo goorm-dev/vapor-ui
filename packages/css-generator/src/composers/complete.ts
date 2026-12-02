@@ -26,7 +26,6 @@ const generateThemeComment = (config: CompleteCSSConfig): string => {
 `;
 };
 
-/** @deprecated Moved to `@vapor-ui/design-tokens`. Scheduled for removal in the next major. */
 export const generateCompleteCSS = (
     config: CompleteCSSConfig,
     options: CompleteCSSOptions = {},
