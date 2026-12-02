@@ -46,7 +46,7 @@
                 "default": "./dist/components/*/index.cjs"
             }
         },
-        "./tailwind.css": "./dist/styles/tailwind-preset.css.ts.vanilla.css",
+        "./tailwind.css": "./dist/styles/tailwind.css",
         "./styles.css": "./dist/styles/themes.css.ts.vanilla.css",
         "./figma-blueprint/*": "./figma-blueprint/*"
     },

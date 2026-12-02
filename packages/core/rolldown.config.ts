@@ -7,13 +7,13 @@ import {
     identifiers,
 } from '@repo/rolldown-config/plugins';
 import { vanillaExtractPlugin } from '@vanilla-extract/rollup-plugin';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { PreRenderedAsset } from 'rolldown';
+import type { Plugin, PreRenderedAsset } from 'rolldown';
 import { defineConfig } from 'rolldown';
 
 const inputs = generateInputs([
     'src/index.ts',
-    'src/styles/tailwind-preset.css.ts',
     'src/components/**/*.{ts,tsx}',
     '!src/components/**/*.{figma,stories,test,spec}.*',
 ]);
@@ -36,6 +36,18 @@ const assetFileNames = (assetInfo: PreRenderedAsset) => {
     return name.replace(/^src\//, '');
 };
 
+// Copied as is: bundling would inline the design-tokens preset that the file only imports.
+const tailwindCss: Plugin = {
+    name: 'tailwind-css',
+    buildStart() {
+        this.emitFile({
+            type: 'asset',
+            fileName: 'styles/tailwind.css',
+            source: readFileSync('src/styles/tailwind.css', 'utf8'),
+        });
+    },
+};
+
 const resolve = {
     alias: { '~': path.resolve('./src') },
     extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
@@ -55,13 +67,14 @@ export default defineConfig([
             dataSlots(),
             vanillaExtractPlugin({ identifiers }),
             cleanLayerDeclaration(),
+            tailwindCss,
         ],
         output: {
             format: 'esm',
             strict: true,
             exports: 'named',
 
-            // e.g., 'styles/tailwind-preset.css' -> 'styles/tailwind-preset.css.vanilla.js'
+            // e.g., 'styles/themes.css' -> 'styles/themes.css.vanilla.mjs'
             entryFileNames: ({ name }) => replaceFileName(name, 'mjs'),
             assetFileNames,
         },
