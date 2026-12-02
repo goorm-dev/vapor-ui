@@ -31,12 +31,25 @@ describe('emit-tailwind preset', () => {
         expect(dangling).toEqual([]);
     });
 
-    it('unions size.space + size.dimension into --spacing-*', () => {
-        const spacingKeys = [...tailwind.matchAll(/--spacing-([A-Za-z0-9]+)\s*:/g)].map(
-            (m) => m[1],
+    it('maps size.space to --spacing-v-* without leading zeros, and leaves size.dimension out', () => {
+        const spacing = [...tailwind.matchAll(/--spacing-v-([A-Za-z0-9]+)\s*:\s*([^;]+);/g)];
+        expect(spacing.map((m) => m[1])).toEqual(
+            expect.arrayContaining(['0', '25', '50', '75', '100', '900']),
         );
-        expect(spacingKeys).toContain('000');
-        expect(spacingKeys).toContain('900');
-        expect(spacingKeys).toContain('025');
+        expect(spacing.every((m) => m[2].startsWith('var(--vapor-size-space-'))).toBe(true);
+    });
+
+    it('maps shadow to --shadow-v-*', () => {
+        expect(tailwind).toContain('--shadow-v-sm: var(--vapor-shadow-sm);');
+    });
+
+    it('writes semantic colors as @utility rules and adds text-v-logo', () => {
+        expect(tailwind).toContain(
+            '@utility bg-v-primary {\n    background-color: var(--vapor-color-background-primary);\n}',
+        );
+        expect(tailwind).toContain(
+            '@utility text-v-logo {\n    color: var(--vapor-color-foreground-normal);\n}',
+        );
+        expect(tailwind).not.toMatch(/--color-v-background/);
     });
 });

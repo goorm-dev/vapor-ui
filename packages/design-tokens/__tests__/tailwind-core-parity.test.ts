@@ -104,8 +104,7 @@ describe('design-tokens Tailwind preset vs the core preset it replaces', () => {
         expect(fixtureClasses.filter((c) => !before.has(c))).toEqual([]);
     });
 
-    // The preset still uses the unprefixed scheme; the next commit flips this to `it`.
-    it.fails('generates every core class with the same declarations', () => {
+    it('generates every core class with the same declarations', () => {
         const diff = fixtureClasses
             .filter((c) => JSON.stringify(before.get(c)) !== JSON.stringify(after.get(c)))
             .map((c) => ({ class: c, core: before.get(c), designTokens: after.get(c) }));

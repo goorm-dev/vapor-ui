@@ -120,12 +120,13 @@ describe('buildTokenModel', () => {
 describe('emitters on the shipped raws', () => {
     const model = buildTokenModel(loadRaws(), LEGACY_ALIASES);
 
-    it('keeps legacy aliases out of the Tailwind preset', () => {
+    it('writes legacy aliases to the Tailwind preset as @utility rules, never as @theme colors', () => {
         const tailwind = emitTailwind(model);
         const legacy = model.filter((t) => t.category === 'legacy-color');
         expect(legacy.length).toBeGreaterThan(0);
-        for (const { path } of legacy) {
-            expect(tailwind).not.toContain(`--color-${path.slice(1).join('-')}:`);
+        for (const { name, path } of legacy) {
+            expect(tailwind).toContain(`: var(${name});\n}`);
+            expect(tailwind).not.toContain(`--color-v-${path.slice(1).join('-')}:`);
         }
     });
 });

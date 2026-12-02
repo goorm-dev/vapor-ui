@@ -10,7 +10,7 @@ Single source of truth for Vapor design tokens. Publishes raw [W3C DTCG](https:/
 | ----------------------------------------- | ------------------------------------------------------------------------------------- |
 | `@vapor-ui/design-tokens`                 | JS object exports: `values`, `vars`, and legacy color constants                       |
 | `@vapor-ui/design-tokens/css`             | CSS variable declarations — `:root` + `[data-vapor-theme='dark']`                     |
-| `@vapor-ui/design-tokens/preset/tailwind` | Tailwind v4 `@theme` CSS                                                              |
+| `@vapor-ui/design-tokens/preset/tailwind` | Tailwind v4 `@theme` and `@utility` CSS                                               |
 | `@vapor-ui/design-tokens/raws/*.json`     | DTCG JSON files (primitive color, semantic color, size, typography, shadow, resolver) |
 
 Every emit is derived from `raws/*.json`. CSS variable names follow `--vapor-${path.join('-')}` with camelCase preserved (e.g. `--vapor-size-borderRadius-300`, `--vapor-color-background-primary-200`).
@@ -19,7 +19,9 @@ Every emit is derived from `raws/*.json`. CSS variable names follow `--vapor-${p
 
 - `@vapor-ui/core` users: nothing, as above. Core declares the same variables, with the same values, in its own `styles.css`, including the `@property` rules for `--vapor-scale-factor` and `--vapor-radius-factor`.
 - Apps that use the tokens without core: `import '@vapor-ui/design-tokens/css'`. It declares every variable inside `@layer vapor.theme`, plus the two `@property` rules outside any layer.
-- Tailwind v4 users without core: `@import '@vapor-ui/design-tokens/css'` and then `@import '@vapor-ui/design-tokens/preset/tailwind'` in your root CSS. The preset only references `--vapor-*` variables and declares none. Core users take `@vapor-ui/core/tailwind.css` instead. The preset maps DTCG groups to Tailwind namespaces (colors → `--color-*`, space ∪ dimension → `--spacing-*`, radius → `--radius-*`, shadow → `--shadow-*`, typography → `--text-*`, `--font-weight-*`, `--leading-*`, `--tracking-*`, `--font-*`).
+- Tailwind v4 users without core: `@import '@vapor-ui/design-tokens/css'` and then `@import '@vapor-ui/design-tokens/preset/tailwind'` in your root CSS. The preset only references `--vapor-*` variables and declares none. Core users take `@vapor-ui/core/tailwind.css` instead. Every class carries a `v-` prefix so it never collides with Tailwind's defaults:
+    - `@theme` keys, with leading zeros dropped from numbers: primitive colors → `--color-v-*` (`bg-v-gray-100`, `text-v-blue-500`, `border-v-white`), space → `--spacing-v-*` (`p-v-0`, `gap-v-25`), radius → `--radius-v-*` (`rounded-v-300`), shadow → `--shadow-v-*` (`shadow-v-md`), typography → `--text-v-*`, `--font-weight-v-*`, `--leading-v-*`, `--tracking-v-*`, `--font-v-*` (`text-v-200`, `font-v-700`, `font-v-sans`). Dimension tokens are not in the preset.
+    - `@utility` rules for semantic colors, legacy numbered names included: `bg-v-{background}`, `text-v-{foreground}`, `border-v-{border}` (`bg-v-primary-weak`, `text-v-hint`, `border-v-normal`), plus `text-v-logo` for the logo color.
 - Code that needs token values or `var()` references in JS: `import { values, vars } from '@vapor-ui/design-tokens'`.
 - Tooling that needs the raw tokens: `import tokens from '@vapor-ui/design-tokens/raws/primitive-color.light.json' with { type: 'json' }` (or whichever file).
 
