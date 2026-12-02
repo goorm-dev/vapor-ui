@@ -10,7 +10,7 @@ paths:
 Tokens live in three layers, and the rules below are ordered the same way:
 
 ```text
-foundation    src/styles/tokens/**        the palette and scales every component draws from
+foundation    @vapor-ui/design-tokens     the palette and scales every component draws from
 component     createGlobalVar in *.css.ts a public, overridable knob on one component
 internal      createVar in *.css.ts       private plumbing inside one recipe — not a token
 ```
@@ -23,7 +23,8 @@ Always reference design tokens via the `vars` object from `~/styles/themes.css`.
 
 ```ts
 // ✅
-color: vars.color.foreground.normal[200];
+color: vars.color.foreground.normal;
+backgroundColor: vars.color.background['primary-weak'];
 padding: vars.size.space['150'];
 
 // ❌
@@ -49,10 +50,10 @@ same shape with the component slots empty, so there is never a second form to ch
 | `specialty` | rarely                                  | A subject that is not a library component (`canvas`, `link`, `logo`)   |
 | `variant`   | when not default                        | The meaning of the color (`primary`, `success`, `error`)               |
 | `modifier`  | rarely                                  | A qualifier on the value's shape (`gradientFrom`, `gradientTo`)        |
-| `scale`     | when not default                        | Intensity: `bold`, _(omitted)_, `subtle`, `subtlest`                   |
+| `scale`     | when not default                        | Intensity: `strong`, _(omitted)_, `weak`                               |
 
 ```text
---vapor-color-background-primary-bold                                 foundation
+--vapor-color-background-primary-weak                                 foundation
 --vapor-color-background-canvas-base                                  foundation, specialty
 --vapor-color-foreground-staticWhite                                  foundation
 --vapor-color-progressbar-indicator-background                        component, default variant
@@ -61,9 +62,11 @@ same shape with the component slots empty, so there is never a second form to ch
 --vapor-size-progressbar-track-height                                 component, non-color
 ```
 
-Foundation token names are generated mechanically from the object path in
-`src/styles/tokens/` — `themes.css.ts` maps `path.join('-')` onto `--vapor-…`. Renaming a
-foundation token therefore means restructuring that object, and every consumer moves with it.
+Foundation token names come from `@vapor-ui/design-tokens`: its extractor names each Figma
+variable by rule, and `themes.css.ts` maps the `values` path onto `--vapor-…` with `path.join('-')`.
+Renaming a foundation token therefore means renaming the Figma variable and regenerating the raws,
+and every consumer moves with it. Numbered names such as `background-primary-100` are legacy
+aliases, kept only until the next major; do not use them in new code.
 Component token names are written by hand in `createGlobalVar`, so this grammar is what keeps them
 aligned.
 
@@ -115,8 +118,8 @@ const variables = {
 
 variants: {
     colorPalette: {
-        primary: { vars: { [variables.background]: vars.color.background.primary[200] } },
-        danger:  { vars: { [variables.background]: vars.color.background.danger[200] } },
+        primary: { vars: { [variables.background]: vars.color.background.primary } },
+        danger:  { vars: { [variables.background]: vars.color.background.danger } },
     },
     variant: {
         fill:  { backgroundColor: variables.background },   // consumes the var

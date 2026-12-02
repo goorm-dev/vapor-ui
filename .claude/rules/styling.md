@@ -72,7 +72,7 @@ import { componentStyle } from '~/styles/mixins/layer-style.css';
 
 export const title = componentStyle({
     paddingInline: vars.size.space['150'],
-    color: vars.color.foreground.normal[200],
+    color: vars.color.foreground.normal,
 });
 ```
 
@@ -215,10 +215,10 @@ selectors: {
 
 ```tsx
 // ✅
-<Box $css={{ padding: '150', backgroundColor: 'bg-primary-100' }} />
+<Box $css={{ padding: '150', backgroundColor: 'bg-primary-weak' }} />
 
 // ❌ (deprecated flat props)
-<Box padding="150" backgroundColor="bg-primary-100" />
+<Box padding="150" backgroundColor="bg-primary-weak" />
 ```
 
 Deprecated flat sprinkle props (`padding`, `margin`, `color`, etc.) are being phased out — always use `$css={{ ... }}` instead.
