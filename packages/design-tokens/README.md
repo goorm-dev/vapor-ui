@@ -33,7 +33,7 @@ pnpm --filter @vapor-ui/design-tokens generate
 
 The script reads `FIGMA_TOKEN` from the repo-root `.env`. The token needs the `file_variables:read` scope for Variables and `file_content:read` for the shadow effect styles. `src/inputs/figma-sources.ts` lists the files, collections, modes and name prefixes it reads. Each variable's CSS name comes from its Figma variable name by the rules in that file; `codeSyntax.WEB` is ignored. The script stops without writing when a variable name has a character outside `[A-Za-z0-9/_-]`, two variables claim the same name, an alias resolves to nothing, or a legacy alias loses its target.
 
-`text-style.json` and `resolver.json` are not extraction targets and stay hand-maintained.
+`resolver.json` is not an extraction target and stays hand-maintained; it lists every other raws file.
 
 After an extraction, run `pnpm --filter @vapor-ui/design-tokens generate:api` to refresh `src/generated/tokens.ts`.
 
