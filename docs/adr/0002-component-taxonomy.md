@@ -63,5 +63,4 @@
 - 신규 컴포넌트 PR에서 범주 선정의 근거를 이 ADR로 링크할 수 있습니다. 리뷰에서 같은 논의가 반복되지 않습니다.
 - 업계 taxonomy와 정렬되어 외부 기여자가 Vapor 카탈로그를 처음 볼 때 멘탈 모델이 맞습니다.
 - Disclosure 범주가 새로 생기므로 신규 상호작용 컴포넌트가 Navigation인지 Disclosure인지 매번 판단해야 합니다. 판단 기준은 "라우트가 바뀌면 Navigation, 같은 페이지 안에서 콘텐츠만 전환되면 Disclosure"입니다.
-- `FloatingBar`를 Overlay에 두었지만 persistent chrome 성격이 있어 "Layout" 범주를 신설할지 여부는 미해결로 남깁니다. 향후 Layout 성격 컴포넌트가 2개 이상 생기면 별도 ADR에서 재검토합니다.
 - 기존 `componentType` 라벨 문자열이 바뀌므로 라벨을 하드코딩해 필터링하거나 스타일링하는 코드가 있다면 함께 업데이트해야 합니다. 현재 `ComponentsCard`는 라벨을 Badge 텍스트로만 사용하므로 영향 없습니다.
