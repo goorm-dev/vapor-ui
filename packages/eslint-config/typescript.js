@@ -11,6 +11,7 @@ export const languageOptions = {
     parserOptions: {
         warnOnUnsupportedTypeScriptVersion: true,
         ecmaVersion,
+        projectService: true,
     },
 };
 
