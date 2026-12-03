@@ -8,6 +8,7 @@ import { assignInlineVars } from '@vanilla-extract/dynamic';
 import { cn } from '~/utils/cn';
 import { createSplitProps } from '~/utils/create-split-props';
 import { resolveStyles } from '~/utils/resolve-styles';
+import { mergeStatefulProps } from '~/utils/stateful-props';
 import type { VaporUIComponentProps } from '~/utils/types';
 
 import { Box } from '../box';
@@ -41,7 +42,7 @@ type GridVariants = RootVariants & {
  * Root of the Grid compound component, a container that lays out its children in rows and columns with CSS grid. Renders a `<div>` element.
  */
 export const GridRoot = forwardRef<HTMLDivElement, GridRoot.Props>((props, ref) => {
-    const { className, style, ...componentProps } = resolveStyles(props);
+    const { className, style: styleProp, ...componentProps } = resolveStyles(props);
     const [variantProps, otherProps] = createSplitProps<GridVariants>()(componentProps, [
         'inline',
         'templateRows',
@@ -55,12 +56,13 @@ export const GridRoot = forwardRef<HTMLDivElement, GridRoot.Props>((props, ref) 
         [styles.gridTemplateRows]: templateRows,
         [styles.gridTemplateColumns]: templateColumns,
     });
+    const { style } = mergeStatefulProps({ style: cssVariables }, { style: styleProp });
 
     return (
         <Box
             ref={ref}
             $css={{ display: inline ? 'inline-grid' : 'grid' }}
-            style={{ ...cssVariables, ...style }}
+            style={style}
             className={cn(styles.root(variants), className)}
             {...otherProps}
         />
@@ -76,20 +78,22 @@ GridRoot.displayName = 'Grid';
  * Item inside `Grid.Root` that can be placed across or span several rows and columns. Renders a `<div>` element.
  */
 export const GridItem = forwardRef<HTMLDivElement, GridItem.Props>((props, ref) => {
-    const { rowSpan, colSpan, className, style, ...componentProps } = resolveStyles(props);
+    const {
+        rowSpan,
+        colSpan,
+        className,
+        style: styleProp,
+        ...componentProps
+    } = resolveStyles(props);
 
     const cssVariables = assignInlineVars({
         [styles.gridItemRowSpan]: rowSpan,
         [styles.gridItemColSpan]: colSpan,
     });
+    const { style } = mergeStatefulProps({ style: cssVariables }, { style: styleProp });
 
     return (
-        <Box
-            ref={ref}
-            style={{ ...cssVariables, ...style }}
-            className={cn(styles.item, className)}
-            {...componentProps}
-        />
+        <Box ref={ref} style={style} className={cn(styles.item, className)} {...componentProps} />
     );
 });
 GridItem.displayName = 'Grid.Item';
