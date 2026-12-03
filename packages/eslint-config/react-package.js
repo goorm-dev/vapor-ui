@@ -3,6 +3,7 @@ import storybook from 'eslint-plugin-storybook';
 
 import * as imports from './import.js';
 import * as base from './index.js';
+import { vaporLocal } from './libs/vapor-local-plugin.js';
 import * as react from './react.js';
 
 /** @type {import("eslint").Linter.Config[]} */
@@ -38,6 +39,11 @@ export const configs = [
                 },
             ],
         },
+    },
+    {
+        files: ['src/components/**/*.tsx'],
+        plugins: { 'vapor-local': vaporLocal },
+        rules: { 'vapor-local/split-variant-props': 'error' },
     },
     ...storybook.configs['flat/recommended'],
 ];
