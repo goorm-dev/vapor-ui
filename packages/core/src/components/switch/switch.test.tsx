@@ -4,9 +4,19 @@ import { cleanup, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Switch } from '.';
 
 describe('Switch', () => {
+    describeConformance(<Switch.Root aria-label="Notifications" />, () => ({
+        refInstanceof: HTMLSpanElement,
+    }));
+    describeConformance(<Switch.ThumbPrimitive />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => render(<Switch.Root aria-label="Notifications">{node}</Switch.Root>),
+    }));
+
     afterEach(cleanup);
 
     describe('given a default Switch', () => {
