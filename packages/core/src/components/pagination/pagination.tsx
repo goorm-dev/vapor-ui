@@ -70,7 +70,7 @@ export const PaginationRootPrimitive = forwardRef<HTMLElement, PaginationRootPri
             boundaryCount = 1,
             disabled = false,
             ...componentProps
-        } = props;
+        } = resolveStyles(props);
 
         const [variantProps, otherProps] = createSplitProps<PaginationVariants>()(componentProps, [
             'size',
@@ -136,14 +136,16 @@ PaginationRootPrimitive.displayName = 'Pagination.RootPrimitive';
  * Ordered list that lays out the pagination items in a row. Renders an `<ol>` element.
  */
 export const PaginationListPrimitive = forwardRef<HTMLOListElement, PaginationListPrimitive.Props>(
-    ({ render, className, ...props }, ref) => {
+    (props, ref) => {
+        const { render, className, ...componentProps } = resolveStyles(props);
+
         return useRenderElement({
             ref,
             render,
             defaultTagName: 'ol',
             props: {
                 className: cn(styles.list, className),
-                ...props,
+                ...componentProps,
             },
         });
     },
@@ -158,14 +160,16 @@ PaginationListPrimitive.displayName = 'Pagination.ListPrimitive';
  * List item that holds one pagination control, such as a page button or an ellipsis. Renders an `<li>` element.
  */
 export const PaginationItemPrimitive = forwardRef<HTMLLIElement, PaginationItemPrimitive.Props>(
-    ({ render, className, ...props }, ref) => {
+    (props, ref) => {
+        const { render, className, ...componentProps } = resolveStyles(props);
+
         return useRenderElement({
             ref,
             render,
             defaultTagName: 'li',
             props: {
                 className: cn(styles.item, className),
-                ...props,
+                ...componentProps,
             },
         });
     },
@@ -182,7 +186,14 @@ PaginationItemPrimitive.displayName = 'Pagination.ItemPrimitive';
 export const PaginationButtonPrimitive = forwardRef<
     HTMLButtonElement,
     PaginationButtonPrimitive.Props
->(({ page, render, disabled: disabledProp, className, ...props }, ref) => {
+>((props, ref) => {
+    const {
+        page,
+        render,
+        disabled: disabledProp,
+        className,
+        ...componentProps
+    } = resolveStyles(props);
     const { page: contextPage, setPage, size, disabled: contextDisabled } = usePaginationContext();
 
     const handleClick = useStableCallback((event: MouseEvent) => {
@@ -210,7 +221,7 @@ export const PaginationButtonPrimitive = forwardRef<
             disabled,
             onClick: handleClick,
             className: cn(styles.button({ size }), className),
-            ...props,
+            ...componentProps,
         },
     });
 });
