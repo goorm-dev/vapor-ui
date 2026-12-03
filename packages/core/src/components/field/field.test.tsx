@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import type { ReactElement } from 'react';
 
+import { Field as BaseField } from '@base-ui/react/field';
 import type { RenderResult } from '@testing-library/react';
 import { act, cleanup, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,11 +12,70 @@ import { Radio } from '~/components/radio';
 import { RadioGroup } from '~/components/radio-group';
 import { Switch } from '~/components/switch';
 import { TextInput } from '~/components/text-input';
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { Field } from '.';
 import { Box } from '../box';
+import { useFieldRequired } from './field';
 
 describe('Field', () => {
+    const RequiredFlag = () => {
+        useFieldRequired(true);
+
+        return null;
+    };
+
+    const renderInField = (node: ReactElement) =>
+        render(
+            <Field.Root>
+                <Field.Label>Name</Field.Label>
+                <BaseField.Control />
+                {node}
+            </Field.Root>,
+        );
+
+    describeConformance(<Field.Root />, () => ({
+        refInstanceof: HTMLDivElement,
+    }));
+    describeConformance(<Field.Label>Name</Field.Label>, () => ({
+        refInstanceof: HTMLLabelElement,
+        render: (node) =>
+            render(
+                <Field.Root>
+                    {node}
+                    <BaseField.Control />
+                </Field.Root>,
+            ),
+    }));
+    describeConformance(<Field.RequiredSymbol />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) =>
+            render(
+                <Field.Root>
+                    <RequiredFlag />
+                    <Field.Label>Name</Field.Label>
+                    <BaseField.Control />
+                    {node}
+                </Field.Root>,
+            ),
+    }));
+    describeConformance(<Field.Description>Helper text</Field.Description>, () => ({
+        refInstanceof: HTMLParagraphElement,
+        render: renderInField,
+    }));
+    describeConformance(<Field.Error match>Required</Field.Error>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInField,
+    }));
+    describeConformance(<Field.Success match>Looks good</Field.Success>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInField,
+    }));
+    describeConformance(<Field.Item>Option</Field.Item>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInField,
+    }));
+
     afterEach(cleanup);
 
     describe('Field.Root', () => {
