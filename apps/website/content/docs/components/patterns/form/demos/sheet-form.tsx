@@ -1,6 +1,6 @@
 import './sheet-form.css';
 
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useCallback, useState } from 'react';
 
 import { Button, Checkbox, Field, Form, Sheet, Tabs, VStack } from '@vapor-ui/core';
@@ -70,8 +70,7 @@ export default function SheetForm() {
         [updateFormData],
     );
 
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- replace the deprecated FormEvent type (VAPOR-408)
-    const handleReset = useCallback((event: FormEvent<HTMLFormElement>) => {
+    const handleReset = useCallback((event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         setFormData({

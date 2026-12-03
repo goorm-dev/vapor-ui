@@ -69,12 +69,15 @@ export interface DocsLayoutProps extends BaseLayoutProps {
     };
 }
 
+const DefaultThemeSwitch = () => <ThemeToggle />;
+
 export const CustomDocsLayout = (props: DocsLayoutProps) => {
     const {
         nav = {},
         sidebar: { tabs: tabOptions, headerTabsProps, ...sidebarProps } = {},
         tabMode = 'sidebar',
         themeSwitch = {},
+        slots: { themeSwitch: ThemeSwitch = DefaultThemeSwitch } = {},
         versionSelector = {},
         tree,
         containerProps,
@@ -238,9 +241,7 @@ export const CustomDocsLayout = (props: DocsLayoutProps) => {
                                 {item.icon}
                             </LinkItem>
                         ))}
-                        {themeSwitch.enabled !== false &&
-                            // eslint-disable-next-line @typescript-eslint/no-deprecated -- migrate to slots.themeSwitch (VAPOR-408)
-                            (themeSwitch.component ?? <ThemeToggle />)}
+                        {themeSwitch.enabled !== false && ThemeSwitch && <ThemeSwitch />}
                     </Footer>
                 </SidebarDrawer>
             </>
@@ -280,6 +281,7 @@ function DocsNavbar({
     tabMode = 'sidebar',
     tabs,
     themeSwitch = {},
+    slots: { themeSwitch: ThemeSwitch = DefaultThemeSwitch } = {},
     versionSelector = {},
 }: DocsLayoutProps & {
     headerTabsProps?: LayoutHeaderTabsProps;
@@ -384,9 +386,7 @@ function DocsNavbar({
                     </div>
 
                     <div className="flex items-center gap-2 max-md:hidden">
-                        {themeSwitch.enabled !== false &&
-                            // eslint-disable-next-line @typescript-eslint/no-deprecated -- migrate to slots.themeSwitch (VAPOR-408)
-                            (themeSwitch.component ?? <ThemeToggle />)}
+                        {themeSwitch.enabled !== false && ThemeSwitch && <ThemeSwitch />}
                     </div>
                 </div>
             </div>
