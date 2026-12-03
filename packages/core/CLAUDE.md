@@ -78,15 +78,7 @@ import { Button as BaseButton } from '@base-ui/react/button';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 ```
 
-### Runtime Rendering Flow
-
-Every component follows the same three-step flow:
-
-```text
-resolveStyles(props)      → strips $css / deprecated flat props, returns { className, style, ...rest }
-cn(recipe(variants), className)  → merges classNames
-<BaseComponent className={...} {...otherProps} />
-```
+### Variant Props
 
 `createSplitProps` extracts variant keys from props so they never reach the DOM:
 
@@ -151,6 +143,7 @@ User `className` always wins over component styles without `!important`.
 
 - **Vitest** + `@testing-library/react` + `@testing-library/user-event` + `vitest-axe`
 - Test files are colocated: `button.tsx` → `button.test.tsx`
+- Every part calls `describeConformance` from `~/test-utils/describe-conformance`. It checks function `className`/`style`, `$css` merge, ref, `render`, and axe, so the runtime contract lives in tests, not in this file
 - New public components must include a `vitest-axe` accessibility check. Full coverage of existing components is a pending backlog item — current gaps (`input-group`, `radio`) are not intentional exceptions and should be backfilled
 - Use `vi.useFakeTimers()` for delay-driven behavior (tooltips, animations)
 - Visual regressions are in `__tests__/regressions.test.ts` via Playwright against Storybook "Test Bed" stories

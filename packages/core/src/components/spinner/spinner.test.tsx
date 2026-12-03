@@ -32,16 +32,4 @@ describe('Spinner', () => {
 
         expect(container.querySelector('svg')).toHaveAttribute('aria-hidden');
     });
-
-    it('should apply a string className', () => {
-        render(<Spinner className="custom" />);
-
-        expect(screen.getByRole('status')).toHaveClass('custom');
-    });
-
-    it('should apply a function className', () => {
-        render(<Spinner className={() => 'custom'} />);
-
-        expect(screen.getByRole('status')).toHaveClass('custom');
-    });
 });

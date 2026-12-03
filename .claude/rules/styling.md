@@ -11,23 +11,6 @@ All styles use **Vanilla Extract** — zero-runtime, type-safe CSS-in-JS. No inl
 
 Which token to reference, and how to name one, is in [`tokens.md`](./tokens.md).
 
-## How Styling Works
-
-Every component follows the same three-step flow at runtime:
-
-```text
-resolveStyles(props)           $css / deprecated flat props → sprinkles() → className + style
-                               remaining props pass through untouched
-
-cn(recipe className, sprinkles className + user className)
-                               merge all classNames into one string
-
-<BaseComponent className={...} {...otherProps} />
-                               only standard HTML props reach the DOM element
-```
-
-`resolveStyles` normalizes Vapor-specific style props (`$css`, deprecated flat props like `padding`, `color`) into className/style, then removes them from props so they never reach `<BaseComponent>`. The `cn()` call merges the recipe className with the sprinkles className and any user-supplied `className`.
-
 ## CSS Definition — Three Primitives
 
 ### `componentRecipe` — variant styles
