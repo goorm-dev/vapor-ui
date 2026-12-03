@@ -1,6 +1,10 @@
+import type { ReactElement } from 'react';
+
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { Sheet } from '.';
 
@@ -12,6 +16,124 @@ describe('Sheet', () => {
         cleanup();
         consoleWarnMockFunction.mockClear();
         consoleErrorMockFunction.mockClear();
+    });
+
+    // Sheet.Root is a context provider without a DOM element of its own, so it is left out.
+    describe('Sheet.Trigger', () => {
+        describeConformance(<Sheet.Trigger>{TRIGGER_TEXT}</Sheet.Trigger>, () => ({
+            refInstanceof: HTMLButtonElement,
+            render: renderInRoot,
+        }));
+    });
+
+    describe('Sheet.PortalPrimitive', () => {
+        describeConformance(
+            <Sheet.PortalPrimitive>
+                <Sheet.PositionerPrimitive>
+                    <Sheet.PopupPrimitive>
+                        <Sheet.Title>{TITLE_TEXT}</Sheet.Title>
+                    </Sheet.PopupPrimitive>
+                </Sheet.PositionerPrimitive>
+            </Sheet.PortalPrimitive>,
+            () => ({ refInstanceof: HTMLDivElement, render: renderOpenRoot }),
+        );
+    });
+
+    describe('Sheet.OverlayPrimitive', () => {
+        describeConformance(<Sheet.OverlayPrimitive />, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPortal,
+        }));
+    });
+
+    describe('Sheet.PositionerPrimitive', () => {
+        describeConformance(
+            <Sheet.PositionerPrimitive>
+                <Sheet.PopupPrimitive>
+                    <Sheet.Title>{TITLE_TEXT}</Sheet.Title>
+                </Sheet.PopupPrimitive>
+            </Sheet.PositionerPrimitive>,
+            () => ({
+                refInstanceof: HTMLDivElement,
+                render: (node) =>
+                    renderOpenRoot(<Sheet.PortalPrimitive>{node}</Sheet.PortalPrimitive>),
+            }),
+        );
+    });
+
+    describe('Sheet.PopupPrimitive', () => {
+        describeConformance(
+            <Sheet.PopupPrimitive>
+                <Sheet.Title>{TITLE_TEXT}</Sheet.Title>
+            </Sheet.PopupPrimitive>,
+            () => ({
+                refInstanceof: HTMLDivElement,
+                render: (node) =>
+                    renderOpenRoot(
+                        <Sheet.PortalPrimitive>
+                            <Sheet.PositionerPrimitive>{node}</Sheet.PositionerPrimitive>
+                        </Sheet.PortalPrimitive>,
+                    ),
+            }),
+        );
+    });
+
+    describe('Sheet.Popup', () => {
+        describeConformance(
+            <Sheet.Popup>
+                <Sheet.Title>{TITLE_TEXT}</Sheet.Title>
+            </Sheet.Popup>,
+            () => ({ refInstanceof: HTMLDivElement, render: renderOpenRoot }),
+        );
+    });
+
+    describe('Sheet.ResizeHandle', () => {
+        describeConformance(<Sheet.ResizeHandle />, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Sheet.Title', () => {
+        describeConformance(<Sheet.Title>{TITLE_TEXT}</Sheet.Title>, () => ({
+            refInstanceof: HTMLHeadingElement,
+            render: (node) => renderOpenRoot(<Sheet.Popup>{node}</Sheet.Popup>),
+        }));
+    });
+
+    describe('Sheet.Description', () => {
+        describeConformance(<Sheet.Description>{DESCRIPTION_TEXT}</Sheet.Description>, () => ({
+            refInstanceof: HTMLParagraphElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Sheet.Close', () => {
+        describeConformance(<Sheet.Close>{CLOSE_TEXT}</Sheet.Close>, () => ({
+            refInstanceof: HTMLButtonElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Sheet.Header', () => {
+        describeConformance(<Sheet.Header>{TITLE_TEXT}</Sheet.Header>, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Sheet.Body', () => {
+        describeConformance(<Sheet.Body>{DESCRIPTION_TEXT}</Sheet.Body>, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Sheet.Footer', () => {
+        describeConformance(<Sheet.Footer>{CLOSE_TEXT}</Sheet.Footer>, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPopup,
+        }));
     });
 
     it('should have no a11y violations', async () => {
@@ -330,6 +452,30 @@ const CLOSE_TEXT = 'Close';
 const TITLE_TEXT = 'Sheet Title';
 const DESCRIPTION_TEXT = 'This is a description of the Sheet.';
 const OVERLAY_TEXT = 'Overlay';
+
+const renderInRoot = (node: ReactElement) => render(<Sheet.Root>{node}</Sheet.Root>);
+
+const renderOpenRoot = (node: ReactElement) => render(<Sheet.Root defaultOpen>{node}</Sheet.Root>);
+
+const renderInPortal = (node: ReactElement) =>
+    renderOpenRoot(
+        <Sheet.PortalPrimitive>
+            {node}
+            <Sheet.PositionerPrimitive>
+                <Sheet.PopupPrimitive>
+                    <Sheet.Title>{TITLE_TEXT}</Sheet.Title>
+                </Sheet.PopupPrimitive>
+            </Sheet.PositionerPrimitive>
+        </Sheet.PortalPrimitive>,
+    );
+
+const renderInPopup = (node: ReactElement) =>
+    renderOpenRoot(
+        <Sheet.Popup>
+            <Sheet.Title>{TITLE_TEXT}</Sheet.Title>
+            {node}
+        </Sheet.Popup>,
+    );
 
 const SheetTest = (props: Sheet.Root.Props) => {
     return (
