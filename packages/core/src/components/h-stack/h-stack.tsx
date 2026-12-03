@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 
 import { createSplitProps } from '~/utils/create-split-props';
+import { resolveStyles } from '~/utils/resolve-styles';
 import type { VaporUIComponentProps } from '~/utils/types';
 
 import { Flex } from '../flex';
@@ -16,7 +17,10 @@ type HStackVariants = {
  * Flex container that arranges its children horizontally in a row. Renders a `<div>` element.
  */
 export const HStack = forwardRef<HTMLDivElement, HStack.Props>((props, ref) => {
-    const [{ reverse }, otherProps] = createSplitProps<HStackVariants>()(props, ['reverse']);
+    const componentProps = resolveStyles(props);
+    const [{ reverse }, otherProps] = createSplitProps<HStackVariants>()(componentProps, [
+        'reverse',
+    ]);
 
     return (
         <Flex ref={ref} $css={{ flexDirection: reverse ? 'row-reverse' : 'row' }} {...otherProps} />
