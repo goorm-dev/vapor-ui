@@ -4,7 +4,6 @@ import type { JSXOpeningElement } from 'estree-jsx';
 
 import { isJSXIdentifier, isJSXMemberExpression } from '~/utils/guard';
 
-// Mirrors DeprecatedSprinkles in packages/core/src/utils/types.ts.
 const DEPRECATED_STYLE_PROPS: ReadonlySet<string> = new Set([
     'position',
     'display',
@@ -44,33 +43,20 @@ const DEPRECATED_STYLE_PROPS: ReadonlySet<string> = new Set([
     'textAlign',
 ]);
 
-// Components whose `color` prop means "theme color" (replaced by `colorPalette`), not text color.
-// Callout only counts as Callout.Root. Spinner is excluded on purpose.
 const COLOR_PALETTE_COMPONENTS: ReadonlySet<string> = new Set([
     'Button',
     'IconButton',
     'Badge',
-    'Callout',
+    'Callout.Root',
 ]);
 
 const PACKAGE_NAME = '@vapor-ui/core';
-
-// ESLint reads `{{ ... }}` in a message template as a placeholder, so the literal
-// `$css={{ ... }}` snippet is passed as data instead of being written into the template.
-const CSS_COLOR_EXAMPLE = "`$css={{ color: '$fg-...' }}`";
 
 const isVaporSource = (source: string) =>
     source === PACKAGE_NAME || source.startsWith(`${PACKAGE_NAME}/`);
 
 const pascalCase = (kebab: string) =>
     kebab.replace(/(^|-)([a-z0-9])/g, (_, __, char: string) => char.toUpperCase());
-
-const isColorPaletteComponent = (parts: string[]) => {
-    const [name] = parts;
-    if (!COLOR_PALETTE_COMPONENTS.has(name)) return false;
-
-    return name === 'Callout' ? parts.length === 2 && parts[1] === 'Root' : parts.length === 1;
-};
 
 export const noDeprecatedStylePropsRule: Rule.RuleModule = {
     meta: {
@@ -83,11 +69,10 @@ export const noDeprecatedStylePropsRule: Rule.RuleModule = {
             deprecatedStyleProp:
                 "'{{prop}}' prop은 deprecated입니다. `$css={{ {{prop}}: ... }}`를 사용하세요.",
             deprecatedColorProp:
-                "'color' prop은 deprecated입니다. 텍스트 색상은 {{example}}를, 테마 색상은 `colorPalette` prop을 사용하세요.",
+                "'{{prop}}' prop은 deprecated입니다. 텍스트 색상은 `$css={{ {{prop}}: '$fg-...' }}`를, 테마 색상은 `colorPalette` prop을 사용하세요.",
         },
     },
     create(context: Rule.RuleContext) {
-        // local name -> name the component is exported under, so aliases resolve to the real component
         const importedComponents = new Map<string, string>();
         const namespaces = new Set<string>();
 
@@ -124,7 +109,6 @@ export const noDeprecatedStylePropsRule: Rule.RuleModule = {
             },
 
             JSXOpeningElement(node: JSXOpeningElement) {
-                // <Dialog.Popup> -> ['Dialog', 'Popup'], <V.Avatar.Root> -> ['V', 'Avatar', 'Root']
                 const segments: string[] = [];
                 let current = node.name;
 
@@ -146,7 +130,7 @@ export const noDeprecatedStylePropsRule: Rule.RuleModule = {
                     return;
                 }
 
-                const isColorPalette = isColorPaletteComponent(parts);
+                const isColorPalette = COLOR_PALETTE_COMPONENTS.has(parts.join('.'));
 
                 node.attributes.forEach((attribute) => {
                     if (attribute.type !== 'JSXAttribute') return;
@@ -155,18 +139,12 @@ export const noDeprecatedStylePropsRule: Rule.RuleModule = {
                     const prop = attribute.name.name;
                     if (!DEPRECATED_STYLE_PROPS.has(prop)) return;
 
-                    if (prop === 'color' && isColorPalette) {
-                        context.report({
-                            node: attribute,
-                            messageId: 'deprecatedColorProp',
-                            data: { example: CSS_COLOR_EXAMPLE },
-                        });
-                        return;
-                    }
-
                     context.report({
                         node: attribute,
-                        messageId: 'deprecatedStyleProp',
+                        messageId:
+                            prop === 'color' && isColorPalette
+                                ? 'deprecatedColorProp'
+                                : 'deprecatedStyleProp',
                         data: { prop },
                     });
                 });
