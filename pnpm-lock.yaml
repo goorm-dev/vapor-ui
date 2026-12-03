@@ -502,9 +502,6 @@ importers:
       '@vapor-ui/icons':
         specifier: workspace:^
         version: link:../icons
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
     devDependencies:
       '@repo/eslint-config':
         specifier: workspace:^
@@ -605,9 +602,6 @@ importers:
       '@vapor-ui/icons':
         specifier: workspace:^
         version: link:../icons
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
       rainbow-sprinkles:
         specifier: ^1.0.0
         version: 1.0.0(@vanilla-extract/css@1.21.3)(@vanilla-extract/dynamic@2.1.5)
@@ -853,10 +847,6 @@ importers:
         version: 5.9.3
 
   packages/icons:
-    dependencies:
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
     devDependencies:
       '@repo/eslint-config':
         specifier: workspace:*
