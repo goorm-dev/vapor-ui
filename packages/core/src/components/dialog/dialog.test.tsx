@@ -1,6 +1,10 @@
+import type { ReactElement } from 'react';
+
 import { cleanup, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { Dialog } from '.';
 
@@ -12,6 +16,92 @@ describe('Dialog', () => {
         cleanup();
         consoleWarnMockFunction.mockClear();
         consoleErrorMockFunction.mockClear();
+    });
+
+    // Dialog.Root is a context provider without a DOM element of its own, so it is left out.
+    describe('Dialog.Trigger', () => {
+        describeConformance(<Dialog.Trigger>{TRIGGER_TEXT}</Dialog.Trigger>, () => ({
+            refInstanceof: HTMLButtonElement,
+            render: renderInRoot,
+        }));
+    });
+
+    describe('Dialog.PortalPrimitive', () => {
+        describeConformance(
+            <Dialog.PortalPrimitive>
+                <Dialog.PopupPrimitive>
+                    <Dialog.Title>{TITLE_TEXT}</Dialog.Title>
+                </Dialog.PopupPrimitive>
+            </Dialog.PortalPrimitive>,
+            () => ({ refInstanceof: HTMLDivElement, render: renderOpenRoot }),
+        );
+    });
+
+    describe('Dialog.OverlayPrimitive', () => {
+        describeConformance(<Dialog.OverlayPrimitive />, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPortal,
+        }));
+    });
+
+    describe('Dialog.PopupPrimitive', () => {
+        describeConformance(
+            <Dialog.PopupPrimitive>
+                <Dialog.Title>{TITLE_TEXT}</Dialog.Title>
+            </Dialog.PopupPrimitive>,
+            () => ({ refInstanceof: HTMLDivElement, render: renderInPortal }),
+        );
+    });
+
+    describe('Dialog.Popup', () => {
+        describeConformance(
+            <Dialog.Popup>
+                <Dialog.Title>{TITLE_TEXT}</Dialog.Title>
+            </Dialog.Popup>,
+            () => ({ refInstanceof: HTMLDivElement, render: renderOpenRoot }),
+        );
+    });
+
+    describe('Dialog.Title', () => {
+        describeConformance(<Dialog.Title>{TITLE_TEXT}</Dialog.Title>, () => ({
+            refInstanceof: HTMLHeadingElement,
+            render: renderInPopupWithoutTitle,
+        }));
+    });
+
+    describe('Dialog.Description', () => {
+        describeConformance(<Dialog.Description>{DESCRIPTION_TEXT}</Dialog.Description>, () => ({
+            refInstanceof: HTMLParagraphElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Dialog.Close', () => {
+        describeConformance(<Dialog.Close>{CLOSE_TEXT}</Dialog.Close>, () => ({
+            refInstanceof: HTMLButtonElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Dialog.Header', () => {
+        describeConformance(<Dialog.Header>{TITLE_TEXT}</Dialog.Header>, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Dialog.Body', () => {
+        describeConformance(<Dialog.Body>{DESCRIPTION_TEXT}</Dialog.Body>, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPopup,
+        }));
+    });
+
+    describe('Dialog.Footer', () => {
+        describeConformance(<Dialog.Footer>{CLOSE_TEXT}</Dialog.Footer>, () => ({
+            refInstanceof: HTMLDivElement,
+            render: renderInPopup,
+        }));
     });
 
     it('should have no a11y violations', async () => {
@@ -135,6 +225,32 @@ const CLOSE_TEXT = 'Close';
 const TITLE_TEXT = 'Dialog Title';
 const DESCRIPTION_TEXT = 'This is a description of the dialog.';
 const OVERLAY_TEXT = 'Overlay';
+
+const renderInRoot = (node: ReactElement) => render(<Dialog.Root>{node}</Dialog.Root>);
+
+const renderOpenRoot = (node: ReactElement) =>
+    render(<Dialog.Root defaultOpen>{node}</Dialog.Root>);
+
+const renderInPortal = (node: ReactElement) =>
+    renderOpenRoot(
+        <Dialog.PortalPrimitive>
+            {node}
+            <Dialog.PopupPrimitive>
+                <Dialog.Title>{TITLE_TEXT}</Dialog.Title>
+            </Dialog.PopupPrimitive>
+        </Dialog.PortalPrimitive>,
+    );
+
+const renderInPopupWithoutTitle = (node: ReactElement) =>
+    renderOpenRoot(<Dialog.Popup>{node}</Dialog.Popup>);
+
+const renderInPopup = (node: ReactElement) =>
+    renderOpenRoot(
+        <Dialog.Popup>
+            <Dialog.Title>{TITLE_TEXT}</Dialog.Title>
+            {node}
+        </Dialog.Popup>,
+    );
 
 const DialogTest = (props: Dialog.Root.Props) => {
     return (

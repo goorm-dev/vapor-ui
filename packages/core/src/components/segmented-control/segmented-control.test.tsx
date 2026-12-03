@@ -1,8 +1,11 @@
 import { act } from 'react';
+import type { ReactElement } from 'react';
 
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { SegmentedControl } from '.';
 
@@ -25,6 +28,49 @@ const DisabledItemTest = (props: SegmentedControl.Root.Props) => (
 );
 
 describe('SegmentedControl', () => {
+    const renderInRoot = (node: ReactElement) =>
+        render(
+            <SegmentedControl.Root aria-label="View" defaultValue="a">
+                {node}
+                <SegmentedControl.Item value="b">B</SegmentedControl.Item>
+            </SegmentedControl.Root>,
+        );
+
+    describeConformance(
+        <SegmentedControl.Root aria-label="View" defaultValue="a">
+            <SegmentedControl.Item value="a">A</SegmentedControl.Item>
+            <SegmentedControl.Item value="b">B</SegmentedControl.Item>
+        </SegmentedControl.Root>,
+        () => ({ refInstanceof: HTMLDivElement }),
+    );
+    describeConformance(
+        <SegmentedControl.RootPrimitive aria-label="View" defaultValue="a">
+            <SegmentedControl.Item value="a">A</SegmentedControl.Item>
+            <SegmentedControl.Item value="b">B</SegmentedControl.Item>
+        </SegmentedControl.RootPrimitive>,
+        () => ({ refInstanceof: HTMLDivElement }),
+    );
+    describeConformance(<SegmentedControl.Item value="a">A</SegmentedControl.Item>, () => ({
+        refInstanceof: HTMLButtonElement,
+        render: renderInRoot,
+    }));
+    describeConformance(
+        <SegmentedControl.IconItem value="a" aria-label="List">
+            <svg aria-hidden="true" />
+        </SegmentedControl.IconItem>,
+        () => ({ refInstanceof: HTMLButtonElement, render: renderInRoot }),
+    );
+    describeConformance(<SegmentedControl.IndicatorPrimitive />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) =>
+            render(
+                <SegmentedControl.RootPrimitive aria-label="View" defaultValue="a">
+                    <SegmentedControl.Item value="a">A</SegmentedControl.Item>
+                    {node}
+                </SegmentedControl.RootPrimitive>,
+            ),
+    }));
+
     it('should have no a11y violations', async () => {
         const rendered = render(<SegmentedControlTest defaultValue="a" />);
         const result = await axe(rendered.container);

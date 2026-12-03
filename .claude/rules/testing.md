@@ -24,6 +24,17 @@ For every public component, cover:
 - Controlled and uncontrolled patterns
 - Accessibility (`vitest-axe`)
 
+## Conformance
+
+Call `describeConformance` (`~/test-utils/describe-conformance`) once for every public part. It checks function `className` and `style`, `$css` merge, ref, the `render` prop, and axe. Use `render` to mount the part inside its Root, and open overlays so axe sees the popup. Skip a check only when it does not apply to the part, and write the reason next to the skip.
+
+```tsx
+describeConformance(<Dialog.Popup>Content</Dialog.Popup>, () => ({
+    refInstanceof: HTMLDivElement,
+    render: (node) => render(<Dialog.Root defaultOpen>{node}</Dialog.Root>),
+}));
+```
+
 ## Fake Timers
 
 Use fake timers for delay-driven behavior (tooltip delay, hover timing, animation):
