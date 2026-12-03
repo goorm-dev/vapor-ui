@@ -9,8 +9,7 @@ export default function FieldControlled() {
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
 
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- replace the deprecated FormEvent type (VAPOR-408)
-    const handleSubmit = (event: React.FormEvent) => {
+    const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         alert(`[제출된 값]\n- 이름: ${firstName}\n- 성: ${lastName}\n- 이메일: ${email}`);
     };
