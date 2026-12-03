@@ -88,16 +88,6 @@ cn(recipe(variants), className)  → merges classNames
 <BaseComponent className={...} {...otherProps} />
 ```
 
-`createSplitProps` extracts variant keys from props so they never reach the DOM:
-
-```tsx
-const [variantsProps, otherProps] = createSplitProps<ButtonVariants>()(componentProps, [
-    'colorPalette',
-    'size',
-    'variant',
-]);
-```
-
 For compound components where the Root owns variants that style multiple sub-parts, store them in Context and read in sub-parts via `useXxxContext()`.
 
 ## Styling (Vanilla Extract)
