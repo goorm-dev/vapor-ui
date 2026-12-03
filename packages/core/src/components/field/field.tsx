@@ -8,6 +8,7 @@ import { useIsoLayoutEffect } from '@base-ui/utils/useIsoLayoutEffect';
 import { useRenderElement } from '~/hooks/use-render-element';
 import { createContext } from '~/libs/create-context';
 import { cn } from '~/utils/cn';
+import { createSplitProps } from '~/utils/create-split-props';
 import { resolveStyles } from '~/utils/resolve-styles';
 import type { VaporUIComponentProps } from '~/utils/types';
 
@@ -65,13 +66,17 @@ FieldRoot.displayName = 'Field.Root';
  * Label for the field's control, linked to it for assistive technologies. Renders a `<label>` element.
  */
 export const FieldLabel = forwardRef<HTMLElement, FieldLabel.Props>((props, ref) => {
-    const { typography, foreground, className, ...componentProps } = resolveStyles(props);
+    const { className, ...componentProps } = resolveStyles(props);
+    const [variantsProps, otherProps] = createSplitProps<LabelVariants>()(componentProps, [
+        'typography',
+        'foreground',
+    ]);
 
     return (
         <BaseField.Label
             ref={ref}
-            className={cn(styles.label({ typography, foreground }), className)}
-            {...componentProps}
+            className={cn(styles.label(variantsProps), className)}
+            {...otherProps}
         />
     );
 });
