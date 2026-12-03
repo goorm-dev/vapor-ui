@@ -24,8 +24,8 @@
         "clean": "rimraf dist node_modules coverage .turbo",
         "dev": "tsup --watch",
         "lint": "eslint ./src",
-        "test": "jest",
-        "test:watch": "jest --watchAll",
+        "test": "vitest --run",
+        "test:watch": "vitest",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
@@ -41,16 +41,14 @@
         "@repo/eslint-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/is-git-clean": "^1.1.2",
-        "@types/jest": "^29.5.14",
         "@types/jscodeshift": "^17.3.0",
         "@types/node": "^24.13.3",
         "@vapor-ui/core": "workspace:*",
         "@vapor-ui/icons": "workspace:*",
         "eslint": "catalog:",
-        "jest": "^30.4.2",
         "rimraf": "^6.1.4",
-        "ts-jest": "^29.4.15",
-        "tsup": "^8.5.1"
+        "tsup": "^8.5.1",
+        "vitest": "catalog:"
     },
     "engines": {
         "node": ">=24"
