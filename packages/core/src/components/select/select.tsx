@@ -134,7 +134,7 @@ SelectValuePrimitive.displayName = 'Select.ValuePrimitive';
  */
 export const SelectPlaceholderPrimitive = forwardRef<
     HTMLSpanElement,
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed (VAPOR-408)
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed
     SelectPlaceholderPrimitive.Props
 >((props, ref) => {
     const { className, ...componentProps } = resolveStyles(props);
@@ -142,13 +142,13 @@ export const SelectPlaceholderPrimitive = forwardRef<
     return (
         <BaseSelect.Value
             ref={ref}
-            // eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed (VAPOR-408)
+            // eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed
             className={cn(styles.placeholder, className)}
             {...componentProps}
         />
     );
 });
-// eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed (VAPOR-408)
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed
 SelectPlaceholderPrimitive.displayName = 'Select.PlaceholderPrimitive';
 
 /* -------------------------------------------------------------------------------------------------
