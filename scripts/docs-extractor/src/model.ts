@@ -31,6 +31,8 @@ export interface ParsedProp {
     /** Tagged `@ignore` upstream and not re-declared by vapor-ui. */
     isIgnored?: boolean;
     source: PropSource;
+    /** Absolute paths of every file that declares this prop. Used to drop prop inherited from outside the input directory. */
+    declarationPaths: string[];
     /** An aria-* prop with a declaration in vapor-ui's own source; false when it has no declaration at all (a mapped type's key). */
     ownsAria?: boolean;
     description?: string;
