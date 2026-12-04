@@ -43,16 +43,16 @@
 
 문서 사이트 카탈로그의 범주를 다음 8개로 정의하고, 각 범주의 포함 기준을 아래와 같이 둡니다.
 
-| 범주         | 포함 기준                                                                                                 | 현재 소속                                                                                                                     |
-| ------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Actions      | 사용자 명령을 트리거하는 요소                                                                             | Button, IconButton                                                                                                            |
-| Forms        | 사용자 입력을 수집하거나 입력 요소를 그룹화하는 wrapper                                                   | Checkbox, Field, InputGroup, MultiSelect, Radio, RadioCard, RadioGroup, Select, SegmentedControl, Switch, TextInput, Textarea |
-| Data Display | 정적 데이터를 표현하는 요소                                                                               | Avatar, Badge, Card, Table                                                                                                    |
-| Typography   | 텍스트 요소                                                                                               | Text                                                                                                                          |
-| Navigation   | 라우트·위치 간 이동 수단                                                                                  | Breadcrumb, NavigationMenu, Pagination                                                                                        |
-| Disclosure   | 같은 페이지 내에서 콘텐츠 영역을 접고 펼치거나 패널을 전환하는 요소 (WAI-ARIA의 Disclosure 패턴과는 별개) | Collapsible, Tabs                                                                                                             |
-| Overlay      | 레이어 위에 뜨는 UI(모달·플로팅·팝업 포함)                                                                | Alert Dialog, Dialog, FloatingBar, Menu, Popover, Sheet, Tooltip                                                              |
-| Feedback     | 수동적으로 상태나 알림을 전달하는 요소                                                                    | Callout, Spinner, Toast                                                                                                       |
+| 범주         | 포함 기준                                                                                                 | 현재 소속                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Actions      | 사용자 명령을 트리거하는 요소                                                                             | Button, IconButton, Toggle, ToggleGroup, Toolbar                                                                                    |
+| Forms        | 사용자 입력을 수집하거나 입력 요소를 그룹화하는 wrapper                                                   | Checkbox, Field, Form, InputGroup, MultiSelect, Radio, RadioCard, RadioGroup, SegmentedControl, Select, Switch, TextInput, Textarea |
+| Data Display | 정적 데이터를 표현하는 요소                                                                               | Avatar, Badge, Card, Meter, Table                                                                                                   |
+| Typography   | 텍스트 요소                                                                                               | Text                                                                                                                                |
+| Navigation   | 라우트·위치 간 이동 수단                                                                                  | Breadcrumb, NavigationMenu, Pagination                                                                                              |
+| Disclosure   | 같은 페이지 내에서 콘텐츠 영역을 접고 펼치거나 패널을 전환하는 요소 (WAI-ARIA의 Disclosure 패턴과는 별개) | Collapsible, Tabs                                                                                                                   |
+| Overlay      | 레이어 위에 뜨는 UI(모달·플로팅·팝업 포함)                                                                | Alert Dialog, Dialog, FloatingBar, Menu, Popover, Sheet, Tooltip                                                                    |
+| Feedback     | 수동적으로 상태나 알림을 전달하는 요소                                                                    | Callout, ProgressBar, Skeleton, Spinner, Toast                                                                                      |
 
 `components/index.mdx`와 `composites/index.mdx`는 이 범주별로 `## <Category>` 섹션을 두고 각 섹션 안에 `<AllComponentsContainer>` grid를 둡니다. 각 카드는 `componentType` prop으로 범주를 재강조합니다.
 
@@ -63,5 +63,4 @@
 - 신규 컴포넌트 PR에서 범주 선정의 근거를 이 ADR로 링크할 수 있습니다. 리뷰에서 같은 논의가 반복되지 않습니다.
 - 업계 taxonomy와 정렬되어 외부 기여자가 Vapor 카탈로그를 처음 볼 때 멘탈 모델이 맞습니다.
 - Disclosure 범주가 새로 생기므로 신규 상호작용 컴포넌트가 Navigation인지 Disclosure인지 매번 판단해야 합니다. 판단 기준은 "라우트가 바뀌면 Navigation, 같은 페이지 안에서 콘텐츠만 전환되면 Disclosure"입니다.
-- `FloatingBar`를 Overlay에 두었지만 persistent chrome 성격이 있어 "Layout" 범주를 신설할지 여부는 미해결로 남깁니다. 향후 Layout 성격 컴포넌트가 2개 이상 생기면 별도 ADR에서 재검토합니다.
 - 기존 `componentType` 라벨 문자열이 바뀌므로 라벨을 하드코딩해 필터링하거나 스타일링하는 코드가 있다면 함께 업데이트해야 합니다. 현재 `ComponentsCard`는 라벨을 Badge 텍스트로만 사용하므로 영향 없습니다.

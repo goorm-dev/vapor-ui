@@ -143,8 +143,8 @@ Every property of `Props`, including inherited ones, is checked against these ru
 
 1. `className` and `style`: kept.
 2. Tagged `@ignore` in its Base UI JSDoc (Base UI's internal `id`) and not re-declared by vapor-ui: dropped.
-3. Declared in React types, DOM lib types, or a `node_modules` package other than Base UI: dropped.
-4. Name starts with `data-` or `aria-` and not declared by Base UI: dropped. Base UI declares an `aria-` prop only when it is part of the API (e.g. Meter `aria-valuetext`).
+3. Name starts with `data-` and not declared by Base UI: dropped. Name starts with `aria-` and declared by neither Base UI nor vapor-ui's own source: dropped. Base UI declares an `aria-` prop only when it is part of the API (e.g. Meter `aria-valuetext`).
+4. Declared in React types, DOM lib types, or a `node_modules` package other than Base UI: dropped. Exception: an `aria-` prop vapor-ui declares in its own props type is kept even when React's `AriaAttributes` declares it too (e.g. Combobox.Root `aria-label`).
 5. Declared in the sprinkles module, or named like a deprecated CSS shorthand (`$css`, `width`, `color`, …; full list in `src/policy.ts`): dropped.
 6. Anything else (own props, recipe variant props, Base UI props): kept.
 

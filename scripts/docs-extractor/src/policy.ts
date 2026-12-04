@@ -79,8 +79,10 @@ function isDocumented(prop: ParsedProp, options: PolicyOptions): boolean {
     if (options.onlyUnderPath && !isLocallyDeclared(prop, options.onlyUnderPath)) return false;
     if (DOCUMENTED_HTML_PROPS.has(name)) return true;
     if (prop.isIgnored) return false;
-    if (source === 'react' || source === 'dom' || source === 'external') return false;
-    if (source !== 'base-ui' && (name.startsWith('data-') || name.startsWith('aria-')))
+    // aria-* is kept when Base UI declares it or the reader confirmed a vapor-owned declaration (`ownsAria`); a symbol with no declaration also classifies as 'project', so source alone is not proof.
+    if (source !== 'base-ui' && name.startsWith('data-')) return false;
+    if (source !== 'base-ui' && !prop.ownsAria && name.startsWith('aria-')) return false;
+    if (!prop.ownsAria && (source === 'react' || source === 'dom' || source === 'external'))
         return false;
     if (source === 'sprinkles' || DEPRECATED_CSS_PROPS.has(name)) return false;
     return true;
