@@ -239,6 +239,7 @@ export const CustomDocsLayout = (props: DocsLayoutProps) => {
                             </LinkItem>
                         ))}
                         {themeSwitch.enabled !== false &&
+                            // eslint-disable-next-line @typescript-eslint/no-deprecated -- migrate to slots.themeSwitch (VAPOR-408)
                             (themeSwitch.component ?? <ThemeToggle />)}
                     </Footer>
                 </SidebarDrawer>
@@ -384,6 +385,7 @@ function DocsNavbar({
 
                     <div className="flex items-center gap-2 max-md:hidden">
                         {themeSwitch.enabled !== false &&
+                            // eslint-disable-next-line @typescript-eslint/no-deprecated -- migrate to slots.themeSwitch (VAPOR-408)
                             (themeSwitch.component ?? <ThemeToggle />)}
                     </div>
                 </div>

@@ -70,6 +70,7 @@ export default function SheetForm() {
         [updateFormData],
     );
 
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- replace the deprecated FormEvent type (VAPOR-408)
     const handleReset = useCallback((event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
