@@ -206,6 +206,7 @@ export interface MenuRootProps {
      * 메뉴를 여는 진입 요소.
      * - 최상위 `Menu.Root`에서는 `Trigger`로 렌더링된다.
      * - 중첩된 `Menu.Root` 하위에서 `Menu.SubmenuItem`을 추가하여 중첩 메뉴를 열 수 있다.
+     * - 중첩된 `Menu.Root`에서는 `Menu.SubmenuItem`만 트리거로 동작한다. 다른 요소를 넣으면 하위 메뉴가 열리지 않는다.
      * @example
      * <Menu.Root trigger={<Button>메뉴 열기</Button>} />
      * <Menu.Root trigger={<Menu.SubmenuItem label="더보기" />} />
