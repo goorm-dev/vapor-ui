@@ -14,4 +14,5 @@ export const BORDER_RADIUS = {
     '700': calc.multiply(radiusFactorVar, '24px'),
     '800': calc.multiply(radiusFactorVar, '32px'),
     '900': calc.multiply(radiusFactorVar, '40px'),
+    circle: calc.multiply(radiusFactorVar, '999px'),
 };
