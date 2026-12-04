@@ -32,7 +32,6 @@ export const Default: Story = {
         size: 'md',
         type: 'default',
         description: '저장 공간에 여유가 있습니다.',
-        maxValueText: 0,
     },
     render: (args) => (
         <VStack $css={{ gap: '$200', width: '320px' }}>
