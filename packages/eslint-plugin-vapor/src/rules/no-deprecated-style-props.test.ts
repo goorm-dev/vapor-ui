@@ -67,8 +67,18 @@ describe('no-deprecated-style-props-rule', () => {
             {
                 code: `import * as Other from 'other-ui'; <Other.Box padding="8px" />;`,
             },
+            {
+                code: `import { Box } from '@vapor-ui/core'; function Demo({ Box }) { return <Box padding="8px" />; }`,
+            },
+            {
+                code: `import * as V from '@vapor-ui/core'; function Demo({ V }) { return <V.Box padding="8px" />; }`,
+            },
         ],
         invalid: [
+            {
+                code: `const Demo = () => <Box padding="$100" />; import { Box } from '@vapor-ui/core';`,
+                errors: [styleProp('padding')],
+            },
             {
                 code: `import { Box } from '@vapor-ui/core'; <Box padding="$100" />;`,
                 errors: [styleProp('padding')],

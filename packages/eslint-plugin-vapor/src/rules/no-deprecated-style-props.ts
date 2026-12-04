@@ -1,5 +1,4 @@
-import type { Rule } from 'eslint';
-import type { ImportDeclaration } from 'estree';
+import type { Rule, Scope } from 'eslint';
 import type { JSXOpeningElement } from 'estree-jsx';
 
 import { isJSXIdentifier, isJSXMemberExpression } from '~/utils/guard';
@@ -55,6 +54,13 @@ const PACKAGE_NAME = '@vapor-ui/core';
 const isVaporSource = (source: string) =>
     source === PACKAGE_NAME || source.startsWith(`${PACKAGE_NAME}/`);
 
+const findVariable = (scope: Scope.Scope | null, name: string) => {
+    for (; scope; scope = scope.upper) {
+        const variable = scope.set.get(name);
+        if (variable) return variable;
+    }
+};
+
 const pascalCase = (kebab: string) =>
     kebab.replace(/(^|-)([a-z0-9])/g, (_, __, char: string) => char.toUpperCase());
 
@@ -73,41 +79,7 @@ export const noDeprecatedStylePropsRule: Rule.RuleModule = {
         },
     },
     create(context: Rule.RuleContext) {
-        const importedComponents = new Map<string, string>();
-        const namespaces = new Set<string>();
-
         return {
-            ImportDeclaration(node: ImportDeclaration) {
-                const source = node.source.value;
-                if (typeof source !== 'string' || !isVaporSource(source)) return;
-
-                node.specifiers.forEach((specifier) => {
-                    switch (specifier.type) {
-                        case 'ImportSpecifier': {
-                            const { imported } = specifier;
-                            importedComponents.set(
-                                specifier.local.name,
-                                imported.type === 'Identifier'
-                                    ? imported.name
-                                    : String(imported.value),
-                            );
-                            break;
-                        }
-                        case 'ImportDefaultSpecifier': {
-                            const subpath = source.slice(PACKAGE_NAME.length + 1);
-                            importedComponents.set(
-                                specifier.local.name,
-                                subpath ? pascalCase(subpath) : specifier.local.name,
-                            );
-                            break;
-                        }
-                        case 'ImportNamespaceSpecifier':
-                            namespaces.add(specifier.local.name);
-                            break;
-                    }
-                });
-            },
-
             JSXOpeningElement(node: JSXOpeningElement) {
                 const segments: string[] = [];
                 let current = node.name;
@@ -117,17 +89,35 @@ export const noDeprecatedStylePropsRule: Rule.RuleModule = {
                     current = current.object;
                 }
                 if (!isJSXIdentifier(current)) return;
-                const root = current.name;
+
+                // Resolve through scope so hoisted imports count and shadowing locals don't.
+                const scope = context.sourceCode.getScope(
+                    node as unknown as Parameters<typeof context.sourceCode.getScope>[0],
+                );
+                const def = findVariable(scope, current.name)?.defs[0];
+                if (def?.type !== 'ImportBinding') return;
+
+                const source = def.parent.source.value;
+                if (typeof source !== 'string' || !isVaporSource(source)) return;
 
                 let parts: string[];
-                const importedName = importedComponents.get(root);
+                const specifier = def.node;
 
-                if (importedName !== undefined) {
-                    parts = [importedName, ...segments];
-                } else if (namespaces.has(root)) {
-                    parts = segments;
-                } else {
-                    return;
+                switch (specifier.type) {
+                    case 'ImportSpecifier': {
+                        const { imported } = specifier;
+                        const name =
+                            imported.type === 'Identifier' ? imported.name : String(imported.value);
+                        parts = [name, ...segments];
+                        break;
+                    }
+                    case 'ImportDefaultSpecifier': {
+                        const subpath = source.slice(PACKAGE_NAME.length + 1);
+                        parts = [subpath ? pascalCase(subpath) : current.name, ...segments];
+                        break;
+                    }
+                    default:
+                        parts = segments;
                 }
 
                 const isColorPalette = COLOR_PALETTE_COMPONENTS.has(parts.join('.'));
