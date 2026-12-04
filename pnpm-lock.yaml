@@ -19880,7 +19880,7 @@ snapshots:
       esbuild: 0.25.12
       esbuild-register: 3.6.0(esbuild@0.25.12)(supports-color@10.2.2)
       recast: 0.23.11
-      semver: 7.8.5
+      semver: 7.8.6
       ws: 8.21.3
     optionalDependencies:
       prettier: 3.9.10
@@ -19904,7 +19904,7 @@ snapshots:
       esbuild: 0.25.12
       esbuild-register: 3.6.0(esbuild@0.25.12)(supports-color@10.2.2)
       recast: 0.23.11
-      semver: 7.8.5
+      semver: 7.8.6
       ws: 8.21.3
     optionalDependencies:
       prettier: 3.9.10
@@ -19928,7 +19928,7 @@ snapshots:
       esbuild: 0.25.12
       esbuild-register: 3.6.0(esbuild@0.25.12)(supports-color@10.2.2)
       recast: 0.23.11
-      semver: 7.8.5
+      semver: 7.8.6
       ws: 8.21.3
     optionalDependencies:
       prettier: 3.9.10
@@ -19952,7 +19952,7 @@ snapshots:
       esbuild: 0.25.12
       esbuild-register: 3.6.0(esbuild@0.25.12)(supports-color@10.2.2)
       recast: 0.23.11
-      semver: 7.8.5
+      semver: 7.8.6
       ws: 8.21.3
     optionalDependencies:
       prettier: 3.9.10
