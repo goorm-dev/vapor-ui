@@ -54,10 +54,11 @@ const PACKAGE_NAME = '@vapor-ui/core';
 const isVaporSource = (source: string) =>
     source === PACKAGE_NAME || source.startsWith(`${PACKAGE_NAME}/`);
 
-const findVariable = (scope: Scope.Scope | null, name: string) => {
+// Skips TS type-only defs (type, interface, generic param): they share a name but not the runtime value.
+const findValueDef = (scope: Scope.Scope | null, name: string) => {
     for (; scope; scope = scope.upper) {
-        const variable = scope.set.get(name);
-        if (variable) return variable;
+        const def = scope.set.get(name)?.defs.find((d) => (d.type as string) !== 'Type');
+        if (def) return def;
     }
 };
 
@@ -94,8 +95,10 @@ export const noDeprecatedStylePropsRule: Rule.RuleModule = {
                 const scope = context.sourceCode.getScope(
                     node as unknown as Parameters<typeof context.sourceCode.getScope>[0],
                 );
-                const def = findVariable(scope, current.name)?.defs[0];
-                if (def?.type !== 'ImportBinding') return;
+                const def = findValueDef(scope, current.name);
+                // TS `import X = require(...)` is also an ImportBinding but has no `source`.
+                if (def?.type !== 'ImportBinding' || def.parent.type !== 'ImportDeclaration')
+                    return;
 
                 const source = def.parent.source.value;
                 if (typeof source !== 'string' || !isVaporSource(source)) return;

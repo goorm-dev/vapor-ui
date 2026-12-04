@@ -1,3 +1,4 @@
+import tsParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import { readFileSync } from 'node:fs';
 import { describe } from 'vitest';
@@ -191,6 +192,37 @@ describe('no-deprecated-style-props-rule', () => {
                 code: `import { Box } from '@vapor-ui/core'; <Box ${prop}="x" />;`,
                 errors: [styleProp(prop)],
             })),
+        ],
+    });
+
+    new RuleTester({
+        languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    }).run('no-deprecated-style-props (typescript)', noDeprecatedStylePropsRule, {
+        valid: [
+            {
+                code: `import Box = require('@vapor-ui/core'); <Box padding="8px" />;`,
+            },
+            {
+                code: `import * as V from '@vapor-ui/core'; import Box = V.Box; <Box padding="8px" />;`,
+            },
+        ],
+        invalid: [
+            {
+                code: `import { Box } from '@vapor-ui/core'; function Demo() { type Box = string; return <Box padding="8px" />; }`,
+                errors: [styleProp('padding')],
+            },
+            {
+                code: `import { Box } from '@vapor-ui/core'; function Demo<Box>() { return <Box padding="8px" />; }`,
+                errors: [styleProp('padding')],
+            },
+            {
+                code: `type Box = string; import { Box } from '@vapor-ui/core'; <Box padding="8px" />;`,
+                errors: [styleProp('padding')],
+            },
+            {
+                code: `interface Box {} import { Box } from '@vapor-ui/core'; <Box padding="8px" />;`,
+                errors: [styleProp('padding')],
+            },
         ],
     });
 });
