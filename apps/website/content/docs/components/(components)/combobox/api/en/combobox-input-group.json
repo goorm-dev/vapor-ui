@@ -1,0 +1,44 @@
+{
+    "name": "ComboboxInputGroup",
+    "description": "Combines `Combobox.InputGroupPrimitive`, `Combobox.InputIconPrimitive`, `Combobox.InputPrimitive`, and a clear button into a single part. The clear button is `Combobox.ClearPrimitive` at the top level, which clears the text and the selection, and `Combobox.ClearInputPrimitive` inside `Combobox.Popup`, which clears only the text. Use it at the top level so the input opens the popup, or as a direct child of `Combobox.Popup` to search from a `Combobox.Trigger`. Use the primitives to change what it holds. Renders a `<div>` element.",
+    "props": [
+        {
+            "name": "children",
+            "type": ["ReactNode"],
+            "detailedType": "ReactNode",
+            "required": false,
+            "description": "Not rendered: the group always holds the search icon, input, and clear button. Use `Combobox.InputGroupPrimitive` to compose custom content."
+        },
+        {
+            "name": "className",
+            "type": ["string", "function"],
+            "detailedType": "string | ((state: Combobox.InputGroup.State) => (string | undefined)) | undefined",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+        },
+        {
+            "name": "placeholder",
+            "type": ["string"],
+            "detailedType": "string | undefined",
+            "required": false,
+            "description": "Text shown in the input when it is empty. Defaults to `placeholder` on `Combobox.Root`, except inside `Combobox.Popup`, where there is no default."
+        },
+        {
+            "name": "style",
+            "type": ["React.CSSProperties", "function"],
+            "detailedType": "React.CSSProperties | ((state: Combobox.InputGroup.State) => (React.CSSProperties | undefined)) | undefined",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+        },
+        {
+            "name": "render",
+            "type": ["ReactElement", "function"],
+            "detailedType": "ReactElement | ((props: HTMLProps, state: Combobox.InputGroup.State) => ReactElement) | undefined",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+        }
+    ],
+    "typeRefs": {
+        "Combobox.InputGroup.State": "{\n  open: boolean;\n  disabled: boolean;\n  readOnly: boolean;\n  popupSide: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\" | null;\n  listEmpty: boolean;\n  placeholder: boolean;\n  touched: boolean;\n  dirty: boolean;\n  valid: boolean | null;\n  filled: boolean;\n  focused: boolean;\n}"
+    }
+}
