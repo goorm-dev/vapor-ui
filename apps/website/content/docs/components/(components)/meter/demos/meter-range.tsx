@@ -11,7 +11,7 @@ export default function MeterRange() {
         >
             <Meter.Label>저장 공간</Meter.Label>
             <Meter.Value />
-            <Meter.Track />
+            <Meter.Track $css={{ marginTop: '$100' }} />
         </Meter.Root>
     );
 }

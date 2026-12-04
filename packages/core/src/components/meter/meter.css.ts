@@ -1,5 +1,6 @@
 import type { RecipeVariants } from '@vanilla-extract/recipes';
 
+import { foregrounds } from '~/styles/mixins/foreground.css';
 import { componentRecipe, componentStyle } from '~/styles/mixins/layer-style.css';
 import { typography } from '~/styles/mixins/typography.css';
 import { vars } from '~/styles/themes.css';
@@ -8,7 +9,6 @@ export const root = componentStyle({
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr) auto',
     alignItems: 'start',
-    rowGap: vars.size.space['100'],
     columnGap: vars.size.space['150'],
     width: '100%',
 });
@@ -54,17 +54,24 @@ export const indicator = componentRecipe({
 
 export const label = componentStyle([
     typography({ style: 'subtitle1' }),
-    {
-        color: vars.color.foreground['normal'],
-    },
+    { color: vars.color.foreground['normal'] },
 ]);
 
 export const value = componentStyle([
-    typography({ style: 'subtitle1' }),
-    {
-        color: vars.color.foreground['secondary'],
-    },
+    typography({ style: 'body2' }),
+    { color: vars.color.foreground['hint'] },
 ]);
+
+export const description = componentRecipe({
+    base: typography({ style: 'subtitle1' }),
+    defaultVariants: { type: 'default' },
+    variants: {
+        type: {
+            default: [foregrounds({ color: 'secondary' })],
+            warning: [foregrounds({ color: 'danger' })],
+        },
+    },
+});
 
 export type TrackVariants = NonNullable<RecipeVariants<typeof track>>;
 export type IndicatorVariants = NonNullable<RecipeVariants<typeof indicator>>;
