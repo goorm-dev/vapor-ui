@@ -32,6 +32,52 @@ yarn add -D eslint-plugin-vapor
 > - [eslint-plugin-jsx-a11y guide](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y?tab=readme-ov-file#installation)
 > - [typescript-eslint guide](https://typescript-eslint.io/getting-started/#step-1-installation).
 
+## JSX Rules
+
+Lint JSX/TSX for accessibility and deprecated API usage on Vapor UI components. The `flat` preset enables every rule below as an error.
+
+### Usage
+
+```js
+// eslint.config.mjs
+import vapor from 'eslint-plugin-vapor';
+import { defineConfig } from 'eslint/config';
+
+export default defineConfig([vapor.configs.flat]);
+```
+
+### Rules
+
+| Rule                               | Severity in preset | Description                                                                                                   |
+| ---------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `vapor/icon-button-has-aria-label` | error              | Enforce `aria-label` prop on `IconButton` component                                                           |
+| `vapor/navigation-has-aria-label`  | error              | Enforce `aria-label` prop on `NavigationMenu.Root` and `Breadcrumb.Root` components                           |
+| `vapor/avatar-has-alt-text`        | error              | Enforce `alt` prop on `Avatar.Root` component when `src` prop is present                                      |
+| `vapor/dialog-should-have-title`   | error              | Enforce `Dialog.Popup` (and similar) to have an accessible name or contain a `Dialog.Title`                   |
+| `vapor/no-deprecated-style-props`  | error              | Disallow deprecated flat style props (`padding`, `gap`, `color`, ...) on Vapor components; use `$css` instead |
+
+#### `vapor/no-deprecated-style-props`
+
+Reports each of the 36 deprecated flat style props (`padding`, `gap`, `color`, `width`, ...) passed to a component imported from `@vapor-ui/core` or `@vapor-ui/core/<component>`. Aliased imports, namespace imports, and compound components such as `Dialog.Popup` are covered.
+
+```jsx
+import { Box } from '@vapor-ui/core';
+
+<Box padding="$100" />; // error
+<Box $css={{ padding: '$100' }} />; // ok
+```
+
+The rule only detects. It has no autofix and no suggestions, because tokens such as colors and `paddingX` / `paddingY` do not map one-to-one to `$css`. For `color` on `Button`, `IconButton`, `Badge`, and `Callout.Root`, the message points to the `colorPalette` prop for theme colors.
+
+To report it as a warning, or to turn it off, override the severity after the preset:
+
+```js
+export default defineConfig([
+    vapor.configs.flat,
+    { rules: { 'vapor/no-deprecated-style-props': 'warn' } }, // or 'off'
+]);
+```
+
 ## CSS Design-Token Rules
 
 Lint CSS files for correct use of Vapor design tokens. Requires [`@eslint/css`](https://github.com/eslint/css) (flat-config only).

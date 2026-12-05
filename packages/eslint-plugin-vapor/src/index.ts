@@ -3,6 +3,7 @@ import type { Rule } from 'eslint';
 import { altTextOnAvatarRule } from './rules/alt-text-on-avatar';
 import { ariaLabelOnIconButtonRule } from './rules/aria-label-on-icon-button';
 import { ariaLabelOnNavigationRule } from './rules/aria-label-on-navigation';
+import { noDeprecatedStylePropsRule } from './rules/no-deprecated-style-props';
 import { noInvalidDesignTokenRule } from './rules/no-invalid-design-token';
 import { preferDesignTokenRule } from './rules/prefer-design-token';
 import { shouldHaveTitleOnDialogRule } from './rules/should-have-title-on-dialog';
@@ -13,6 +14,7 @@ const rules = {
     'navigation-has-aria-label': ariaLabelOnNavigationRule,
     'avatar-has-alt-text': altTextOnAvatarRule,
     'dialog-should-have-title': shouldHaveTitleOnDialogRule,
+    'no-deprecated-style-props': noDeprecatedStylePropsRule,
     'no-invalid-design-token': noInvalidDesignTokenRule,
     'token-scope-mismatch': tokenScopeMismatchRule,
     'prefer-design-token': preferDesignTokenRule,
@@ -20,11 +22,12 @@ const rules = {
 
 type RuleName = `vapor/${keyof typeof rules}`;
 
-const a11yRecommended = {
+const recommended = {
     'vapor/icon-button-has-aria-label': 'error',
     'vapor/navigation-has-aria-label': 'error',
     'vapor/avatar-has-alt-text': 'error',
     'vapor/dialog-should-have-title': 'error',
+    'vapor/no-deprecated-style-props': 'error',
 } as Record<RuleName, 'error' | 'warn' | 'off'>;
 
 const cssRecommended = {
@@ -43,7 +46,7 @@ const plugin = {
         flat: {
             name: 'eslint-plugin-vapor/flat',
             plugins: {},
-            rules: a11yRecommended,
+            rules: recommended,
         },
         'flat/css': {
             name: 'eslint-plugin-vapor/flat/css',
@@ -53,7 +56,7 @@ const plugin = {
         legacy: {
             name: 'eslint-plugin-vapor/legacy',
             plugins: ['vapor'],
-            rules: a11yRecommended,
+            rules: recommended,
         },
     },
 };
