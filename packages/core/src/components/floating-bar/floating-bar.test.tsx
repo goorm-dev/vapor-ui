@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { cleanup, render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { describeConformance } from '~/test-utils/describe-conformance';
 
@@ -74,4 +75,49 @@ describe('FloatingBar', () => {
         <FloatingBar.Popup aria-label="Actions">Actions</FloatingBar.Popup>,
         () => ({ refInstanceof: HTMLDivElement, render: renderInRoot }),
     );
+
+    it('opens when the trigger is clicked', async () => {
+        const rendered = render(<FloatingBarTest />);
+
+        await userEvent.click(rendered.getByText('Open bar'));
+
+        expect(rendered.getByText('Close')).toBeInTheDocument();
+    });
+
+    it('closes when the close button is clicked', async () => {
+        const rendered = render(<FloatingBarTest defaultOpen />);
+        const close = rendered.getByText('Close');
+
+        await userEvent.click(close);
+
+        expect(close).not.toBeInTheDocument();
+    });
+
+    it('closes when the escape key is pressed', async () => {
+        const rendered = render(<FloatingBarTest defaultOpen />);
+        const close = rendered.getByText('Close');
+
+        await userEvent.keyboard('{Escape}');
+
+        expect(close).not.toBeInTheDocument();
+    });
+
+    it('calls onOpenChange and keeps the controlled open state', async () => {
+        const onOpenChange = vi.fn();
+        const rendered = render(<FloatingBarTest open onOpenChange={onOpenChange} />);
+
+        await userEvent.click(rendered.getByText('Close'));
+
+        expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
+        expect(rendered.getByText('Close')).toBeInTheDocument();
+    });
 });
+
+const FloatingBarTest = (props: FloatingBar.Root.Props) => (
+    <FloatingBar.Root {...props}>
+        <FloatingBar.Trigger>Open bar</FloatingBar.Trigger>
+        <FloatingBar.Popup aria-label="Actions">
+            <FloatingBar.Close>Close</FloatingBar.Close>
+        </FloatingBar.Popup>
+    </FloatingBar.Root>
+);
