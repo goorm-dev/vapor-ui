@@ -11,7 +11,7 @@ export default defineConfig({
         process.env.CI ? ['blob'] : ['html', { outputFolder: './__tests__/report' }],
         ['json', { outputFile: './__tests__/report/index.json' }],
     ],
-    use: { baseURL: BASE_URL, trace: 'on' },
+    use: { baseURL: BASE_URL, trace: (process.env.PW_TRACE || 'on') as 'on' },
     projects: [
         { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
         { name: 'safari', use: { ...devices['Desktop Safari'] } },
@@ -20,7 +20,11 @@ export default defineConfig({
     ],
 
     fullyParallel: true,
-    workers: process.env.CI ? 2 : undefined,
+    workers: process.env.PW_WORKERS
+        ? Number(process.env.PW_WORKERS)
+        : process.env.CI
+          ? 2
+          : undefined,
 
     webServer: {
         command: 'npx http-server -p 9999 ./storybook-static',

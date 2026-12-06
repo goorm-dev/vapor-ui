@@ -1,63 +1,60 @@
 name: 'Visual Regression'
+run-name: "vrt-bench ${{ inputs.combo }} r${{ inputs.round }}${{ inputs.update && ' update' || '' }}"
 
+# VAPOR-423 benchmark only. Do not merge.
+# Combos: A mac x4 (current) | B mac x3 | C linux docker x3 | D C + shard 2 | E linux chrome only
+#         F mac safari only | G linux single job x3 | H mac single job x3 | I G + trace retain-on-failure
 on:
     workflow_dispatch:
-    pull_request:
-        types:
-            - opened
-            - synchronize
-        paths:
-            - packages/core/src/**
-            - packages/composites/src/**
-            - apps/storybook/**
+        inputs:
+            combo:
+                type: choice
+                required: true
+                options: [A, B, C, D, E, F, G, H, I]
+            round:
+                type: string
+                default: '0'
+            update:
+                type: boolean
+                default: false
 
 permissions:
-    id-token: write
     contents: read
 
 env:
-    BUCKET_NAME: ${{ secrets.BUCKET_NAME }}
-    AWS_REGION: ${{ secrets.AWS_REGION }}
-    AWS_IAM_ROLE_NAME: ${{ secrets.AWS_IAM_ROLE_NAME }}
-    AWS_IAM_ROLE_SESSION_NAME: ${{ secrets.AWS_IAM_ROLE_SESSION_NAME }}
-    REPORT_PATH: ''
     TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
     TURBO_TEAM: ${{ vars.TURBO_TEAM }}
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
-    cancel-in-progress: true
+    group: vrt-bench-${{ github.run_id }}
 
 jobs:
     build-storybook:
-        runs-on: macos-latest
+        if: ${{ !contains(fromJSON('["G","H","I"]'), inputs.combo) }}
+        runs-on: ${{ contains(fromJSON('["C","D","E"]'), inputs.combo) && 'ubuntu-latest' || 'macos-latest' }}
         steps:
-            - name: Git clone the repository
-              uses: actions/checkout@v4
+            - uses: actions/checkout@v4
 
             - name: Install Dependencies
               uses: ./.github/composite/install
 
+            # --force simulates a PR that changed component source, so the build is never a cache hit here.
             - name: Build Storybook
-              run: pnpm build:storybook
+              run: pnpm build:storybook --force
 
     test:
-        runs-on: macos-latest
         needs: [build-storybook]
+        if: ${{ !cancelled() && needs.build-storybook.result != 'failure' }}
+        runs-on: ${{ matrix.os }}
+        container:
+            image: ${{ matrix.img }}
+            options: --user 1001 --ipc=host
         strategy:
             fail-fast: false
-            matrix:
-                shard:
-                    [
-                        { name: firefox, project: firefox },
-                        { name: safari, project: webkit },
-                        { name: chrome, project: chromium },
-                        { name: edge, project: chromium },
-                    ]
+            matrix: ${{ fromJSON('{"A":{"include":[{"os":"macos-latest","img":"","n":"firefox","p":"--project=firefox","install":"firefox","workers":"","trace":""},{"os":"macos-latest","img":"","n":"safari","p":"--project=safari","install":"webkit","workers":"","trace":""},{"os":"macos-latest","img":"","n":"chrome","p":"--project=chrome","install":"chromium","workers":"","trace":""},{"os":"macos-latest","img":"","n":"edge","p":"--project=edge","install":"chromium","workers":"","trace":""}]},"B":{"include":[{"os":"macos-latest","img":"","n":"firefox","p":"--project=firefox","install":"firefox","workers":"","trace":""},{"os":"macos-latest","img":"","n":"safari","p":"--project=safari","install":"webkit","workers":"","trace":""},{"os":"macos-latest","img":"","n":"chrome","p":"--project=chrome","install":"chromium","workers":"","trace":""}]},"C":{"include":[{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"firefox","p":"--project=firefox","install":"","workers":"","trace":""},{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"safari","p":"--project=safari","install":"","workers":"","trace":""},{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"chrome","p":"--project=chrome","install":"","workers":"","trace":""}]},"D":{"include":[{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"firefox-1of2","p":"--project=firefox --shard=1/2","install":"","workers":"","trace":""},{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"firefox-2of2","p":"--project=firefox --shard=2/2","install":"","workers":"","trace":""},{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"safari-1of2","p":"--project=safari --shard=1/2","install":"","workers":"","trace":""},{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"safari-2of2","p":"--project=safari --shard=2/2","install":"","workers":"","trace":""},{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"chrome-1of2","p":"--project=chrome --shard=1/2","install":"","workers":"","trace":""},{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"chrome-2of2","p":"--project=chrome --shard=2/2","install":"","workers":"","trace":""}]},"E":{"include":[{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"chrome","p":"--project=chrome","install":"","workers":"","trace":""}]},"F":{"include":[{"os":"macos-latest","img":"","n":"safari","p":"--project=safari","install":"webkit","workers":"","trace":""}]},"G":{"include":[{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"all","p":"--project=chrome --project=firefox --project=safari","install":"","workers":"4","trace":"","force":true}]},"H":{"include":[{"os":"macos-latest","img":"","n":"all","p":"--project=chrome --project=firefox --project=safari","install":"chromium firefox webkit","workers":"3","trace":"","force":true}]},"I":{"include":[{"os":"ubuntu-latest","img":"mcr.microsoft.com/playwright:v1.62.1-noble","n":"all","p":"--project=chrome --project=firefox --project=safari","install":"","workers":"4","trace":"retain-on-failure","force":true}]}}')[inputs.combo] }}
 
         steps:
-            - name: Git clone the repository
-              uses: actions/checkout@v4
+            - uses: actions/checkout@v4
               with:
                   fetch-depth: 0
 
@@ -65,21 +62,38 @@ jobs:
               uses: ./.github/composite/install
 
             - name: Install Playwright Browsers
-              run: pnpm storybook exec playwright install ${{ matrix.shard.project }}
+              if: ${{ matrix.install != '' }}
+              run: pnpm storybook exec playwright install ${{ matrix.install }}
 
-            - name: Build Storybook(cached)
-              run: pnpm build:storybook
+            - name: Build Storybook
+              run: pnpm build:storybook ${{ matrix.force && '--force' || '' }}
 
             - name: Run Playwright tests
-              run: pnpm storybook test:regressions --project="${{ matrix.shard.name }}"
+              env:
+                  PW_WORKERS: ${{ matrix.workers }}
+                  PW_TRACE: ${{ matrix.trace }}
+              run: pnpm storybook test:regressions ${{ matrix.p }} ${{ inputs.update && '--update-snapshots' || '' }}
 
-            - name: Upload blob report to GitHub Actions Artifacts
+            - name: Report stats
+              if: ${{ always() }}
+              working-directory: apps/storybook
+              run: node -e "const s=require('./__tests__/report/index.json').stats; console.log('::notice title=pw-stats::'+JSON.stringify(s))"
+
+            - name: Upload blob report
               if: ${{ !cancelled() }}
               uses: actions/upload-artifact@v4
               with:
-                  name: blob-report-${{ matrix.shard.name }}
+                  name: blob-report-${{ matrix.n }}
                   path: apps/storybook/blob-report
                   retention-days: 1
+
+            - name: Upload updated snapshots
+              if: ${{ inputs.update }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: snapshots-${{ matrix.n }}
+                  path: apps/storybook/__tests__/screenshots
+                  retention-days: 3
 
     merge-reports:
         if: ${{ !cancelled() }}
@@ -91,8 +105,7 @@ jobs:
             - name: Install Dependencies
               uses: ./.github/composite/install
 
-            - name: Download blob reports from GitHub Actions Artifacts
-              uses: actions/download-artifact@v4
+            - uses: actions/download-artifact@v4
               with:
                   path: all-blob-reports
                   pattern: blob-report-*
@@ -101,85 +114,8 @@ jobs:
             - name: Merge into HTML Report
               run: pnpm storybook exec playwright merge-reports -c ./playwright.merge.ts ../../all-blob-reports
 
-            - name: Upload HTML report
-              uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@v4
               with:
-                  name: html-report--attempt-${{ github.run_attempt }}
+                  name: html-report-${{ inputs.combo }}-r${{ inputs.round }}
                   path: apps/storybook/__tests__/report
-                  retention-days: 14
-
-            - name: Configure AWS Credentials
-              uses: aws-actions/configure-aws-credentials@v4
-              with:
-                  role-to-assume: ${{ env.AWS_IAM_ROLE_NAME }}
-                  role-session-name: ${{ env.AWS_IAM_ROLE_SESSION_NAME }}
-                  aws-region: ${{ env.AWS_REGION }}
-
-            - name: Set report path
-              run: |
-                  FORMATTED_BRANCH_NAME=$(echo "${{ github.ref_name }}" | tr '/' '-')
-                  echo "REPORT_PATH=${FORMATTED_BRANCH_NAME}" >> $GITHUB_ENV
-
-            - name: Upload Report to S3
-              run: |
-                  aws s3 rm s3://${{ env.BUCKET_NAME }}/${{ env.REPORT_PATH }} --recursive
-                  aws s3 cp './apps/storybook/__tests__/report/' s3://${{ env.BUCKET_NAME }}/${{ env.REPORT_PATH }} --recursive
-
-            - name: Post Test Result
-              id: playwright-summary
-              uses: daun/playwright-report-summary@v3
-              with:
-                  report-file: ./apps/storybook/__tests__/report/index.json
-                  report-url: http://${{ env.BUCKET_NAME }}/${{ env.REPORT_PATH }}/index.html
-                  create-comment: false
-
-            - name: Parse test results
-              id: parse-results
-              run: |
-                  # Parse the summary output to extract test statistics
-                  SUMMARY="${{ steps.playwright-summary.outputs.summary }}"
-
-                  # Extract passed count
-                  PASSED=$(echo "$SUMMARY" | grep -oE '\*\*[0-9]+ passed\*\*' | grep -oE '[0-9]+' || echo "0")
-
-                  # Extract failed count  
-                  FAILED=$(echo "$SUMMARY" | grep -oE '\*\*[0-9]+ failed\*\*' | grep -oE '[0-9]+' || echo "0")
-
-                  # Calculate total
-                  TOTAL=$((PASSED + FAILED))
-
-                  # Extract duration
-                  DURATION_RAW=$(echo "$SUMMARY" | grep -oE '[0-9]+ minute[s]?, [0-9]+ second[s]?' | head -1 || echo "Unknown")
-
-                  # Format duration
-                  if [[ "$DURATION_RAW" != "Unknown" ]]; then
-                      MINUTES=$(echo "$DURATION_RAW" | grep -oE '[0-9]+' | head -1)
-                      SECONDS=$(echo "$DURATION_RAW" | grep -oE '[0-9]+' | tail -1)
-                      DURATION="${MINUTES}m ${SECONDS}s"
-                  else
-                      DURATION="Unknown"
-                  fi
-
-                  # Resolve commit SHA (PR head on pull_request, otherwise github.sha)
-                  SHA_FULL="${{ github.sha }}"
-                  SHA_SHORT="${SHA_FULL:0:7}"
-
-                  echo "passed=$PASSED" >> $GITHUB_OUTPUT
-                  echo "failed=$FAILED" >> $GITHUB_OUTPUT
-                  echo "total=$TOTAL" >> $GITHUB_OUTPUT
-                  echo "duration=$DURATION" >> $GITHUB_OUTPUT
-                  echo "sha_full=$SHA_FULL" >> $GITHUB_OUTPUT
-                  echo "sha_short=$SHA_SHORT" >> $GITHUB_OUTPUT
-
-            - uses: marocchino/sticky-pull-request-comment@v2
-              with:
-                  message: |
-                      ${{ contains(needs.test.result, 'failure') && format('🚫 **{0} tests failed!**', steps.parse-results.outputs.failed) || '✅ **All tests passed!**' }}
-
-                      | Tests | Passed | Failed | Duration | Commit | Report |
-                      | :---- | :----- | :----- | :------- | :----- | :----- |
-                      | ${{ steps.parse-results.outputs.total }} | ${{ steps.parse-results.outputs.passed }} | ${{ steps.parse-results.outputs.failed }} | ${{ steps.parse-results.outputs.duration }} | [`${{ steps.parse-results.outputs.sha_short }}`](https://github.com/${{ github.repository }}/commit/${{ steps.parse-results.outputs.sha_full }}) | [Open report ↗︎](http://${{ env.BUCKET_NAME }}/${{ env.REPORT_PATH }}/index.html) |
-
-                      [Click here](https://github.com/goorm-dev/vapor-ui/actions/workflows/update-snapshots.yml) if you need to update snapshots.
-
-                  GITHUB_TOKEN: ${{ secrets.VAPOR_BOT_TOKEN }}
+                  retention-days: 7
