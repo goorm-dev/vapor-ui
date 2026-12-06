@@ -21,17 +21,6 @@ const tokens = {
     error: createGlobalVar('vapor-color-progressBar-indicator-background-error'),
 };
 
-/**
- * @deprecated Use the `--vapor-color-progressBar-indicator-*` tokens instead.
- * Each alias resolves to its new token, so overriding an alias no longer changes the indicator.
- */
-const deprecatedTokens = {
-    background: createGlobalVar('vapor-color-progressbar-indicator-background'),
-    gradientFrom: createGlobalVar('vapor-color-progressbar-indicator-background-gradientFrom'),
-    gradientTo: createGlobalVar('vapor-color-progressbar-indicator-background-gradientTo'),
-    error: createGlobalVar('vapor-color-progressbar-indicator-background-error'),
-};
-
 const flow = keyframes({
     to: { backgroundPositionX: '0%' },
 });
@@ -47,8 +36,6 @@ export const root = componentStyle({
     vars: {
         [tokens.background]: vars.color.background['primary'],
         [tokens.error]: vars.color.background['danger'],
-        [deprecatedTokens.background]: tokens.background,
-        [deprecatedTokens.error]: tokens.error,
     },
 });
 
@@ -58,8 +45,6 @@ globalStyle(`:root, [data-vapor-theme='light']`, {
             vars: {
                 [tokens.gradientFrom]: vars.color.blue['600'],
                 [tokens.gradientTo]: vars.color.blue['300'],
-                [deprecatedTokens.gradientFrom]: tokens.gradientFrom,
-                [deprecatedTokens.gradientTo]: tokens.gradientTo,
             },
         },
     },
@@ -71,8 +56,6 @@ globalStyle(`[data-vapor-theme='dark']`, {
             vars: {
                 [tokens.gradientFrom]: vars.color.blue['300'],
                 [tokens.gradientTo]: vars.color.blue['600'],
-                [deprecatedTokens.gradientFrom]: tokens.gradientFrom,
-                [deprecatedTokens.gradientTo]: tokens.gradientTo,
             },
         },
     },
