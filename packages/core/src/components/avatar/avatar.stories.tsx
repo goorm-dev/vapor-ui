@@ -15,7 +15,7 @@ type Story = StoryObj<typeof Avatar>;
 
 // An inline image keeps the Test Bed baseline independent of the network.
 const IMAGE_URL = `data:image/svg+xml,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#e5484d"/><circle cx="32" cy="25" r="11" fill="#fff"/><path d="M12 64c0-13 9-21 20-21s20 8 20 21z" fill="#fff"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#5b8def"/><circle cx="32" cy="25" r="11" fill="#fff"/><path d="M12 64c0-13 9-21 20-21s20 8 20 21z" fill="#fff"/></svg>',
 )}`;
 
 export const Default: Story = {
