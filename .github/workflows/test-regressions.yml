@@ -10,6 +10,8 @@ on:
             - packages/core/src/**
             - packages/composites/src/**
             - apps/storybook/**
+            - '!apps/storybook/__tests__/screenshots/*-darwin.png'
+            - .github/workflows/test-regressions.yml
 
 permissions:
     id-token: write
@@ -29,11 +31,26 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    build-storybook:
-        runs-on: macos-latest
+    # Each shard builds Storybook itself. A separate build job costs more than it saves
+    # because it repeats checkout and pnpm install on another runner.
+    test:
+        runs-on: ubuntu-latest
+        container:
+            image: mcr.microsoft.com/playwright:v1.62.1-noble
+            options: --user 1001 --ipc=host
+        strategy:
+            fail-fast: false
+            matrix:
+                project: [chrome, firefox, safari]
+        env:
+            HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
         steps:
+            # Test the PR head, not the merge commit, so Update Visual Snapshots can commit these images to the branch.
             - name: Git clone the repository
               uses: actions/checkout@v4
+              with:
+                  ref: ${{ env.HEAD_SHA }}
 
             - name: Install Dependencies
               uses: ./.github/composite/install
@@ -41,42 +58,28 @@ jobs:
             - name: Build Storybook
               run: pnpm build:storybook
 
-    test:
-        runs-on: macos-latest
-        needs: [build-storybook]
-        strategy:
-            fail-fast: false
-            matrix:
-                shard:
-                    [
-                        { name: firefox, project: firefox },
-                        { name: safari, project: webkit },
-                        { name: chrome, project: chromium },
-                    ]
-
-        steps:
-            - name: Git clone the repository
-              uses: actions/checkout@v4
-              with:
-                  fetch-depth: 0
-
-            - name: Install Dependencies
-              uses: ./.github/composite/install
-
-            - name: Install Playwright Browsers
-              run: pnpm storybook exec playwright install ${{ matrix.shard.project }}
-
-            - name: Build Storybook(cached)
-              run: pnpm build:storybook
-
             - name: Run Playwright tests
-              run: pnpm storybook test:regressions --project="${{ matrix.shard.name }}"
+              id: test
+              run: pnpm storybook test:regressions --project="${{ matrix.project }}"
+
+            - name: Collect candidate snapshots
+              if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+              run: node apps/storybook/scripts/snapshot-candidates.mjs collect --project ${{ matrix.project }} --platform linux --head-sha ${{ env.HEAD_SHA }} --out candidate-snapshots
+
+            - name: Upload candidate snapshots
+              if: ${{ !cancelled() }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: candidate-snapshots-${{ matrix.project }}
+                  path: candidate-snapshots
+                  if-no-files-found: ignore
+                  retention-days: 7
 
             - name: Upload blob report to GitHub Actions Artifacts
               if: ${{ !cancelled() }}
               uses: actions/upload-artifact@v4
               with:
-                  name: blob-report-${{ matrix.shard.name }}
+                  name: blob-report-${{ matrix.project }}
                   path: apps/storybook/blob-report
                   retention-days: 1
 

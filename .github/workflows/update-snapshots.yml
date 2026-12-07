@@ -2,46 +2,176 @@ name: 'Update Visual Snapshots'
 
 on:
     workflow_dispatch:
+        inputs:
+            mode:
+                description: 'promote reuses the images of the last Visual Regression run. recapture takes every snapshot again.'
+                type: choice
+                options: [promote, recapture]
+                default: promote
 
 permissions:
     contents: read
+    actions: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+    TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+    CANDIDATES: apps/storybook/scripts/snapshot-candidates.mjs
+    SCREENSHOTS: apps/storybook/__tests__/screenshots
 
 jobs:
-    update-snapshots:
+    prepare:
+        runs-on: ubuntu-latest
+        outputs:
+            head-sha: ${{ steps.head.outputs.sha }}
+            story-ids: ${{ steps.plan.outputs.story-ids }}
+        steps:
+            - name: Git clone the repository
+              uses: actions/checkout@v4
+
+            - name: Resolve branch HEAD
+              id: head
+              run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+            - name: Download candidates of the Visual Regression run for HEAD
+              if: ${{ inputs.mode == 'promote' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  SHA: ${{ steps.head.outputs.sha }}
+              run: |
+                  RUN=$(gh run list --workflow test-regressions.yml --commit "$SHA" --status completed --limit 1 --json databaseId --jq '.[0].databaseId')
+                  if [ -z "$RUN" ]; then
+                      echo "::error::No finished Visual Regression run for $SHA. Wait for it to finish, or run this workflow with mode recapture."
+                      exit 1
+                  fi
+                  if ! gh run download "$RUN" --pattern 'candidate-snapshots-*' --dir candidates; then
+                      echo "::error::Run $RUN has no candidate snapshots. Nothing changed, or they expired after 7 days. Run this workflow with mode recapture."
+                      exit 1
+                  fi
+
+            - name: Plan macOS WebKit capture
+              id: plan
+              if: ${{ inputs.mode == 'promote' }}
+              run: node "$CANDIDATES" plan --dir candidates --head-sha "${{ steps.head.outputs.sha }}" >> "$GITHUB_OUTPUT"
+
+            - name: Upload Linux candidates
+              if: ${{ inputs.mode == 'promote' }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: linux-candidates
+                  path: candidates
+                  retention-days: 1
+
+    capture-linux:
+        if: ${{ inputs.mode == 'recapture' }}
+        needs: [prepare]
+        runs-on: ubuntu-latest
+        container:
+            image: mcr.microsoft.com/playwright:v1.62.1-noble
+            options: --user 1001 --ipc=host
+        strategy:
+            fail-fast: true
+            matrix:
+                project: [chrome, firefox, safari]
+        steps:
+            - name: Git clone the repository
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ needs.prepare.outputs.head-sha }}
+
+            - name: Install Dependencies
+              uses: ./.github/composite/install
+
+            - name: Build Storybook
+              run: pnpm build:storybook
+
+            - name: Take Linux snapshots
+              run: |
+                  rm -f "$SCREENSHOTS"/*-${{ matrix.project }}-linux.png
+                  pnpm storybook test:regressions --project="${{ matrix.project }}" --update-snapshots
+
+            - name: Upload Linux snapshots
+              uses: actions/upload-artifact@v4
+              with:
+                  name: recapture-linux-${{ matrix.project }}
+                  path: ${{ env.SCREENSHOTS }}/*-${{ matrix.project }}-linux.png
+                  retention-days: 1
+
+    # PR checks run on Linux only, so the macOS WebKit baselines are refreshed here for the same stories.
+    capture-darwin:
+        if: ${{ inputs.mode == 'recapture' || needs.prepare.outputs.story-ids != '' }}
+        needs: [prepare]
         runs-on: macos-latest
         steps:
             - name: Git clone the repository
               uses: actions/checkout@v4
               with:
-                  fetch-depth: 0
-                  persist-credentials: false
+                  ref: ${{ needs.prepare.outputs.head-sha }}
 
             - name: Install Dependencies
               uses: ./.github/composite/install
 
             - name: Install Playwright Browsers
-              uses: ./.github/composite/browser-install
-              with:
-                  working-directory: apps/storybook
-
-            - name: Configure Git
-              run: |
-                  git config user.name "$(git log -n 1 --pretty=format:%an)"
-                  git config user.email "$(git log -n 1 --pretty=format:%ae)"
-
-            - name: Build Icons
-              run: pnpm --filter "@vapor-ui/icons..." build
+              run: pnpm storybook exec playwright install webkit
 
             - name: Build Storybook
               run: pnpm build:storybook
 
-            - name: Take a snapshot
+            - name: Take macOS WebKit snapshots
+              env:
+                  STORY_IDS: ${{ inputs.mode == 'promote' && needs.prepare.outputs.story-ids || '' }}
               run: |
-                  pnpm storybook test:regressions --update-snapshots
-                  git add apps/storybook/__tests__/screenshots
-                  git diff --cached --exit-code || git commit -m 'ci: update snapshots'
+                  if [ "${{ inputs.mode }}" = recapture ]; then rm -f "$SCREENSHOTS"/*-safari-darwin.png; fi
+                  pnpm storybook test:regressions --project=safari --update-snapshots
 
-            - name: Update Snapshots
+            - name: Upload macOS WebKit snapshots
+              uses: actions/upload-artifact@v4
+              with:
+                  name: darwin-snapshots
+                  path: ${{ env.SCREENSHOTS }}/*-safari-darwin.png
+                  retention-days: 1
+
+    commit:
+        needs: [prepare, capture-linux, capture-darwin]
+        if: ${{ !cancelled() && needs.prepare.result == 'success' && !contains(needs.*.result, 'failure') }}
+        runs-on: ubuntu-latest
+        steps:
+            - name: Git clone the repository
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ needs.prepare.outputs.head-sha }}
+                  persist-credentials: false
+
+            - name: Download snapshots
+              uses: actions/download-artifact@v4
+              with:
+                  path: artifacts
+
+            - name: Apply snapshots
+              env:
+                  HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+              run: |
+                  mkdir -p "$SCREENSHOTS"
+                  if [ "${{ inputs.mode }}" = recapture ]; then
+                      rm -f "$SCREENSHOTS"/*-linux.png "$SCREENSHOTS"/*-safari-darwin.png
+                      cp artifacts/recapture-linux-*/*.png "$SCREENSHOTS"/
+                  fi
+                  if [ -d artifacts/darwin-snapshots ]; then cp artifacts/darwin-snapshots/*.png "$SCREENSHOTS"/; fi
+                  if [ -d artifacts/linux-candidates ]; then node "$CANDIDATES" apply --dir artifacts/linux-candidates --head-sha "$HEAD_SHA"; fi
+
+            - name: Commit snapshots
+              run: |
+                  git config user.name "$(git log -n 1 --pretty=format:%an)"
+                  git config user.email "$(git log -n 1 --pretty=format:%ae)"
+                  git add -A "$SCREENSHOTS"
+                  git diff --cached --quiet || git commit -m 'ci: update snapshots'
+
+            # Pushing HEAD from the tested commit fails as non-fast-forward if the branch moved meanwhile.
+            - name: Push snapshots
               uses: ad-m/github-push-action@master
               with:
                   github_token: ${{ secrets.VAPOR_BOT_TOKEN }}
