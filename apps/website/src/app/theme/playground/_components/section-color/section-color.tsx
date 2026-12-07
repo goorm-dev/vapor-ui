@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import type { ColorThemeConfig } from '@vapor-ui/css-generator';
 
+import { appToastManager } from '~/providers';
 import { useCustomTheme } from '~/providers/theme';
 
 import { ColorPicker } from '../color-picker';
@@ -51,7 +52,18 @@ const SectionColor = () => {
             },
         };
 
-        applyColors(colorConfig);
+        try {
+            applyColors(colorConfig);
+        } catch (error) {
+            // Fixed id: picker drags fire this per move, so update one toast instead of stacking.
+            appToastManager.add({
+                id: 'primary-color-error',
+                title: '이 색은 primary로 쓸 수 없어요',
+                description: error instanceof Error ? error.message : String(error),
+                colorPalette: 'danger',
+                priority: 'high',
+            });
+        }
     };
 
     return (
