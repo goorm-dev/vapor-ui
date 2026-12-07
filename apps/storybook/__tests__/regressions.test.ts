@@ -2,13 +2,20 @@
 import { expect, test } from '@playwright/test';
 
 import manifest from '../storybook-static/index.json' with { type: 'json' };
+import { isTestBedStory } from './test-bed-stories.mjs';
 
 const targetComponent =
     process.env.COMPONENT ||
     process.argv.find((arg) => arg.startsWith('--component='))?.split('=')[1];
 
+const storyIds = process.env.STORY_IDS?.split(',').filter(Boolean);
+
 const filterStories = (stories) => {
-    let filtered = stories.filter((story) => story.name.startsWith('Test Bed'));
+    let filtered = stories.filter(isTestBedStory);
+
+    if (storyIds) {
+        filtered = filtered.filter((story) => storyIds.includes(story.id));
+    }
 
     if (targetComponent) {
         filtered = filtered.filter((story) =>
@@ -31,7 +38,6 @@ async function navigate(page, storybookUrl, id) {
 
         await page.goto(url);
         await page.waitForFunction(() => document.fonts.ready);
-        await page.waitForLoadState('networkidle');
         await page.waitForSelector('#storybook-root');
     } catch (error) {
         console.error(`Failed to navigate to story: ${id}`, error);
@@ -42,10 +48,10 @@ const visualStories = filterStories(Object.values(manifest.entries));
 const BASE_URL = 'http://localhost:9999';
 
 visualStories.forEach((story) => {
-    test(story.id, async ({ page }, meta) => {
-        await navigate(page, BASE_URL, meta.title);
+    test(story.id, async ({ page }) => {
+        await navigate(page, BASE_URL, story.id);
 
-        await expect(page).toHaveScreenshot({
+        await expect(page).toHaveScreenshot(`${story.id}.png`, {
             fullPage: true,
             animations: 'disabled',
         });
