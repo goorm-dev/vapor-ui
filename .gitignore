@@ -66,8 +66,5 @@ pr_body.md
 # Page docs packed into @vapor-ui/core on publish (pnpm --filter website docs:llms)
 packages/core/docs/
 
-# Code Connect templates and tables `figma-blueprint build` packs into core, composites and icons
-packages/*/figma-blueprint/
-
 # Python bytecode from running the reference script
 packages/color-generator/reference/__pycache__/
