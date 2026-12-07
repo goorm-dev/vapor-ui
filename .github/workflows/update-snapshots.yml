@@ -12,6 +12,7 @@ on:
 permissions:
     contents: read
     actions: read
+    pull-requests: read
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,6 +30,7 @@ jobs:
         outputs:
             head-sha: ${{ steps.head.outputs.sha }}
             story-ids: ${{ steps.plan.outputs.story-ids }}
+            base-sha: ${{ steps.plan.outputs.base-sha || steps.base.outputs.sha }}
         steps:
             - name: Git clone the repository
               uses: actions/checkout@v4
@@ -58,6 +60,15 @@ jobs:
               if: ${{ inputs.mode == 'promote' }}
               run: node "$CANDIDATES" plan --dir candidates --head-sha "${{ steps.head.outputs.sha }}" >> "$GITHUB_OUTPUT"
 
+            - name: Resolve base branch tip
+              id: base
+              if: ${{ inputs.mode == 'recapture' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  BASE_REF=$(gh pr view "$GITHUB_REF_NAME" --json baseRefName -q .baseRefName || true)
+                  if [ -n "$BASE_REF" ]; then echo "sha=$(git ls-remote origin "refs/heads/$BASE_REF" | cut -f1)" >> "$GITHUB_OUTPUT"; fi
+
             - name: Upload Linux candidates
               if: ${{ inputs.mode == 'promote' }}
               uses: actions/upload-artifact@v4
@@ -82,6 +93,15 @@ jobs:
               uses: actions/checkout@v4
               with:
                   ref: ${{ needs.prepare.outputs.head-sha }}
+                  fetch-depth: 0
+
+            - name: Merge the base branch
+              if: ${{ needs.prepare.outputs.base-sha != '' }}
+              env:
+                  BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
+              run: |
+                  git fetch --no-tags origin "$BASE_SHA"
+                  git -c user.name=vrt -c user.email=vrt@users.noreply.github.com merge --no-edit FETCH_HEAD
 
             - name: Install Dependencies
               uses: ./.github/composite/install
@@ -111,6 +131,15 @@ jobs:
               uses: actions/checkout@v4
               with:
                   ref: ${{ needs.prepare.outputs.head-sha }}
+                  fetch-depth: 0
+
+            - name: Merge the base branch
+              if: ${{ needs.prepare.outputs.base-sha != '' }}
+              env:
+                  BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
+              run: |
+                  git fetch --no-tags origin "$BASE_SHA"
+                  git -c user.name=vrt -c user.email=vrt@users.noreply.github.com merge --no-edit FETCH_HEAD
 
             - name: Install Dependencies
               uses: ./.github/composite/install

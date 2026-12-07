@@ -46,11 +46,10 @@ jobs:
             HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
         steps:
-            # Test the PR head, not the merge commit, so Update Visual Snapshots can commit these images to the branch.
             - name: Git clone the repository
               uses: actions/checkout@v4
               with:
-                  ref: ${{ env.HEAD_SHA }}
+                  fetch-depth: 2
 
             - name: Install Dependencies
               uses: ./.github/composite/install
@@ -64,7 +63,10 @@ jobs:
 
             - name: Collect candidate snapshots
               if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
-              run: node apps/storybook/scripts/snapshot-candidates.mjs collect --project ${{ matrix.project }} --platform linux --head-sha ${{ env.HEAD_SHA }} --out candidate-snapshots
+              run: |
+                  BASE_SHA=""
+                  if git rev-parse --verify -q HEAD^2 > /dev/null; then BASE_SHA=$(git rev-parse HEAD^1); fi
+                  node apps/storybook/scripts/snapshot-candidates.mjs collect --project "${{ matrix.project }}" --platform linux --head-sha "$HEAD_SHA" --base-sha "$BASE_SHA" --out candidate-snapshots
 
             - name: Upload candidate snapshots
               if: ${{ !cancelled() }}
