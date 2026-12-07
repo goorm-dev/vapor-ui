@@ -49,7 +49,7 @@ const readManifests = (dir, headSha) =>
             return { ...manifest, path };
         });
 
-function collect({ project, platform, 'head-sha': headSha, out }) {
+function collect({ project, platform, 'head-sha': headSha, 'base-sha': baseSha = '', out }) {
     const target = { project, platform };
     const updated = [];
     const added = [];
@@ -79,7 +79,7 @@ function collect({ project, platform, 'head-sha': headSha, out }) {
     }
     writeFileSync(
         join(out, 'manifest.json'),
-        JSON.stringify({ headSha, project, platform, updated, added, removed }, null, 4),
+        JSON.stringify({ headSha, baseSha, project, platform, updated, added, removed }, null, 4),
     );
     if (removed.length) {
         console.log(
@@ -90,11 +90,19 @@ function collect({ project, platform, 'head-sha': headSha, out }) {
 }
 
 function plan({ dir, 'head-sha': headSha }) {
+    const manifests = readManifests(dir, headSha);
+    const baseShas = new Set(manifests.map((manifest) => manifest.baseSha));
+    if (baseShas.size > 1) {
+        throw new Error(
+            `Manifests were taken on different base commits: ${[...baseShas].join(', ')}.`,
+        );
+    }
     const storyIds = new Set(
-        readManifests(dir, headSha).flatMap((manifest) =>
+        manifests.flatMap((manifest) =>
             [...manifest.updated, ...manifest.added].map((file) => storyIdOf(file, manifest)),
         ),
     );
+    console.log(`base-sha=${[...baseShas][0] ?? ''}`);
     console.log(`story-ids=${[...storyIds].sort().join(',')}`);
 }
 
@@ -123,6 +131,7 @@ const { values } = parseArgs({
         'head-sha': { type: 'string' },
         out: { type: 'string' },
         dir: { type: 'string' },
+        'base-sha': { type: 'string' },
     },
 });
 
