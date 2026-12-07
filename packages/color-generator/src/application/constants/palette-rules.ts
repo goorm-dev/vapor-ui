@@ -1,6 +1,6 @@
 /**
- * Inputs of the reference script (`reference/generate_palette.py`), copied as tables.
- * Change the script first, then these values and the fixtures.
+ * Inputs of the design team's palette script, copied as tables.
+ * Change the script first, then these values and `__tests__/fixtures.ts`.
  */
 import type { ColorScale, Mode, Scale } from '../../domain/models/scale';
 import type { HueAnchors } from '../../domain/models/theme';
