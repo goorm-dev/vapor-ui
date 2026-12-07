@@ -4,7 +4,7 @@ name: 'Visual Regression (macOS WebKit)'
 on:
     workflow_dispatch:
     push:
-        branches: [main]
+        branches: [main, VAPOR-427-e2e]
         paths:
             - packages/core/src/**
             - packages/composites/src/**
