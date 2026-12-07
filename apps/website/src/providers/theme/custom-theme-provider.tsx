@@ -119,8 +119,6 @@ const CustomThemeProvider = ({ children }: CustomThemeProviderProps) => {
     const generatedCSSRef = useRef<GeneratedCSSStore>({});
 
     const applyTheme = useCallback((partialConfig: CustomThemeConfig) => {
-        setCurrentConfig((prev) => ({ ...prev, ...partialConfig }));
-
         const updated: GeneratedCSSStore = { ...generatedCSSRef.current };
 
         if (partialConfig.colors) {
@@ -135,6 +133,7 @@ const CustomThemeProvider = ({ children }: CustomThemeProviderProps) => {
             updated.radius = generateRadiusCSS(partialConfig.radius);
         }
 
+        setCurrentConfig((prev) => ({ ...prev, ...partialConfig }));
         generatedCSSRef.current = updated;
         injectDynamicStyle(updated);
     }, []);

@@ -5,7 +5,7 @@ type Mode = 'light' | 'dark';
 const tokens = (result: ThemeResult, mode: Mode) =>
     mode === 'light' ? result.lightModeTokens : result.darkModeTokens;
 
-/** `{ color: { scale: 'RRGGBB' } }`, the reference fixture shape. */
+/** `{ color: { scale: 'RRGGBB' } }`, the `fixtures.ts` shape. */
 export const table = (result: ThemeResult, mode: Mode) =>
     Object.fromEntries(
         tokens(result, mode).palettes.map((p) => [

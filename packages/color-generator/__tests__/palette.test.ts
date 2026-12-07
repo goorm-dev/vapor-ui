@@ -1,37 +1,38 @@
 import { describe, expect, it } from 'vitest';
 
-import gray from '../reference/gray.figma.json';
-import reference from '../reference/palette.json';
-import referenceTeal from '../reference/palette.teal.json';
 import { BASE_COLOR_HEX, BASE_TOKENS, HUE_ANCHORS, generatePrimitiveColorPalette } from '../src';
 import { contrast, gamutChroma } from '../src/domain/color-math';
+import { GRAY, PALETTE, TEAL } from './fixtures';
 import { table } from './helpers';
 
 const COLOR_SCALES = ['050', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
-const BASE = Object.keys(reference.light);
+const BASE = Object.keys(PALETTE.light);
 
 const defaults = generatePrimitiveColorPalette();
 
 const without = (t: Record<string, unknown>, ...names: string[]) =>
     Object.fromEntries(Object.entries(t).filter(([name]) => !names.includes(name)));
 
-describe('reference script parity', () => {
-    it('matches every cell of reference/palette.json', () => {
-        expect(without(table(defaults, 'light'), 'gray')).toEqual(reference.light);
-        expect(without(table(defaults, 'dark'), 'gray')).toEqual(reference.dark);
+describe('design-approved palette', () => {
+    it('matches every cell of PALETTE', () => {
+        expect(without(table(defaults, 'light'), 'gray')).toEqual(PALETTE.light);
+        expect(without(table(defaults, 'dark'), 'gray')).toEqual(PALETTE.dark);
     });
 
-    it('matches reference/palette.teal.json for a one-HEX basic color', () => {
+    it('adds the TEAL row for a one-HEX basic color and keeps the rest', () => {
         const result = generatePrimitiveColorPalette({
             basicColors: [{ name: 'teal', hexcode: '#00838F' }],
         });
-        expect(without(table(result, 'light'), 'gray')).toEqual(referenceTeal.light);
-        expect(without(table(result, 'dark'), 'gray')).toEqual(referenceTeal.dark);
+        for (const mode of ['light', 'dark'] as const) {
+            const t = table(result, mode);
+            expect(t.teal).toEqual(TEAL[mode]);
+            expect(without(t, 'gray', 'teal')).toEqual(PALETTE[mode]);
+        }
     });
 
     it('matches the 24 Figma gray cells', () => {
-        expect(table(defaults, 'light').gray).toEqual(gray.light);
-        expect(table(defaults, 'dark').gray).toEqual(gray.dark);
+        expect(table(defaults, 'light').gray).toEqual(GRAY.light);
+        expect(table(defaults, 'dark').gray).toEqual(GRAY.dark);
     });
 
     it('finds the upper end of a split in-gamut chroma range (cobalt light-800)', () => {
@@ -67,7 +68,7 @@ describe('output shape', () => {
         const chip = defaults.lightModeTokens.palettes.find((p) => p.name === 'blue')!.chips['500'];
         expect(chip).toEqual({
             name: 'color-blue-500',
-            hex: `#${reference.light.blue['500'].toLowerCase()}`,
+            hex: `#${PALETTE.light.blue['500'].toLowerCase()}`,
             oklch: expect.stringMatching(/^oklch\(0\.\d+ 0\.\d+ \d+(\.\d+)?\)$/),
             codeSyntax: 'vapor-color-blue-500',
         });
@@ -124,10 +125,10 @@ describe('basic colors', () => {
             basicColors: [{ name: 'blue', hexcode: '#00838F' }],
         });
         expect(without(table(result, 'light'), 'blue', 'gray')).toEqual(
-            without(reference.light, 'blue'),
+            without(PALETTE.light, 'blue'),
         );
         expect(without(table(result, 'dark'), 'blue', 'gray')).toEqual(
-            without(reference.dark, 'blue'),
+            without(PALETTE.dark, 'blue'),
         );
     });
 });
@@ -177,7 +178,7 @@ describe('brand color', () => {
             for (const color of BASE.filter((c) => c !== 'blue'))
                 for (const s of ['050', '100', '200'])
                     expect(t[color][s], `${mode} ${color}-${s}`).toBe(
-                        reference[mode][color as 'red'][s as '050'],
+                        PALETTE[mode][color as 'red'][s as '050'],
                     );
         }
     });
