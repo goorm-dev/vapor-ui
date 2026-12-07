@@ -41,7 +41,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                project: [chrome, firefox, safari]
+                project: [chromium, firefox, webkit]
         env:
             HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 

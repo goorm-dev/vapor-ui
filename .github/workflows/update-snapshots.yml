@@ -76,7 +76,7 @@ jobs:
         strategy:
             fail-fast: true
             matrix:
-                project: [chrome, firefox, safari]
+                project: [chromium, firefox, webkit]
         steps:
             - name: Git clone the repository
               uses: actions/checkout@v4
@@ -125,14 +125,14 @@ jobs:
               env:
                   STORY_IDS: ${{ inputs.mode == 'promote' && needs.prepare.outputs.story-ids || '' }}
               run: |
-                  if [ "${{ inputs.mode }}" = recapture ]; then rm -f "$SCREENSHOTS"/*-safari-darwin.png; fi
-                  pnpm storybook test:regressions --project=safari --update-snapshots
+                  if [ "${{ inputs.mode }}" = recapture ]; then rm -f "$SCREENSHOTS"/*-webkit-darwin.png; fi
+                  pnpm storybook test:regressions --project=webkit --update-snapshots
 
             - name: Upload macOS WebKit snapshots
               uses: actions/upload-artifact@v4
               with:
                   name: darwin-snapshots
-                  path: ${{ env.SCREENSHOTS }}/*-safari-darwin.png
+                  path: ${{ env.SCREENSHOTS }}/*-webkit-darwin.png
                   retention-days: 1
 
     commit:
@@ -157,7 +157,7 @@ jobs:
               run: |
                   mkdir -p "$SCREENSHOTS"
                   if [ "${{ inputs.mode }}" = recapture ]; then
-                      rm -f "$SCREENSHOTS"/*-linux.png "$SCREENSHOTS"/*-safari-darwin.png
+                      rm -f "$SCREENSHOTS"/*-linux.png "$SCREENSHOTS"/*-webkit-darwin.png
                       cp artifacts/recapture-linux-*/*.png "$SCREENSHOTS"/
                   fi
                   if [ -d artifacts/darwin-snapshots ]; then cp artifacts/darwin-snapshots/*.png "$SCREENSHOTS"/; fi

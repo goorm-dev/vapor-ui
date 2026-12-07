@@ -14,8 +14,8 @@ export default defineConfig({
     use: { baseURL: BASE_URL, trace: 'retain-on-failure' },
     projects: [
         { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-        { name: 'safari', use: { ...devices['Desktop Safari'] } },
-        { name: 'chrome', use: { ...devices['Desktop Chrome'] } },
+        { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+        { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     ],
 
     fullyParallel: true,
