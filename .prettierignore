@@ -4,6 +4,8 @@ node_modules
 public
 pnpm-lock.yaml
 **/.source
+# Next build writes it; apps/website/.gitignore hides it from git but prettier reads only the root one.
+next-env.d.ts
 
 # figma-token-review 스킬의 데이터 자산.
 # vapor-ruleset.json은 build-ruleset.mjs가 JSON.stringify(2-space)로 생성하는 산출물이라

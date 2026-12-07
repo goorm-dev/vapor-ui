@@ -43,7 +43,9 @@ const brand = run({ type: 'set-brand', name: 'brand', hex: '#138aec' });
 // `#cf6017` puts mint-800 4.0° from yellow-800 in light only.
 const mint = run({ type: 'add-basic', name: 'mint', hex: '#cf6017' });
 
-describe('recommendHue', () => {
+// Each candidate hue regenerates the whole palette, and CI runs other packages' tests
+// alongside, so even the quick cases took 5x longer there (6.9 s against 1.4 s locally).
+describe('recommendHue', { timeout: 120_000 }, () => {
     it('returns null for a cell without a hue-gap warning', () => {
         expect(hueGapFlags(checksOf(initialDraft)).has('light red-500')).toBe(false);
         expect(recommendHue(initialDraft, { name: 'red', scale: '500' })).toBeNull();
@@ -96,7 +98,7 @@ describe('recommendHue', () => {
 
     // The search moves only the same-scale light cell, and dark 050–300 take the dark 400 hue,
     // so light 050 cannot reach dark 050. Moving the anchors can.
-    it('reports none for a dark-only hue gap', { timeout: 30_000 }, () => {
+    it('reports none for a dark-only hue gap', () => {
         const draft = run({ type: 'add-basic', name: 'mint', hex: '#179ecf' });
         const flags = hueGapFlags(checksOf(draft));
         expect(flags.has('dark mint-050')).toBe(true);
@@ -106,7 +108,7 @@ describe('recommendHue', () => {
 
     // Slow: the whole ±30° range is searched. Dark moves about 1/10 of the light hue, so a
     // 0.7° dark gap against the pinned brand cell cannot open.
-    it('reports none when no hue in range clears the gap', { timeout: 30_000 }, () => {
+    it('reports none when no hue in range clears the gap', () => {
         const draft = run({ type: 'set-brand', name: 'brand', hex: '#2a72e5' });
         expect(recommendHue(draft, { name: 'blue', scale: '400' })).toEqual({
             kind: 'none',
@@ -115,7 +117,7 @@ describe('recommendHue', () => {
     });
 
     // Three close cyans: moving y-050 off x-050 must not open a gap to blue-050 or blue-900.
-    it('never trades one warning for another', { timeout: 60_000 }, () => {
+    it('never trades one warning for another', () => {
         const draft = run(
             { type: 'add-basic', name: 'z', hex: '#1d9ec9' },
             { type: 'add-basic', name: 'y', hex: '#1d8dc9' },
