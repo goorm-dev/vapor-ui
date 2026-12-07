@@ -15,7 +15,7 @@ import { defineConfig } from 'rolldown';
 const inputs = generateInputs([
     'src/index.ts',
     'src/components/**/*.{ts,tsx}',
-    '!src/components/**/*.{figma,stories,test,spec}.*',
+    '!src/components/**/*.{stories,test,spec}.*',
 ]);
 
 // e.g., 'src/styles/foo.css' -> 'styles/foo.css'

@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import type { ColorThemeConfig } from '@vapor-ui/css-generator';
 
+import { appToastManager } from '~/providers';
 import { useCustomTheme } from '~/providers/theme';
 
 import { ColorPicker } from '../color-picker';
@@ -51,7 +52,20 @@ const SectionColor = () => {
             },
         };
 
-        applyColors(colorConfig);
+        try {
+            applyColors(colorConfig);
+        } catch {
+            // Fixed id: picker drags fire this per move, so update one toast instead of stacking.
+            // shortcut: copy assumes the grey-hue error, the only one a picker HEX can trigger; branch on the error once the engine throws others here.
+            appToastManager.add({
+                id: 'primary-color-error',
+                title: '채도가 더 높은 색을 선택해 주세요.',
+                description:
+                    '회색에 가까운 색으로는 Primary Color 팔레트를 만들 수 없어 이전 색을 유지합니다.',
+                colorPalette: 'danger',
+                priority: 'high',
+            });
+        }
     };
 
     return (

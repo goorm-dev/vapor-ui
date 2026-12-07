@@ -2,7 +2,7 @@
 
 Generates the Vapor primitive color palette for light and dark mode, and maps it to semantic tokens.
 
-The engine is a TypeScript port of the design team's reference script, [`reference/generate_palette.py`](./reference/generate_palette.py). With default input, the output matches the script's `palette.json` HEX for HEX. See [ADR-0003](../../docs/adr/0003-color-generator-hue-anchor-curve.md).
+The engine is a TypeScript port of the design team's palette script. With default input, the output matches the design-approved palette in [`__tests__/fixtures.ts`](./__tests__/fixtures.ts) HEX for HEX. See [ADR-0003](../../docs/adr/0003-color-generator-hue-anchor-curve.md).
 
 ## Installation
 
@@ -125,4 +125,4 @@ The `chroma` check reruns the engine's rule, not an approximation of it: the yel
 
 ## Changing the rules
 
-Change `reference/generate_palette.py` first, regenerate the fixtures (see [`reference/README.md`](./reference/README.md)), then update the port until `pnpm --filter @vapor-ui/color-generator test` passes.
+Get the new output from the design team's script and update `__tests__/fixtures.ts` first, then update the port until `pnpm --filter @vapor-ui/color-generator test` passes.

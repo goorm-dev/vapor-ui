@@ -2,7 +2,7 @@
 
 - **상태**: Accepted
 - **날짜**: 2026-11-20
-- **관련**: Notion "Foundation 컬러 팔레트 접근성 개선 (2)", "(3)", `generate_palette.py`
+- **관련**: Notion "Foundation 컬러 팔레트 접근성 개선 (2)", "(3)", 디자인 팀 `generate_palette.py`(저장소 밖에서 관리)
 
 ## Context
 
@@ -28,11 +28,11 @@ Leonardo와 culori 의존성을 제거합니다. 기준 스크립트의 알고�
 
 디자이너가 손으로 고치던 진한 warm 색조(red 900, orange 600·900, yellow 900)는 기본 앵커값으로 넣습니다. 색마다 HEX 하나를 받아 500 hue로 읽습니다. 기본 색은 자기 `BASE_COLOR_HEX`(기본 light 500 HEX) 대비 hue 차이만큼 자기 세 앵커를 평행 이동합니다. 그래서 보정된 곡선 모양이 유지되고, `BASE_COLOR_HEX`를 그대로 넣으면 기본 팔레트가 그대로 나옵니다. 그 밖의 이름은 500 hue가 가장 가까운 기본 색의 세 앵커를 빌려 같은 방식으로 이동합니다. OKLCH 채도 0.005 미만인 HEX는 hue가 없어 throw합니다. 세 앵커는 API로 받지 않습니다. 사용자는 `hueOverrides`로 칸 하나의 hue만 바꿉니다. 적용 순서는 앵커 → 곡선 → `hueOverrides`입니다.
 
-기준 스크립트의 `palette.json`을 golden fixture로 둡니다. 기본 입력에 대한 생성 결과는 이 fixture와 HEX가 완전히 같아야 합니다.
+기준 스크립트의 출력을 `packages/color-generator/__tests__/fixtures.ts`에 golden fixture로 둡니다. 기본 입력에 대한 생성 결과는 이 fixture와 HEX가 완전히 같아야 합니다.
 
 ## Consequences
 
-- 규칙이 바뀌면 Python 스크립트를 먼저 고칩니다. 그다음 TS 포팅과 fixture를 갱신합니다. 두 구현은 fixture 테스트로 동기화합니다.
+- 규칙이 바뀌면 디자인 팀이 스크립트를 먼저 고칩니다. 그 출력으로 fixture를 갱신하고 TS 포팅을 맞춥니다. 스크립트는 저장소에 없으므로 두 구현은 fixture 테스트로만 동기화합니다.
 - 연산 순서와 반올림 위치가 결과 HEX에 영향을 줍니다. 그래서 포팅할 때 "더 깔끔한" 수식으로 바꾸면 안 됩니다.
 - 외부 색 라이브러리 의존성이 없어집니다. 대신 색 변환 코드를 직접 유지보수해야 합니다.
 - 디자이너 보정값이 기본값이 되어, 기본 팔레트 HEX가 바뀝니다(light 69칸, dark 83칸). 디자이너는 진한 warm 색조를 더 손으로 고치지 않아도 됩니다. 새 보정은 앵커 표(`HUE_ANCHORS`)를 고쳐 넣습니다.

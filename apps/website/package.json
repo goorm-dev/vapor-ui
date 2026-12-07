@@ -18,7 +18,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@base-ui/react": "^1.8.0",
+        "@base-ui/react": "^1.9.0",
         "@radix-ui/react-collapsible": "^1.1.20",
         "@radix-ui/react-dialog": "^1.1.23",
         "@radix-ui/react-radio-group": "^1.4.7",
@@ -64,7 +64,7 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "eslint": "catalog:",
-        "postcss": "^8.5.33",
+        "postcss": "^8.5.34",
         "shiki": "^3.23.0",
         "tailwindcss": "^4.3.5",
         "tsx": "^4.23.15",

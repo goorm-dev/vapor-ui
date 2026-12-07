@@ -1,6 +1,6 @@
 /**
- * sRGB <-> OKLCH conversion and WCAG 2.x contrast, ported 1:1 from
- * `reference/generate_palette.py`. Operation order and rounding follow the script,
+ * sRGB <-> OKLCH conversion and WCAG 2.x contrast, ported 1:1 from the design team's
+ * palette script. Operation order and rounding follow the script,
  * so do not "simplify" a formula: a one-ulp change can flip a HEX digit.
  *
  * HEX values here are 6 uppercase digits without `#`, like the script.
