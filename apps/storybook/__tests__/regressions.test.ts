@@ -53,7 +53,8 @@ visualStories.forEach((story) => {
     test(story.id, async ({ page }) => {
         await navigate(page, BASE_URL, story.id);
 
-        await expect(page).toHaveScreenshot(`${story.id}.png`, {
+        // Playwright trims a string name past 60 characters in the actual file name; an array name keeps it whole.
+        await expect(page).toHaveScreenshot([`${story.id}.png`], {
             fullPage: true,
             animations: 'disabled',
         });
