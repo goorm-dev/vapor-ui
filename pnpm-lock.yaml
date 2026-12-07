@@ -191,7 +191,7 @@ importers:
         specifier: ^9.39.5
         version: 9.39.5
       '@playwright/test':
-        specifier: ^1.62.1
+        specifier: 1.62.1
         version: 1.62.1
       '@repo/eslint-config':
         specifier: workspace:*
@@ -1085,7 +1085,7 @@ importers:
         specifier: ^7.2.0
         version: 7.2.0
       playwright:
-        specifier: ^1.62.1
+        specifier: 1.62.1
         version: 1.62.1
       pngjs:
         specifier: ^7.0.0
