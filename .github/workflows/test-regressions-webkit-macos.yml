@@ -1,0 +1,141 @@
+name: 'Visual Regression (macOS WebKit)'
+
+# PR checks run on Linux only. Linux WebKit misses macOS text rendering, so main is checked here after merge.
+on:
+    workflow_dispatch:
+    push:
+        branches: [main]
+        paths:
+            - packages/core/src/**
+            - packages/composites/src/**
+            - apps/storybook/**
+            - .github/workflows/test-regressions-webkit-macos.yml
+
+permissions:
+    id-token: write
+    contents: write
+    pull-requests: write
+
+# Fixed group: every run writes the same sync branch, and only the latest commit matters.
+concurrency:
+    group: ${{ github.workflow }}
+    cancel-in-progress: true
+
+env:
+    BUCKET_NAME: ${{ secrets.BUCKET_NAME }}
+    TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+    TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+    SYNC_BRANCH: ci/update-macos-webkit-snapshots
+    CANDIDATES: apps/storybook/scripts/snapshot-candidates.mjs
+    SCREENSHOTS: apps/storybook/__tests__/screenshots
+
+jobs:
+    test:
+        runs-on: macos-latest
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - name: Git clone the repository
+              uses: actions/checkout@v4
+
+            - name: Install Dependencies
+              uses: ./.github/composite/install
+
+            - name: Install Playwright Browsers
+              run: pnpm storybook exec playwright install webkit
+
+            - name: Build Storybook
+              run: pnpm build:storybook
+
+            - name: Run Playwright tests
+              id: test
+              run: pnpm storybook test:regressions --project=webkit
+
+            # CI uses the blob reporter, so the HTML report is merged from the single blob.
+            - name: Merge into HTML Report
+              if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+              run: pnpm storybook exec playwright merge-reports -c ./playwright.merge.ts ./blob-report
+
+            - name: Upload HTML report
+              if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: html-report-webkit-macos--attempt-${{ github.run_attempt }}
+                  path: apps/storybook/__tests__/report
+                  retention-days: 14
+
+            - name: Configure AWS Credentials
+              if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+              uses: aws-actions/configure-aws-credentials@v4
+              with:
+                  role-to-assume: ${{ secrets.AWS_IAM_ROLE_NAME }}
+                  role-session-name: ${{ secrets.AWS_IAM_ROLE_SESSION_NAME }}
+                  aws-region: ${{ secrets.AWS_REGION }}
+
+            - name: Upload Report to S3
+              id: s3
+              if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+              run: |
+                  REPORT_PATH="webkit-macos-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
+                  aws s3 rm "s3://$BUCKET_NAME/$REPORT_PATH" --recursive
+                  aws s3 cp ./apps/storybook/__tests__/report/ "s3://$BUCKET_NAME/$REPORT_PATH" --recursive
+                  echo "url=http://$BUCKET_NAME/$REPORT_PATH/index.html" >> "$GITHUB_OUTPUT"
+
+            - name: Close stale sync pull request
+              if: ${{ !cancelled() && steps.test.outcome == 'success' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  STALE_PR=$(gh pr list --head "$SYNC_BRANCH" --base "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number // empty')
+                  if [[ -n "$STALE_PR" ]]; then
+                      gh pr close "$STALE_PR" --delete-branch --comment "Closing: macOS WebKit passes on $GITHUB_SHA, so these snapshots are no longer needed."
+                  fi
+
+            # Exits 1 when a baseline has no story, but the manifest is still written for the sync PR.
+            - name: Collect candidate snapshots
+              if: ${{ !cancelled() && steps.test.outcome == 'failure' }}
+              run: node "$CANDIDATES" collect --project webkit --platform darwin --head-sha "$GITHUB_SHA" --out candidates/webkit-darwin
+
+            - name: Open or update sync pull request
+              id: pr
+              if: ${{ !cancelled() && steps.test.outcome == 'failure' && hashFiles('candidates/**/manifest.json') != '' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REPORT_URL: ${{ steps.s3.outputs.url }}
+              run: |
+                  node "$CANDIDATES" apply --dir candidates --head-sha "$GITHUB_SHA"
+
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git switch -C "$SYNC_BRANCH"
+                  git add -A "$SCREENSHOTS"
+                  # The pre-commit hook would lint the whole workspace for an image-only commit.
+                  git commit --no-verify -m 'ci: update macOS WebKit snapshots'
+                  git push --force -u origin "$SYNC_BRANCH"
+
+                  RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                  BODY="macOS WebKit failed on $GITHUB_SHA ([run]($RUN_URL), [report](${REPORT_URL:-$RUN_URL})). This PR holds the images it took. Merge only if the diff is intended; otherwise fix the regression and this PR closes on the next passing run."
+                  EXISTING_PR=$(gh pr list --head "$SYNC_BRANCH" --base "$GITHUB_REF_NAME" --state open --json url --jq '.[0].url // empty')
+                  if [[ -n "$EXISTING_PR" ]]; then
+                      gh pr edit "$EXISTING_PR" --body "$BODY"
+                      echo "url=$EXISTING_PR" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "url=$(gh pr create --base "$GITHUB_REF_NAME" --head "$SYNC_BRANCH" --title 'ci: update macOS WebKit snapshots' --body "$BODY")" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Notify Slack on failure
+              if: ${{ failure() }}
+              env:
+                  SLACK_GDS_ALARM_WEBHOOK_URL: ${{ secrets.SLACK_GDS_ALARM_WEBHOOK_URL }}
+                  PR_URL: ${{ steps.pr.outputs.url }}
+                  REPORT_URL: ${{ steps.s3.outputs.url }}
+              run: |
+                  RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                  TEXT="❌ macOS WebKit 시각 회귀 테스트 실패 (\`$GITHUB_REF_NAME\` @ \`${GITHUB_SHA:0:7}\`)
+                  실행: <$RUN_URL|#$GITHUB_RUN_NUMBER>"
+                  if [[ -n "$REPORT_URL" ]]; then TEXT="$TEXT
+                  리포트: <$REPORT_URL|HTML 리포트>"; fi
+                  if [[ -n "$PR_URL" ]]; then TEXT="$TEXT
+                  동기화 PR: <$PR_URL|스냅숏 갱신 PR>"; fi
+                  jq -n --arg text "$TEXT" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_GDS_ALARM_WEBHOOK_URL"
