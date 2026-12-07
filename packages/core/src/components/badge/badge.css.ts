@@ -50,7 +50,7 @@ export const root = componentRecipe({
                 borderRadius: vars.size.borderRadius['300'],
             },
             pill: {
-                borderRadius: '9999px',
+                borderRadius: '0px',
             },
         },
 
