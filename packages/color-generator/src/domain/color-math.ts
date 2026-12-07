@@ -139,12 +139,34 @@ const topInGamut = (L: number, H: number, a: number, b: number) => {
     return lo <= hi ? hi : null;
 };
 
+// Keyed L → H → C. Number keys: a string key's float formatting cost more than the lookup saved.
+const gamutCache = new Map<number, Map<number, Map<number, number>>>();
+let gamutCacheSize = 0;
+const GAMUT_CACHE_LIMIT = 200_000;
+
 /**
  * Largest chroma <= C that stays in sRGB at fixed L and H. Blue hues have a split in-gamut
  * chroma range, so the search splits [0, C] where any channel turns and checks each
  * monotonic span from the top.
  */
 export const gamutChroma = (L: number, C: number, H: number) => {
+    if (gamutCacheSize >= GAMUT_CACHE_LIMIT) {
+        gamutCache.clear();
+        gamutCacheSize = 0;
+    }
+    let byH = gamutCache.get(L);
+    if (!byH) gamutCache.set(L, (byH = new Map()));
+    let byC = byH.get(H);
+    if (!byC) byH.set(H, (byC = new Map()));
+    let v = byC.get(C);
+    if (v === undefined) {
+        byC.set(C, (v = gamutChromaUncached(L, C, H)));
+        gamutCacheSize++;
+    }
+    return v;
+};
+
+const gamutChromaUncached = (L: number, C: number, H: number) => {
     if (inGamut(oklchToLinRgb(L, C, H))) return C;
     const cuts = [C, ...channelTurns(L, C, H), 0].sort((x, y) => y - x);
     for (let i = 0; i < cuts.length - 1; i++) {

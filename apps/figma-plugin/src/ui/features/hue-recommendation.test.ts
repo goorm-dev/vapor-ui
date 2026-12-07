@@ -43,9 +43,9 @@ const brand = run({ type: 'set-brand', name: 'brand', hex: '#138aec' });
 // `#cf6017` puts mint-800 4.0° from yellow-800 in light only.
 const mint = run({ type: 'add-basic', name: 'mint', hex: '#cf6017' });
 
-// Each candidate hue regenerates the whole palette, and CI runs other packages' tests
-// alongside, so even the quick cases took 5x longer there (6.9 s against 1.4 s locally).
-describe('recommendHue', { timeout: 120_000 }, () => {
+// A search regenerates the palette per candidate hue. The slowest case takes 1.7 s locally,
+// and CI ran 5x slower than that while other packages' tests ran alongside.
+describe('recommendHue', { timeout: 30_000 }, () => {
     it('returns null for a cell without a hue-gap warning', () => {
         expect(hueGapFlags(checksOf(initialDraft)).has('light red-500')).toBe(false);
         expect(recommendHue(initialDraft, { name: 'red', scale: '500' })).toBeNull();
