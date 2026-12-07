@@ -17,7 +17,7 @@ import { isTestBedStory } from '../__tests__/test-bed-stories.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SCREENSHOTS = join(ROOT, '__tests__/screenshots');
 const RESULTS = join(ROOT, '__tests__/results');
-const DARWIN = { project: 'safari', platform: 'darwin' };
+const DARWIN = { project: 'webkit', platform: 'darwin' };
 
 const suffixOf = ({ project, platform }) => `-${project}-${platform}.png`;
 const snapshotFile = (storyId, target) => storyId + suffixOf(target);
