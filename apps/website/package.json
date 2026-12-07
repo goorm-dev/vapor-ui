@@ -28,6 +28,7 @@
         "@vapor-ui/composites": "workspace:*",
         "@vapor-ui/core": "workspace:*",
         "@vapor-ui/css-generator": "workspace:*",
+        "@vapor-ui/design-tokens": "workspace:*",
         "@vapor-ui/icons": "workspace:*",
         "@vercel/analytics": "^1.6.1",
         "clsx": "^2.1.1",

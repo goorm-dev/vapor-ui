@@ -1,4 +1,9 @@
-import { createGlobalTheme, createGlobalThemeContract, globalStyle } from '@vanilla-extract/css';
+import {
+    createGlobalTheme,
+    createGlobalThemeContract,
+    createGlobalVar,
+    globalStyle,
+} from '@vanilla-extract/css';
 
 import { layers } from './layers.css';
 import {
@@ -38,6 +43,10 @@ const DARK_THEME_TOKENS = {
 /* -------------------------------------------------------------------------------------------------
  * CSS Variables
  * -----------------------------------------------------------------------------------------------*/
+
+// Registered here, not in a separate file, so `styles.css` (this file's CSS) ships the `@property` rules.
+createGlobalVar('vapor-scale-factor', { syntax: '<number>', inherits: true, initialValue: '1' });
+createGlobalVar('vapor-radius-factor', { syntax: '<number>', inherits: true, initialValue: '1' });
 
 const vars = createGlobalThemeContract(THEME_TOKENS, (_, path) => `vapor-${path.join('-')}`);
 

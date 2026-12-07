@@ -1,11 +1,3 @@
-import { calc } from '@vanilla-extract/css-utils';
+import { values } from '@vapor-ui/design-tokens';
 
-import { scaleFactorVar } from '~/styles/variables.css';
-
-export const LETTER_SPACING = {
-    '000': calc.multiply(scaleFactorVar, '0'),
-    '100': calc.multiply(scaleFactorVar, '-0.1px'),
-    '200': calc.multiply(scaleFactorVar, '-0.2px'),
-    '300': calc.multiply(scaleFactorVar, '-0.3px'),
-    '400': calc.multiply(scaleFactorVar, '-0.4px'),
-};
+export const LETTER_SPACING = values.typography.letterSpacing;

@@ -1,2 +1,8 @@
-export * from './basic-color';
-export * from './semantic-color';
+export {
+    BASE_BASIC_COLORS,
+    LIGHT_BASIC_COLORS,
+    DARK_BASIC_COLORS,
+    LIGHT_SEMANTIC_COLORS,
+    DARK_SEMANTIC_COLORS,
+    type BasicColorPalette,
+} from '@vapor-ui/design-tokens';
