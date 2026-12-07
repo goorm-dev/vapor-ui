@@ -13,7 +13,7 @@ const storyIds = process.env.STORY_IDS?.split(',').filter(Boolean);
 const filterStories = (stories) => {
     let filtered = stories.filter(isTestBedStory);
 
-    if (storyIds) {
+    if (storyIds?.length) {
         filtered = filtered.filter((story) => storyIds.includes(story.id));
     }
 
