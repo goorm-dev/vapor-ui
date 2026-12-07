@@ -54,12 +54,14 @@ const SectionColor = () => {
 
         try {
             applyColors(colorConfig);
-        } catch (error) {
+        } catch {
             // Fixed id: picker drags fire this per move, so update one toast instead of stacking.
+            // shortcut: copy assumes the grey-hue error, the only one a picker HEX can trigger; branch on the error once the engine throws others here.
             appToastManager.add({
                 id: 'primary-color-error',
-                title: '이 색은 primary로 쓸 수 없어요',
-                description: error instanceof Error ? error.message : String(error),
+                title: '채도가 더 높은 색을 선택해 주세요.',
+                description:
+                    '회색에 가까운 색으로는 Primary Color 팔레트를 만들 수 없어 이전 색을 유지합니다.',
                 colorPalette: 'danger',
                 priority: 'high',
             });
