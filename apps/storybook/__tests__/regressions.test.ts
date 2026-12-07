@@ -37,8 +37,10 @@ async function navigate(page, storybookUrl, id) {
         const url = getStoryUrl(storybookUrl, id);
 
         await page.goto(url);
+        await page.waitForSelector('#storybook-root > *');
         await page.waitForFunction(() => document.fonts.ready);
-        await page.waitForSelector('#storybook-root');
+        await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete));
+        await page.waitForLoadState('networkidle');
     } catch (error) {
         console.error(`Failed to navigate to story: ${id}`, error);
     }
