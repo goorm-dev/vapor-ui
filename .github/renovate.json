@@ -84,7 +84,6 @@
             "groupName": "Playwright",
             "matchPackageNames": ["@playwright/test", "playwright", "mcr.microsoft.com/playwright"],
             "labels": ["type: dependencies"],
-            "automerge": false,
             "dependencyDashboardApproval": false,
             "minimumReleaseAge": null
         }
