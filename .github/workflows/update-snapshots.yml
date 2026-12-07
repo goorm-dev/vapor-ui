@@ -183,13 +183,19 @@ jobs:
             - name: Apply snapshots
               env:
                   HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+                  STORY_IDS: ${{ needs.prepare.outputs.story-ids }}
               run: |
                   mkdir -p "$SCREENSHOTS"
                   if [ "${{ inputs.mode }}" = recapture ]; then
                       rm -f "$SCREENSHOTS"/*-linux.png "$SCREENSHOTS"/*-webkit-darwin.png
                       cp artifacts/recapture-linux-*/*.png "$SCREENSHOTS"/
                   fi
-                  if [ -d artifacts/darwin-snapshots ]; then cp artifacts/darwin-snapshots/*.png "$SCREENSHOTS"/; fi
+                  # The macOS capture ran on a merge with the base branch, so promote takes only the planned stories.
+                  if [ "${{ inputs.mode }}" = recapture ]; then
+                      cp artifacts/darwin-snapshots/*.png "$SCREENSHOTS"/
+                  else
+                      for id in ${STORY_IDS//,/ }; do cp "artifacts/darwin-snapshots/$id-webkit-darwin.png" "$SCREENSHOTS"/; done
+                  fi
                   if [ -d artifacts/linux-candidates ]; then node "$CANDIDATES" apply --dir artifacts/linux-candidates --head-sha "$HEAD_SHA"; fi
 
             - name: Commit snapshots
