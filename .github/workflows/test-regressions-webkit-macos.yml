@@ -16,9 +16,9 @@ permissions:
     contents: write
     pull-requests: write
 
-# Fixed group: every run writes the same sync branch, and only the latest commit matters.
+# Per-ref group: a newer run cancels the older one on the same ref, and a manual run on another branch never cancels main.
 concurrency:
-    group: ${{ github.workflow }}
+    group: ${{ github.workflow }}-${{ github.ref }}
     cancel-in-progress: true
 
 env:
@@ -83,7 +83,7 @@ jobs:
                   echo "url=http://$BUCKET_NAME/$REPORT_PATH/index.html" >> "$GITHUB_OUTPUT"
 
             - name: Close stale sync pull request
-              if: ${{ !cancelled() && steps.test.outcome == 'success' }}
+              if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.test.outcome == 'success' }}
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
@@ -94,12 +94,12 @@ jobs:
 
             # Exits 1 when a baseline has no story, but the manifest is still written for the sync PR.
             - name: Collect candidate snapshots
-              if: ${{ !cancelled() && steps.test.outcome == 'failure' }}
+              if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.test.outcome == 'failure' }}
               run: node "$CANDIDATES" collect --project webkit --platform darwin --head-sha "$GITHUB_SHA" --out candidates/webkit-darwin
 
             - name: Open or update sync pull request
               id: pr
-              if: ${{ !cancelled() && steps.test.outcome == 'failure' && hashFiles('candidates/**/manifest.json') != '' }}
+              if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.test.outcome == 'failure' && hashFiles('candidates/**/manifest.json') != '' }}
               env:
                   GH_TOKEN: ${{ github.token }}
                   REPORT_URL: ${{ steps.s3.outputs.url }}
@@ -125,7 +125,7 @@ jobs:
                   fi
 
             - name: Notify Slack on failure
-              if: ${{ failure() }}
+              if: ${{ failure() && github.ref == 'refs/heads/main' }}
               env:
                   SLACK_GDS_ALARM_WEBHOOK_URL: ${{ secrets.SLACK_GDS_ALARM_WEBHOOK_URL }}
                   PR_URL: ${{ steps.pr.outputs.url }}
