@@ -1,5 +1,5 @@
 // @ts-check
-import { configs as reactPackage } from '@repo/eslint-config/react-package';
+import { configs as reactPackage, restrictedSyntax } from '@repo/eslint-config/react-package';
 import { configs as storybook } from '@repo/eslint-config/storybook';
 import { configs as vanillaExtract } from '@repo/eslint-config/vanilla-extract';
 
@@ -20,10 +20,9 @@ export default [
         files: ['**/*.{test,spec}.{ts,tsx}'],
         ignores: ['src/test-utils/console*.ts'],
         rules: {
-            // Replaces the base config's entry, so `WithStatement` is repeated.
             'no-restricted-syntax': [
                 'error',
-                'WithStatement',
+                ...restrictedSyntax,
                 {
                     selector:
                         "CallExpression:matches([callee.name='spyOn'], [callee.property.name='spyOn'], [callee.property.value='spyOn']):matches([arguments.0.name='console'], [arguments.0.property.name='console'])",
