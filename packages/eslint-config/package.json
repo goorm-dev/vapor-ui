@@ -14,6 +14,9 @@
         "./import": "./import.js"
     },
     "main": "./index.js",
+    "scripts": {
+        "test": "node libs/vapor-local-plugin.test.js"
+    },
     "devDependencies": {
         "@antebudimir/eslint-plugin-vanilla-extract": "^1.17.0",
         "@eslint/compat": "^1.4.1",
