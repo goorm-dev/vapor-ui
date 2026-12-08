@@ -1,5 +1,5 @@
-import type { ConsoleCall, ConsoleExpectation } from './console';
-import { expectConsoleError, expectConsoleWarn, findConsoleViolations } from './console';
+import type { ConsoleCall, ConsoleExpectation } from './console.ts';
+import { expectConsoleError, expectConsoleWarn, findConsoleViolations } from './console.ts';
 
 const call = (
     level: ConsoleCall['level'],

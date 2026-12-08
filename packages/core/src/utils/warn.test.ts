@@ -1,4 +1,4 @@
-import { expectConsoleWarn } from '~/test-utils/console';
+import { expectConsoleWarn } from '@repo/test-utils/console';
 
 import { warn } from './warn';
 
