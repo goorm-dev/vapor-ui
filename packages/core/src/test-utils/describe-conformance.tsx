@@ -2,8 +2,10 @@ import type { ReactElement } from 'react';
 import { cloneElement, createElement, createRef } from 'react';
 
 import type { RenderResult } from '@testing-library/react';
-import { render as defaultRender, screen } from '@testing-library/react';
+import { act, render as defaultRender, screen } from '@testing-library/react';
 import { axe } from 'vitest-axe';
+
+import { sprinkles } from '~/styles/sprinkles.css';
 
 export type ConformanceTest = 'className' | 'style' | '$css' | 'ref' | 'render' | 'axe';
 
@@ -17,19 +19,31 @@ export interface ConformanceOptions {
 
 const TARGET_ID = 'conformance-target';
 
+const isFocusGuard = (root: Element, target: unknown[]) => {
+    const [selector] = target;
+    if (target.length !== 1 || typeof selector !== 'string') return false;
+
+    return (
+        root.ownerDocument.querySelector(selector)?.hasAttribute('data-base-ui-focus-guard') ===
+        true
+    );
+};
+
 export function describeConformance(
     element: ReactElement<Record<string, unknown>>,
     getOptions: () => ConformanceOptions,
 ) {
-    const mount = (props: Record<string, unknown> = {}) => {
+    // Positioners and image loading update state after render; letting them settle inside act keeps React from warning.
+    const mount = async (props: Record<string, unknown> = {}) => {
         const { render = defaultRender } = getOptions();
         const result = render(cloneElement(element, { 'data-testid': TARGET_ID, ...props }));
+        await act(async () => {});
 
         return { ...result, target: screen.getByTestId(TARGET_ID) };
     };
 
-    const baseline = () => {
-        const { target, unmount } = mount();
+    const baseline = async () => {
+        const { target, unmount } = await mount();
         const snapshot = {
             classes: [...target.classList],
             style: Object.fromEntries(
@@ -46,11 +60,11 @@ export function describeConformance(
         return snapshot;
     };
 
-    const tests: Record<ConformanceTest, () => void | Promise<void>> = {
-        className: () => {
-            const { classes } = baseline();
+    const tests: Record<ConformanceTest, () => Promise<void>> = {
+        className: async () => {
+            const { classes } = await baseline();
             const className = vi.fn(() => 'conformance-function-class');
-            const { target, unmount } = mount({ className });
+            const { target, unmount } = await mount({ className });
 
             expect(className).toHaveBeenCalledWith(expect.any(Object));
             expect([...target.classList]).toEqual(
@@ -58,15 +72,16 @@ export function describeConformance(
             );
             unmount();
 
-            expect([...mount({ className: 'conformance-string-class' }).target.classList]).toEqual(
+            const { target: stringTarget } = await mount({ className: 'conformance-string-class' });
+            expect([...stringTarget.classList]).toEqual(
                 expect.arrayContaining(['conformance-string-class', ...classes]),
             );
         },
 
-        style: () => {
-            const { style } = baseline();
+        style: async () => {
+            const { style } = await baseline();
             const styleFn = vi.fn(() => ({ outlineColor: 'rgb(1, 2, 3)' }));
-            const { target } = mount({ style: styleFn });
+            const { target } = await mount({ style: styleFn });
 
             expect(styleFn).toHaveBeenCalledWith(expect.any(Object));
             expect(target.style.outlineColor).toBe('rgb(1, 2, 3)');
@@ -75,35 +90,48 @@ export function describeConformance(
             }
         },
 
-        $css: () => {
-            const { classes } = baseline();
-            const { target } = mount({ $css: { zIndex: 7 } });
+        $css: async () => {
+            const { classes, style } = await baseline();
+            const { className, style: sprinklesStyle } = sprinkles({ zIndex: 7 });
+            const { target } = await mount({ $css: { zIndex: 7 } });
 
-            expect([...target.classList]).toEqual(expect.arrayContaining(classes));
-            expect(target.classList.length).toBeGreaterThan(classes.length);
+            expect([...target.classList]).toEqual(
+                expect.arrayContaining([...classes, ...className.split(' ').filter(Boolean)]),
+            );
+            for (const [name, value] of Object.entries({ ...style, ...sprinklesStyle })) {
+                expect(target.style.getPropertyValue(name)).toBe(String(value));
+            }
+            expect(target).not.toHaveAttribute('$css');
         },
 
-        ref: () => {
+        ref: async () => {
             const { refInstanceof } = getOptions();
             const ref = createRef<Element>();
-            const { target } = mount({ ref });
+            const { target } = await mount({ ref });
 
             expect(ref.current).toBeInstanceOf(refInstanceof);
             expect(ref.current).toBe(target);
         },
 
-        render: () => {
-            const { tagName } = baseline();
-            const { target } = mount({
+        render: async () => {
+            const { tagName } = await baseline();
+            const { target, unmount } = await mount({
                 render: (props: Record<string, unknown>) =>
                     createElement(tagName, { ...props, 'data-conformance-render': '' }),
             });
 
             expect(target).toHaveAttribute('data-conformance-render');
+            unmount();
+
+            const { target: elementTarget } = await mount({
+                render: createElement(tagName, { 'data-conformance-render': '' }),
+            });
+
+            expect(elementTarget).toHaveAttribute('data-conformance-render');
         },
 
         axe: async () => {
-            const { baseElement } = mount();
+            const { baseElement } = await mount();
 
             // `region` asks for page landmarks, which a single component does not own.
             const results = await axe(baseElement, { rules: { region: { enabled: false } } });
@@ -111,9 +139,12 @@ export function describeConformance(
             results.violations = results.violations
                 .map((violation) => ({
                     ...violation,
-                    nodes: violation.nodes.filter(
-                        (node) => !node.html.includes('data-base-ui-focus-guard'),
-                    ),
+                    nodes:
+                        violation.id === 'aria-hidden-focus'
+                            ? violation.nodes.filter(
+                                  (node) => !isFocusGuard(baseElement, node.target),
+                              )
+                            : violation.nodes,
                 }))
                 .filter((violation) => violation.nodes.length > 0);
 
