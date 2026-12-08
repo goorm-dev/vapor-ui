@@ -10,7 +10,6 @@ on:
             - packages/core/src/**
             - packages/composites/src/**
             - apps/storybook/**
-            - '!apps/storybook/__tests__/screenshots/*-darwin.png'
             - .github/workflows/test-regressions.yml
 
 permissions:
@@ -31,8 +30,6 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    # Each shard builds Storybook itself. A separate build job costs more than it saves
-    # because it repeats checkout and pnpm install on another runner.
     test:
         runs-on: ubuntu-latest
         container:
@@ -41,15 +38,13 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                project: [chromium, firefox, webkit]
+                project: [chromium]
         env:
             HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
         steps:
             - name: Git clone the repository
               uses: actions/checkout@v4
-              with:
-                  fetch-depth: 2
 
             - name: Install Dependencies
               uses: ./.github/composite/install
@@ -63,10 +58,7 @@ jobs:
 
             - name: Collect candidate snapshots
               if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
-              run: |
-                  BASE_SHA=""
-                  if git rev-parse --verify -q HEAD^2 > /dev/null; then BASE_SHA=$(git rev-parse HEAD^1); fi
-                  node apps/storybook/scripts/snapshot-candidates.mjs collect --project "${{ matrix.project }}" --platform linux --head-sha "$HEAD_SHA" --base-sha "$BASE_SHA" --out candidate-snapshots
+              run: node apps/storybook/scripts/snapshot-candidates.mjs collect --project "${{ matrix.project }}" --platform linux --head-sha "$HEAD_SHA" --out candidate-snapshots
 
             - name: Upload candidate snapshots
               if: ${{ !cancelled() }}

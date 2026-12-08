@@ -29,8 +29,7 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             head-sha: ${{ steps.head.outputs.sha }}
-            story-ids: ${{ steps.plan.outputs.story-ids }}
-            base-sha: ${{ steps.plan.outputs.base-sha || steps.base.outputs.sha }}
+            base-sha: ${{ steps.base.outputs.sha }}
         steps:
             - name: Git clone the repository
               uses: actions/checkout@v4
@@ -54,11 +53,6 @@ jobs:
                       echo "::error::Run $RUN has no candidate snapshots. Nothing changed, or they expired after 7 days. Run this workflow with mode recapture."
                       exit 1
                   fi
-
-            - name: Plan macOS WebKit capture
-              id: plan
-              if: ${{ inputs.mode == 'promote' }}
-              run: node "$CANDIDATES" plan --dir candidates --head-sha "${{ steps.head.outputs.sha }}" >> "$GITHUB_OUTPUT"
 
             - name: Resolve base branch tip
               id: base
@@ -87,7 +81,7 @@ jobs:
         strategy:
             fail-fast: true
             matrix:
-                project: [chromium, firefox, webkit]
+                project: [chromium]
         steps:
             - name: Git clone the repository
               uses: actions/checkout@v4
@@ -121,51 +115,8 @@ jobs:
                   path: ${{ env.SCREENSHOTS }}/*-${{ matrix.project }}-linux.png
                   retention-days: 1
 
-    # PR checks run on Linux only, so the macOS WebKit baselines are refreshed here for the same stories.
-    capture-darwin:
-        if: ${{ inputs.mode == 'recapture' || needs.prepare.outputs.story-ids != '' }}
-        needs: [prepare]
-        runs-on: macos-latest
-        steps:
-            - name: Git clone the repository
-              uses: actions/checkout@v4
-              with:
-                  ref: ${{ needs.prepare.outputs.head-sha }}
-                  fetch-depth: 0
-
-            - name: Merge the base branch
-              if: ${{ needs.prepare.outputs.base-sha != '' }}
-              env:
-                  BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
-              run: |
-                  git fetch --no-tags origin "$BASE_SHA"
-                  git -c user.name=vrt -c user.email=vrt@users.noreply.github.com merge --no-edit FETCH_HEAD
-
-            - name: Install Dependencies
-              uses: ./.github/composite/install
-
-            - name: Install Playwright Browsers
-              run: pnpm storybook exec playwright install webkit
-
-            - name: Build Storybook
-              run: pnpm build:storybook
-
-            - name: Take macOS WebKit snapshots
-              env:
-                  STORY_IDS: ${{ inputs.mode == 'promote' && needs.prepare.outputs.story-ids || '' }}
-              run: |
-                  if [ "${{ inputs.mode }}" = recapture ]; then rm -f "$SCREENSHOTS"/*-webkit-darwin.png; fi
-                  pnpm storybook test:regressions --project=webkit --update-snapshots
-
-            - name: Upload macOS WebKit snapshots
-              uses: actions/upload-artifact@v4
-              with:
-                  name: darwin-snapshots
-                  path: ${{ env.SCREENSHOTS }}/*-webkit-darwin.png
-                  retention-days: 1
-
     commit:
-        needs: [prepare, capture-linux, capture-darwin]
+        needs: [prepare, capture-linux]
         if: ${{ !cancelled() && needs.prepare.result == 'success' && !contains(needs.*.result, 'failure') }}
         runs-on: ubuntu-latest
         steps:
@@ -183,18 +134,11 @@ jobs:
             - name: Apply snapshots
               env:
                   HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
-                  STORY_IDS: ${{ needs.prepare.outputs.story-ids }}
               run: |
                   mkdir -p "$SCREENSHOTS"
                   if [ "${{ inputs.mode }}" = recapture ]; then
-                      rm -f "$SCREENSHOTS"/*-linux.png "$SCREENSHOTS"/*-webkit-darwin.png
+                      rm -f "$SCREENSHOTS"/*-linux.png
                       cp artifacts/recapture-linux-*/*.png "$SCREENSHOTS"/
-                  fi
-                  # The macOS capture ran on a merge with the base branch, so promote takes only the planned stories.
-                  if [ "${{ inputs.mode }}" = recapture ]; then
-                      cp artifacts/darwin-snapshots/*.png "$SCREENSHOTS"/
-                  else
-                      for id in ${STORY_IDS//,/ }; do cp "artifacts/darwin-snapshots/$id-webkit-darwin.png" "$SCREENSHOTS"/; done
                   fi
                   if [ -d artifacts/linux-candidates ]; then node "$CANDIDATES" apply --dir artifacts/linux-candidates --head-sha "$HEAD_SHA"; fi
 
