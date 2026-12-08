@@ -4,7 +4,8 @@
         "baseUrl": ".",
         "paths": {
             "~/*": ["./*"]
-        }
+        },
+        "types": ["vitest/globals"]
     },
     "include": ["."],
     "exclude": ["node_modules", "dist"]
