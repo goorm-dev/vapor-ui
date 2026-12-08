@@ -1,7 +1,10 @@
+import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { axe } from 'vitest-axe';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { Avatar } from '.';
 
@@ -10,6 +13,45 @@ const AvatarTest = (props: Avatar.Root.Props) => {
 };
 
 describe('Avatar', () => {
+    const renderInAvatar = (node: ReactElement) =>
+        render(
+            <Avatar.Root alt="User" src="https://example.com/user.png">
+                {node}
+            </Avatar.Root>,
+        );
+
+    describeConformance(<Avatar.Root alt="User" />, () => ({
+        refInstanceof: HTMLSpanElement,
+    }));
+    describeConformance(<Avatar.FallbackPrimitive />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => render(<Avatar.Root alt="User">{node}</Avatar.Root>),
+    }));
+
+    describe('Avatar.ImagePrimitive', () => {
+        class LoadedImage extends EventTarget {
+            src = '';
+            complete = true;
+            naturalWidth = 1;
+        }
+
+        let previousImage: typeof window.Image;
+
+        beforeAll(() => {
+            previousImage = window.Image;
+            (window.Image as unknown) = LoadedImage;
+        });
+
+        afterAll(() => {
+            window.Image = previousImage;
+        });
+
+        describeConformance(<Avatar.ImagePrimitive />, () => ({
+            refInstanceof: HTMLImageElement,
+            render: renderInAvatar,
+        }));
+    });
+
     const originalGlobalImage = window.Image;
 
     beforeAll(() => {

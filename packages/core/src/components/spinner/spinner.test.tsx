@@ -1,9 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Spinner } from './spinner';
 
 describe('Spinner', () => {
+    describeConformance(<Spinner />, () => ({ refInstanceof: HTMLSpanElement }));
+
     it('should have no a11y violations', async () => {
         const rendered = render(<Spinner />);
         const result = await axe(rendered.container);

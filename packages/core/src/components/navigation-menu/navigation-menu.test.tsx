@@ -1,5 +1,9 @@
+import type { ReactElement } from 'react';
+
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { NavigationMenu } from '.';
 
@@ -46,6 +50,202 @@ const NavigationMenuTest = (props: NavigationMenu.Root.Props) => {
 
 describe('<NavigationMenu.Root />', () => {
     afterEach(cleanup);
+
+    const menuItems = (
+        <>
+            <NavigationMenu.Item>
+                <NavigationMenu.Link href="#">Home</NavigationMenu.Link>
+            </NavigationMenu.Item>
+            <NavigationMenu.Item value="products">
+                <NavigationMenu.Trigger>Products</NavigationMenu.Trigger>
+                <NavigationMenu.Content>
+                    <NavigationMenu.Link href="#">Docs</NavigationMenu.Link>
+                </NavigationMenu.Content>
+            </NavigationMenu.Item>
+        </>
+    );
+    const popup = (
+        <NavigationMenu.PortalPrimitive>
+            <NavigationMenu.PositionerPrimitive>
+                <NavigationMenu.PopupPrimitive>
+                    <NavigationMenu.ViewportPrimitive />
+                </NavigationMenu.PopupPrimitive>
+            </NavigationMenu.PositionerPrimitive>
+        </NavigationMenu.PortalPrimitive>
+    );
+    const inRoot = (node: ReactElement, { open = false } = {}) =>
+        render(
+            <NavigationMenu.Root aria-label="Main" defaultValue={open ? 'products' : undefined}>
+                {node}
+            </NavigationMenu.Root>,
+        );
+    const inList = (node: ReactElement) =>
+        inRoot(<NavigationMenu.List>{node}</NavigationMenu.List>);
+    const inItem = (node: ReactElement) =>
+        inList(<NavigationMenu.Item value="products">{node}</NavigationMenu.Item>);
+    const withOpenPopup = (wrap: (node: ReactElement) => ReactElement) => (node: ReactElement) =>
+        inRoot(
+            <>
+                <NavigationMenu.List>{menuItems}</NavigationMenu.List>
+                {wrap(node)}
+            </>,
+            { open: true },
+        );
+
+    describe('conformance by part', () => {
+        describe('Root', () => {
+            describeConformance(
+                <NavigationMenu.Root aria-label="Main">
+                    <NavigationMenu.List>{menuItems}</NavigationMenu.List>
+                </NavigationMenu.Root>,
+                () => ({ refInstanceof: HTMLElement }),
+            );
+        });
+
+        describe('List', () => {
+            describeConformance(<NavigationMenu.List>{menuItems}</NavigationMenu.List>, () => ({
+                refInstanceof: HTMLUListElement,
+                render: inRoot,
+            }));
+        });
+
+        describe('Item', () => {
+            describeConformance(
+                <NavigationMenu.Item>
+                    <NavigationMenu.Link href="#">Home</NavigationMenu.Link>
+                </NavigationMenu.Item>,
+                () => ({ refInstanceof: HTMLLIElement, render: inList }),
+            );
+        });
+
+        describe('Link', () => {
+            describeConformance(<NavigationMenu.Link href="#">Home</NavigationMenu.Link>, () => ({
+                refInstanceof: HTMLAnchorElement,
+                render: inItem,
+            }));
+        });
+
+        describe('TriggerPrimitive', () => {
+            describeConformance(
+                <NavigationMenu.TriggerPrimitive>Products</NavigationMenu.TriggerPrimitive>,
+                () => ({ refInstanceof: HTMLButtonElement, render: inItem }),
+            );
+        });
+
+        describe('TriggerIndicatorPrimitive', () => {
+            describeConformance(<NavigationMenu.TriggerIndicatorPrimitive />, () => ({
+                refInstanceof: HTMLSpanElement,
+                render: (node) =>
+                    inItem(
+                        <NavigationMenu.TriggerPrimitive>
+                            Products
+                            {node}
+                        </NavigationMenu.TriggerPrimitive>,
+                    ),
+            }));
+        });
+
+        describe('Trigger', () => {
+            describeConformance(<NavigationMenu.Trigger>Products</NavigationMenu.Trigger>, () => ({
+                refInstanceof: HTMLButtonElement,
+                render: inItem,
+            }));
+        });
+
+        describe('Content', () => {
+            describeConformance(
+                <NavigationMenu.Content>
+                    <NavigationMenu.Link href="#">Docs</NavigationMenu.Link>
+                </NavigationMenu.Content>,
+                () => ({
+                    refInstanceof: HTMLDivElement,
+                    render: (node) =>
+                        inRoot(
+                            <>
+                                <NavigationMenu.List>
+                                    <NavigationMenu.Item value="products">
+                                        <NavigationMenu.Trigger>Products</NavigationMenu.Trigger>
+                                        {node}
+                                    </NavigationMenu.Item>
+                                </NavigationMenu.List>
+                                {popup}
+                            </>,
+                            { open: true },
+                        ),
+                }),
+            );
+        });
+
+        describe('PortalPrimitive', () => {
+            describeConformance(
+                <NavigationMenu.PortalPrimitive>
+                    <NavigationMenu.PositionerPrimitive>
+                        <NavigationMenu.PopupPrimitive>
+                            <NavigationMenu.ViewportPrimitive />
+                        </NavigationMenu.PopupPrimitive>
+                    </NavigationMenu.PositionerPrimitive>
+                </NavigationMenu.PortalPrimitive>,
+                () => ({
+                    refInstanceof: HTMLDivElement,
+                    render: withOpenPopup((node) => node),
+                }),
+            );
+        });
+
+        describe('PositionerPrimitive', () => {
+            describeConformance(
+                <NavigationMenu.PositionerPrimitive>
+                    <NavigationMenu.PopupPrimitive>
+                        <NavigationMenu.ViewportPrimitive />
+                    </NavigationMenu.PopupPrimitive>
+                </NavigationMenu.PositionerPrimitive>,
+                () => ({
+                    refInstanceof: HTMLDivElement,
+                    render: withOpenPopup((node) => (
+                        <NavigationMenu.PortalPrimitive>{node}</NavigationMenu.PortalPrimitive>
+                    )),
+                }),
+            );
+        });
+
+        describe('PopupPrimitive', () => {
+            describeConformance(
+                <NavigationMenu.PopupPrimitive>
+                    <NavigationMenu.ViewportPrimitive />
+                </NavigationMenu.PopupPrimitive>,
+                () => ({
+                    refInstanceof: HTMLElement,
+                    render: withOpenPopup((node) => (
+                        <NavigationMenu.PortalPrimitive>
+                            <NavigationMenu.PositionerPrimitive>
+                                {node}
+                            </NavigationMenu.PositionerPrimitive>
+                        </NavigationMenu.PortalPrimitive>
+                    )),
+                }),
+            );
+        });
+
+        describe('ViewportPrimitive', () => {
+            describeConformance(<NavigationMenu.ViewportPrimitive />, () => ({
+                refInstanceof: HTMLDivElement,
+                render: withOpenPopup((node) => (
+                    <NavigationMenu.PortalPrimitive>
+                        <NavigationMenu.PositionerPrimitive>
+                            <NavigationMenu.PopupPrimitive>{node}</NavigationMenu.PopupPrimitive>
+                        </NavigationMenu.PositionerPrimitive>
+                    </NavigationMenu.PortalPrimitive>
+                )),
+            }));
+        });
+
+        describe('Viewport', () => {
+            describeConformance(<NavigationMenu.Viewport />, () => ({
+                refInstanceof: HTMLDivElement,
+                render: withOpenPopup((node) => node),
+            }));
+        });
+    });
 
     /**
      * FIXME
