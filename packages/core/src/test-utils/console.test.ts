@@ -14,7 +14,7 @@ const call = (
 const expectation = (
     level: ConsoleExpectation['level'],
     pattern: ConsoleExpectation['pattern'],
-): ConsoleExpectation => ({ level, pattern, calls: [] });
+) => ({ level, pattern });
 
 describe('findConsoleViolations', () => {
     it('reports a call no expectation declared', () => {
@@ -29,33 +29,22 @@ describe('findConsoleViolations', () => {
         ]);
     });
 
-    it('matches a string as a substring and collects the call arguments', () => {
-        const declared = expectation('warn', 'deprecated');
-
+    it('matches a string as a substring', () => {
         expect(
-            findConsoleViolations([call('warn', 'this is deprecated now', ['a', 1])], [declared]),
+            findConsoleViolations(
+                [call('warn', 'this is deprecated now')],
+                [expectation('warn', 'deprecated')],
+            ),
         ).toEqual([]);
-        expect(declared.calls).toEqual([['a', 1]]);
     });
 
     it('matches a RegExp, including one with the global flag', () => {
-        const declared = expectation('error', /code \d+/g);
-
         expect(
-            findConsoleViolations([call('error', 'code 1'), call('error', 'code 2')], [declared]),
+            findConsoleViolations(
+                [call('error', 'code 1'), call('error', 'code 2')],
+                [expectation('error', /code \d+/g)],
+            ),
         ).toEqual([]);
-        expect(declared.calls).toHaveLength(2);
-    });
-
-    it('gives a call to every expectation that matches it', () => {
-        const broad = expectation('warn', 'deprecated');
-        const narrow = expectation('warn', 'deprecated prop foo');
-
-        expect(
-            findConsoleViolations([call('warn', 'deprecated prop foo')], [broad, narrow]),
-        ).toEqual([]);
-        expect(broad.calls).toEqual([['deprecated prop foo']]);
-        expect(narrow.calls).toEqual([['deprecated prop foo']]);
     });
 
     it('does not match a call of another level', () => {
@@ -84,6 +73,31 @@ describe('console guard', () => {
         console.error('declared error');
 
         expect(calls).toHaveLength(1);
+    });
+
+    it('returns the arguments of a call made before the declaration', () => {
+        console.warn('early', 1);
+
+        expect(expectConsoleWarn('early').calls).toEqual([['early', 1]]);
+    });
+
+    it('gives a call to every expectation that matches it', () => {
+        const broad = expectConsoleWarn('deprecated');
+        const narrow = expectConsoleWarn('deprecated prop foo');
+
+        console.warn('deprecated prop foo');
+
+        expect(broad.calls).toEqual([['deprecated prop foo']]);
+        expect(narrow.calls).toEqual([['deprecated prop foo']]);
+    });
+
+    it('collects every call a global RegExp matches', () => {
+        const { calls } = expectConsoleError(/code \d+/g);
+
+        console.error('code 1');
+        console.error('code 2');
+
+        expect(calls).toHaveLength(2);
     });
 });
 
