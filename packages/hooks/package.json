@@ -43,16 +43,24 @@
         "build": "tsup",
         "clean": "rimraf dist .turbo node_modules",
         "lint": "eslint ./src",
+        "test": "vitest --run",
+        "test:watch": "vitest",
         "typecheck": "tsc --noEmit"
     },
     "devDependencies": {
         "@repo/eslint-config": "workspace:*",
+        "@repo/test-utils": "workspace:*",
         "@repo/typescript-config": "workspace:*",
+        "@testing-library/react": "^16.3.3",
         "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
         "eslint": "catalog:",
+        "happy-dom": "^21.0.4",
         "react": "catalog:",
+        "react-dom": "catalog:",
         "tsup": "^8.5.1",
-        "typescript": "catalog:"
+        "typescript": "catalog:",
+        "vitest": "catalog:"
     },
     "peerDependencies": {
         "react": "^17.0.0 || ^18.0.0 || ^19.0.0"
