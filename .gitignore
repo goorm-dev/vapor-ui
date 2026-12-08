@@ -65,3 +65,6 @@ pr_body.md
 
 # Page docs packed into @vapor-ui/core on publish (pnpm --filter website docs:llms)
 packages/core/docs/
+
+# VRT baselines are Linux chromium only. Local macOS runs write these.
+apps/storybook/__tests__/screenshots/*-darwin.png
