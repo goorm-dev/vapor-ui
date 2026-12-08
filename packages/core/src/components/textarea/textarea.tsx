@@ -72,10 +72,16 @@ export const Textarea = forwardRef<HTMLElement, Textarea.Props>((props, ref) => 
         [disabled, readOnly, required, invalid],
     );
 
+    // BaseField.Control calls a function `render` with its own state, so close over the part state.
+    const controlRender =
+        typeof render === 'function'
+            ? (renderProps: React.ComponentPropsWithRef<'textarea'>) => render(renderProps, state)
+            : (render ?? <textarea />);
+
     return useRenderElement({
         ref: composedRef,
         state,
-        render: render || <BaseField.Control render={<textarea />} />,
+        render: <BaseField.Control render={controlRender} />,
         props: {
             ...(isControlled ? { value } : { defaultValue }),
             'aria-invalid': invalid,
