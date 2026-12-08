@@ -27,17 +27,14 @@ function getStoryUrl(storybookUrl: string, id: string): string {
 }
 
 async function navigate(page, storybookUrl, id) {
-    try {
-        const url = getStoryUrl(storybookUrl, id);
-
-        await page.goto(url);
-        await page.waitForSelector('#storybook-root > *');
-        await page.waitForFunction(() => document.fonts.ready);
-        await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete));
-        await page.waitForLoadState('networkidle');
-    } catch (error) {
-        console.error(`Failed to navigate to story: ${id}`, error);
-    }
+    await page.goto(getStoryUrl(storybookUrl, id));
+    await page.waitForSelector('body.sb-show-main');
+    await page.waitForFunction(() => document.fonts.ready);
+    await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete));
+    await page.waitForLoadState('networkidle');
+    // A story that throws still gets sb-show-main for a moment, then Storybook swaps it for sb-show-errordisplay.
+    // Only the settled state tells a healthy story from the error page.
+    await expect(page.locator('body.sb-show-main:not(.sb-show-errordisplay)')).toHaveCount(1);
 }
 
 const visualStories = filterStories(Object.values(manifest.entries));
