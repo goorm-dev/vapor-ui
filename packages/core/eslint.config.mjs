@@ -17,7 +17,7 @@ export default [
         },
     },
     {
-        files: ['**/*.test.{ts,tsx}'],
+        files: ['**/*.{test,spec}.{ts,tsx}'],
         ignores: ['src/test-utils/console*.ts'],
         rules: {
             // Replaces the base config's entry, so `WithStatement` is repeated.
@@ -26,9 +26,15 @@ export default [
                 'WithStatement',
                 {
                     selector:
-                        "CallExpression[callee.object.name='vi'][callee.property.name='spyOn'][arguments.0.name='console'][arguments.1.value=/^(error|warn)$/]",
+                        "CallExpression:matches([callee.name='spyOn'], [callee.property.name='spyOn'], [callee.property.value='spyOn']):matches([arguments.0.name='console'], [arguments.0.property.name='console'])",
                     message:
-                        "Use expectConsoleError / expectConsoleWarn from '~/test-utils/console' instead of vi.spyOn(console, ...).",
+                        "Use expectConsoleError / expectConsoleWarn from '~/test-utils/console' instead of spying on console.",
+                },
+                {
+                    selector:
+                        "CallExpression[callee.property.name='stubGlobal'][arguments.0.value='console']",
+                    message:
+                        "Use expectConsoleError / expectConsoleWarn from '~/test-utils/console' instead of stubbing console.",
                 },
             ],
         },
