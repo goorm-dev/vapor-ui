@@ -24,5 +24,13 @@ describe('VStack', () => {
             expect(style).toMatch(/flexDirection[^:]*:\s*column;/);
             expect(style).toMatch(/zIndex[^:]*:\s*7;/);
         });
+
+        it('should keep the reversed direction when reverse is passed with $css', () => {
+            const { container } = render(<VStack reverse $css={{ gap: '$100' }} />);
+
+            expect((container.firstElementChild as HTMLElement).getAttribute('style')).toMatch(
+                /flexDirection[^:]*:\s*column-reverse;/,
+            );
+        });
     });
 });
