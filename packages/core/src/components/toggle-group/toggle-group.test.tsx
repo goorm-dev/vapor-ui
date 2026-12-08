@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
@@ -167,7 +167,7 @@ describe('<ToggleGroup>', () => {
             const toggleA = rendered.getByRole('button', { name: 'a' });
             const toggleB = rendered.getByRole('button', { name: 'b' });
 
-            toggleA.focus();
+            act(() => toggleA.focus());
             await userEvent.keyboard('[ArrowRight]');
 
             expect(toggleB).toHaveFocus();
@@ -178,7 +178,7 @@ describe('<ToggleGroup>', () => {
             const toggleA = rendered.getByRole('button', { name: 'a' });
             const toggleB = rendered.getByRole('button', { name: 'b' });
 
-            toggleB.focus();
+            act(() => toggleB.focus());
             await userEvent.keyboard('[ArrowLeft]');
 
             expect(toggleA).toHaveFocus();
@@ -191,7 +191,7 @@ describe('<ToggleGroup>', () => {
             const toggleB = rendered.getByRole('button', { name: 'b' });
             const toggleC = rendered.getByRole('button', { name: 'c' });
 
-            toggleA.focus();
+            act(() => toggleA.focus());
             await userEvent.keyboard('[ArrowRight]');
             await userEvent.keyboard('[Space]');
             await userEvent.keyboard('[ArrowRight]');
