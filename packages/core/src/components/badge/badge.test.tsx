@@ -1,6 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Badge } from './badge';
 
 const BadgeTest = (props: Badge.Props) => {
@@ -8,6 +10,10 @@ const BadgeTest = (props: Badge.Props) => {
 };
 
 describe('Badge', () => {
+    describeConformance(<Badge>Badge</Badge>, () => ({
+        refInstanceof: HTMLSpanElement,
+    }));
+
     afterEach(cleanup);
 
     it('should have no a11y violations', async () => {

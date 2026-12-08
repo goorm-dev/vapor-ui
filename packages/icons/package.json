@@ -46,9 +46,6 @@
         "lint": "eslint ./src",
         "typecheck": "tsc --noEmit"
     },
-    "dependencies": {
-        "clsx": "^2.1.1"
-    },
     "devDependencies": {
         "@repo/eslint-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",

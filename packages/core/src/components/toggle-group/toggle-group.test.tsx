@@ -2,6 +2,8 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { ToggleGroup } from '.';
 import { Toggle } from '../toggle';
 
@@ -14,6 +16,16 @@ const ToggleGroupTest = (props: ToggleGroup.Props) => (
 );
 
 describe('<ToggleGroup>', () => {
+    describeConformance(
+        <ToggleGroup aria-label="Text formatting">
+            <Toggle value="bold" aria-label="Bold" />
+            <Toggle value="italic" aria-label="Italic" />
+        </ToggleGroup>,
+        () => ({
+            refInstanceof: HTMLDivElement,
+        }),
+    );
+
     it('should have no a11y violations', async () => {
         const rendered = render(<ToggleGroupTest />);
         const result = await axe(rendered.container);

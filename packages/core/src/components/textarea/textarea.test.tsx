@@ -3,9 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Textarea } from './textarea';
 
 describe('Textarea', () => {
+    describeConformance(<Textarea aria-label="Message" />, () => ({
+        refInstanceof: HTMLTextAreaElement,
+    }));
+
     afterEach(cleanup);
 
     test('should have no a11y violations', async () => {

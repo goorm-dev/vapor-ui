@@ -502,9 +502,6 @@ importers:
       '@vapor-ui/icons':
         specifier: workspace:^
         version: link:../icons
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
     devDependencies:
       '@repo/eslint-config':
         specifier: workspace:^
@@ -528,8 +525,8 @@ importers:
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@testing-library/user-event':
-        specifier: ^14.6.13
-        version: 14.6.13(@testing-library/dom@10.4.2)
+        specifier: ^14.6.14
+        version: 14.6.14(@testing-library/dom@10.4.2)
       '@types/node':
         specifier: ^22.19.20
         version: 22.19.21
@@ -605,9 +602,6 @@ importers:
       '@vapor-ui/icons':
         specifier: workspace:^
         version: link:../icons
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
       rainbow-sprinkles:
         specifier: ^1.0.0
         version: 1.0.0(@vanilla-extract/css@1.21.3)(@vanilla-extract/dynamic@2.1.5)
@@ -634,8 +628,8 @@ importers:
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@testing-library/user-event':
-        specifier: ^14.6.13
-        version: 14.6.13(@testing-library/dom@10.4.2)
+        specifier: ^14.6.14
+        version: 14.6.14(@testing-library/dom@10.4.2)
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7
@@ -853,10 +847,6 @@ importers:
         version: 5.9.3
 
   packages/icons:
-    dependencies:
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
     devDependencies:
       '@repo/eslint-config':
         specifier: workspace:*
@@ -965,8 +955,8 @@ importers:
   scripts/docs-translator:
     dependencies:
       '@anthropic-ai/claude-agent-sdk':
-        specifier: ^0.3.332
-        version: 0.3.332(@anthropic-ai/sdk@0.134.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)
+        specifier: ^0.3.337
+        version: 0.3.337(@anthropic-ai/sdk@0.134.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)
       '@vapor-ui/docs-extractor':
         specifier: workspace:*
         version: link:../docs-extractor
@@ -1128,52 +1118,52 @@ packages:
     peerDependencies:
       eslint: '>=8.57.0'
 
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.332':
-    resolution: {integrity: sha512-EFqYJyg1zpgQM3NxfOsOLCi2ktm8uYwgSR1DP9D6Z/InlQ0KSBbWAXL/s11itvLTAj6Pn15VeFtNJS7Ehw4xpg==}
+  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.337':
+    resolution: {integrity: sha512-elshmmBZ3tSdCzxf44MX9erd3Xb52+ciPdv0YaxHXzOZjKocsvJNOoVn40DVqpI5D2HYmkqtEGmiYiBUg1EBdg==}
     cpu: [arm64]
     os: [darwin]
 
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.332':
-    resolution: {integrity: sha512-vHanIaflUZ5OGgkefYjLjUBfQfiduETCqFlnpvh3DjelEdpphDkBvVmYnPLgH1Lx/eAQBLbIwR8z0qry30u8Dw==}
+  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.337':
+    resolution: {integrity: sha512-/7G3trnNXxtNzo32FF4XwYPhonvjf2OZmXj6eCoxT72frsOEYXgYBK6dimH3xVfv4gc2ud+ai/SIqYRmiFJzbg==}
     cpu: [x64]
     os: [darwin]
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.332':
-    resolution: {integrity: sha512-dlt1/pFZ4PNTsmSa/cS3m/DD4D17c5S7LEtlD0I8Ue4jbTIdYaNZOIUOYulhy9iD4Eoa47rWfP9L8MkmCrCMUg==}
+  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.337':
+    resolution: {integrity: sha512-vSseFHOCbto6sk7cnnwMMcfo6ksrVmcdxXbZ+busqNBPSIC3eSdN674jpyoDjXhxBJIE0iyN3JMvoNyBhD8TCQ==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.332':
-    resolution: {integrity: sha512-sFApHjuWc+1+1cPoEvC9OpSKv+1LxWQJisjgGK2zIVXE+tBGYSodbsVvhLfLHFKc3pWEnqm90QqUqEQ+v+5vWA==}
+  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.337':
+    resolution: {integrity: sha512-BV8IEFrtRf4IfE3iTonXOcSGGb7ofZqDKzXIMFBU+gzfygTTk5lk8nGG00/o2iPoTp/fvjdapfEv9/cF+/ickQ==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.332':
-    resolution: {integrity: sha512-weDfrdbgQVDuIKjk4kMoQA2x+/FPCpWno/5a9tDKeYg+jbqjIhlpvfvniteEjViL7GVf/U3SfTrjHljylsvSSg==}
+  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.337':
+    resolution: {integrity: sha512-m2VolTUf6/jwGMwHqzmcaiorfnaNh4c9ju+rLMp5x5BtOL/hjznRSFuI030XBh1/MFCXIwR3vDOq5d0iK00N2g==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.332':
-    resolution: {integrity: sha512-jcy9+qHfZp8chlyAzugVCDSVoMv3lNIrDxuWo8ukM2SkZWJn0pr4K8sXhJIKbUIvbGrZhZeY5E68zPHNfpv6Sw==}
+  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.337':
+    resolution: {integrity: sha512-4O0BKnqie2cr4Ey2KT3s5jwt7xHVz+qTWcqSJ8tNyiSr2p0DJbxcoHwT8neP+5+KV75kjN+UixBCpXPdcWe/4w==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.332':
-    resolution: {integrity: sha512-FWzNarl2AiOzNlF6FQZRFMN1t75elEdDsgVfrB+yIlMZeoMZG9OhFv38oWfgcVbZe4Hv+sR0VEQ5aYRtFDh0AQ==}
+  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.337':
+    resolution: {integrity: sha512-HXPfXw7SbkkXIKk7DwCKkay5CWAr0Nv+MAgylfFnti86plsWMl6wn4NLw/k2fcnRO7kp4XjLXBF3I8vT8R372Q==}
     cpu: [arm64]
     os: [win32]
 
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.332':
-    resolution: {integrity: sha512-UgAe9yBXZJU3km8SY2/jRetE16HpPtWhEcfmQscS4PQFwqGvKHbpUjIZ6J917gAKA8jpJ2PRtDNpDHvCcgrOqg==}
+  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.337':
+    resolution: {integrity: sha512-QLeMa2J8jke/8XHxwlmW1GSu9c2IAIqb3ToWhKeV809AyFLhyr2ilFrO6uwbj8E5N1PX9VhFHJYnLAixC9Xnwg==}
     cpu: [x64]
     os: [win32]
 
-  '@anthropic-ai/claude-agent-sdk@0.3.332':
-    resolution: {integrity: sha512-N0ejnrTLMNJYXkvhdmLEy8QSfjym2ljJCkUBCrLKesYNGgqooi8zHDHawNsi+An6zav/ImPnpi27sbRsRjfcOw==}
+  '@anthropic-ai/claude-agent-sdk@0.3.337':
+    resolution: {integrity: sha512-hYyN5haRBmiYwIoGeOfpZ7NiboSXBk7rK1rUwzIMagiLXqJEiCjIw5ifZzg1OwhFwdSEcPnDJbX5vTuUq7QIyQ==}
     engines: {node: '>=18.14.0'}
     peerDependencies:
       '@anthropic-ai/sdk': '>=0.93.0'
@@ -4714,8 +4704,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@testing-library/user-event@14.6.13':
-    resolution: {integrity: sha512-2LVZGptuB5un1Cu/u31o9adkCwbsUTMp4B4p04xupI7uobvTIpgKidSdShqZiReo/mQmvR9xjgdgTgge4oAbYA==}
+  '@testing-library/user-event@14.6.14':
+    resolution: {integrity: sha512-N2IuJHrFLa4uEpVzOqMjwoFJ26PLjbEZnX+8ogaDKRcKyKGb5WviZW4IZ1zOQZJzIZGpB0ESkG4QTjJ4ViiYtA==}
     engines: {node: '>=12', npm: '>=6'}
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
@@ -10102,44 +10092,44 @@ snapshots:
       '@babel/types': 7.29.0
       eslint: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
 
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk@0.3.332(@anthropic-ai/sdk@0.134.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)':
+  '@anthropic-ai/claude-agent-sdk@0.3.337(@anthropic-ai/sdk@0.134.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@anthropic-ai/sdk': 0.134.0(zod@4.6.7)
       '@modelcontextprotocol/sdk': 1.32.1(supports-color@10.2.2)(zod@4.6.7)
       zod: 4.6.7
     optionalDependencies:
-      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.337
 
   '@anthropic-ai/sdk@0.134.0(zod@4.6.7)':
     dependencies:
@@ -14237,7 +14227,7 @@ snapshots:
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
 
-  '@testing-library/user-event@14.6.13(@testing-library/dom@10.4.2)':
+  '@testing-library/user-event@14.6.14(@testing-library/dom@10.4.2)':
     dependencies:
       '@testing-library/dom': 10.4.2
 
@@ -14813,7 +14803,7 @@ snapshots:
   '@vitest/browser@3.2.7(playwright@1.62.1)(vite@7.3.7(@types/node@22.19.21)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.102.0)(tsx@4.23.15)(yaml@2.9.0))(vitest@4.1.12)':
     dependencies:
       '@testing-library/dom': 10.4.2
-      '@testing-library/user-event': 14.6.13(@testing-library/dom@10.4.2)
+      '@testing-library/user-event': 14.6.14(@testing-library/dom@10.4.2)
       '@vitest/mocker': 3.2.7(vite@7.3.7(@types/node@22.19.21)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.102.0)(tsx@4.23.15)(yaml@2.9.0))
       '@vitest/utils': 3.2.7
       magic-string: 0.30.21
@@ -14832,7 +14822,7 @@ snapshots:
   '@vitest/browser@3.2.7(playwright@1.62.1)(vite@7.3.7(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.102.0)(tsx@4.23.15)(yaml@2.9.0))(vitest@4.1.12)':
     dependencies:
       '@testing-library/dom': 10.4.2
-      '@testing-library/user-event': 14.6.13(@testing-library/dom@10.4.2)
+      '@testing-library/user-event': 14.6.14(@testing-library/dom@10.4.2)
       '@vitest/mocker': 3.2.7(vite@7.3.7(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.102.0)(tsx@4.23.15)(yaml@2.9.0))
       '@vitest/utils': 3.2.7
       magic-string: 0.30.21

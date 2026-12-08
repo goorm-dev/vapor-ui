@@ -1,8 +1,11 @@
+import type { ReactElement } from 'react';
 import { act } from 'react';
 
 import { cleanup, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { Tooltip } from '.';
 
@@ -13,6 +16,14 @@ interface TooltipTestProps extends Tooltip.Root.Props {
     delay?: number;
     closeDelay?: number;
 }
+
+const renderInRoot = (node: ReactElement) =>
+    render(
+        <Tooltip.Root open>
+            <Tooltip.Trigger>Hover me</Tooltip.Trigger>
+            {node}
+        </Tooltip.Root>,
+    );
 
 const TooltipTest = ({ delay, closeDelay, ...rootProps }: TooltipTestProps) => {
     return (
@@ -32,6 +43,54 @@ describe('<Tooltip.Root />', () => {
     });
 
     afterEach(cleanup);
+
+    // Tooltip.Root is a context provider without a DOM element of its own, so it is left out.
+
+    describeConformance(<Tooltip.Trigger>Hover me</Tooltip.Trigger>, () => ({
+        refInstanceof: HTMLButtonElement,
+        render: (node) =>
+            render(
+                <Tooltip.Root>
+                    {node}
+                    <Tooltip.Popup>Tooltip content</Tooltip.Popup>
+                </Tooltip.Root>,
+            ),
+    }));
+
+    describeConformance(
+        <Tooltip.PortalPrimitive>
+            <Tooltip.PositionerPrimitive>
+                <Tooltip.PopupPrimitive>Tooltip content</Tooltip.PopupPrimitive>
+            </Tooltip.PositionerPrimitive>
+        </Tooltip.PortalPrimitive>,
+        () => ({ refInstanceof: HTMLDivElement, render: renderInRoot }),
+    );
+
+    describeConformance(
+        <Tooltip.PositionerPrimitive>
+            <Tooltip.PopupPrimitive>Tooltip content</Tooltip.PopupPrimitive>
+        </Tooltip.PositionerPrimitive>,
+        () => ({
+            refInstanceof: HTMLDivElement,
+            render: (node) =>
+                renderInRoot(<Tooltip.PortalPrimitive>{node}</Tooltip.PortalPrimitive>),
+        }),
+    );
+
+    describeConformance(<Tooltip.PopupPrimitive>Tooltip content</Tooltip.PopupPrimitive>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) =>
+            renderInRoot(
+                <Tooltip.PortalPrimitive>
+                    <Tooltip.PositionerPrimitive>{node}</Tooltip.PositionerPrimitive>
+                </Tooltip.PortalPrimitive>,
+            ),
+    }));
+
+    describeConformance(<Tooltip.Popup>Tooltip content</Tooltip.Popup>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInRoot,
+    }));
 
     it('should have no a11y violations', async () => {
         await act(async () => {

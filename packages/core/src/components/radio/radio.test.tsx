@@ -3,10 +3,28 @@ import { createRef } from 'react';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Radio } from '.';
 import { RadioGroup } from '../radio-group';
 
 describe('<Radio.Root />', () => {
+    describeConformance(<Radio.Root value="a" aria-label="Option A" />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => render(<RadioGroup.Root aria-label="Options">{node}</RadioGroup.Root>),
+    }));
+    describeConformance(<Radio.IndicatorPrimitive />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) =>
+            render(
+                <RadioGroup.Root aria-label="Options">
+                    <Radio.Root value="a" aria-label="Option A">
+                        {node}
+                    </Radio.Root>
+                </RadioGroup.Root>,
+            ),
+    }));
+
     it('does not forward `value` prop', async () => {
         const rendered = render(
             <RadioGroup.Root value="test">

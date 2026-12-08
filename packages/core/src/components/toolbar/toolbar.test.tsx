@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { Mock } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Toolbar } from '.';
 import { Toggle } from '../toggle';
 
@@ -23,6 +25,33 @@ const ToolbarTest = (props: Toolbar.Root.Props) => (
 );
 
 describe('<Toolbar.Root />', () => {
+    describeConformance(<Toolbar.Root aria-label="Formatting" />, () => ({
+        refInstanceof: HTMLDivElement,
+    }));
+    describeConformance(<Toolbar.Group aria-label="Alignment" />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) => render(<Toolbar.Root aria-label="Formatting">{node}</Toolbar.Root>),
+    }));
+    describeConformance(<Toolbar.Button>Bold</Toolbar.Button>, () => ({
+        refInstanceof: HTMLButtonElement,
+        render: (node) => render(<Toolbar.Root aria-label="Formatting">{node}</Toolbar.Root>),
+    }));
+    describeConformance(<Toolbar.Input aria-label="Search" />, () => ({
+        refInstanceof: HTMLInputElement,
+        render: (node) => render(<Toolbar.Root aria-label="Formatting">{node}</Toolbar.Root>),
+    }));
+    describeConformance(<Toolbar.Separator />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) =>
+            render(
+                <Toolbar.Root aria-label="Formatting">
+                    <Toolbar.Button>Bold</Toolbar.Button>
+                    {node}
+                    <Toolbar.Button>Italic</Toolbar.Button>
+                </Toolbar.Root>,
+            ),
+    }));
+
     it('should have no a11y violations', async () => {
         const rendered = render(<ToolbarTest />);
         const result = await axe(rendered.container);

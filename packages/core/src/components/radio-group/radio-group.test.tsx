@@ -1,9 +1,12 @@
 import { act, createRef } from 'react';
+import type { ReactElement } from 'react';
 
 import { Radio } from '@base-ui/react/radio';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { RadioGroup } from '.';
 
@@ -28,6 +31,29 @@ const RadioGroupTest = (props: RadioGroup.Root.Props) => {
 };
 
 describe('RadioGroup', () => {
+    const renderInRadioGroup = (node: ReactElement, props: RadioGroup.Root.Props = {}) =>
+        render(
+            <RadioGroup.Root {...props}>
+                {node}
+                <Radio.Root value="a" aria-label="Option A" />
+            </RadioGroup.Root>,
+        );
+
+    describeConformance(
+        <RadioGroup.Root aria-label="Choice">
+            <Radio.Root value="a" aria-label="Option A" />
+        </RadioGroup.Root>,
+        () => ({ refInstanceof: HTMLDivElement }),
+    );
+    describeConformance(<RadioGroup.Label>Choice</RadioGroup.Label>, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => renderInRadioGroup(node),
+    }));
+    describeConformance(<RadioGroup.RequiredSymbol />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => renderInRadioGroup(node, { required: true, 'aria-label': 'Choice' }),
+    }));
+
     it('should have no a11y violations', async () => {
         const rendered = render(<RadioGroupTest />);
         const result = await axe(rendered.container);

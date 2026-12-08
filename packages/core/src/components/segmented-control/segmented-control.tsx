@@ -17,6 +17,7 @@ import { createContext } from '~/libs/create-context';
 import { cn } from '~/utils/cn';
 import { createSplitProps } from '~/utils/create-split-props';
 import { resolveStyles } from '~/utils/resolve-styles';
+import { mergeStatefulProps } from '~/utils/stateful-props';
 import type { VaporUIComponentProps } from '~/utils/types';
 
 import * as styles from './segmented-control.css';
@@ -303,6 +304,8 @@ export const SegmentedControlIndicatorPrimitive = forwardRef<
         [left, width],
     );
 
+    const { style: mergedStyle } = mergeStatefulProps({ style: cssVariables }, { style });
+
     return useRenderElement({
         ref,
         render,
@@ -312,7 +315,7 @@ export const SegmentedControlIndicatorPrimitive = forwardRef<
             'aria-hidden': true,
             hidden: !selectedElement,
             className: cn(styles.indicator, className),
-            style: { ...cssVariables, ...style },
+            style: mergedStyle,
             ...componentProps,
         },
     });

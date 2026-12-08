@@ -1,10 +1,49 @@
+import type { ReactElement } from 'react';
+
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 // import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Menu } from '.';
+
+const renderInRoot = (node: ReactElement) => render(<Menu.Root defaultOpen>{node}</Menu.Root>);
+
+const renderInPopup = (node: ReactElement) =>
+    renderInRoot(
+        <Menu.Popup>
+            <Menu.Item>Item</Menu.Item>
+            {node}
+        </Menu.Popup>,
+    );
+
+const renderInPositioner = (node: ReactElement) =>
+    renderInRoot(
+        <Menu.PortalPrimitive>
+            <Menu.PositionerPrimitive>{node}</Menu.PositionerPrimitive>
+        </Menu.PortalPrimitive>,
+    );
+
+const renderInSubmenu = (node: ReactElement) =>
+    renderInPopup(
+        <Menu.SubmenuRoot defaultOpen>
+            <Menu.SubmenuTriggerItem>More</Menu.SubmenuTriggerItem>
+            {node}
+        </Menu.SubmenuRoot>,
+    );
+
+const renderInSubmenuPositioner = (node: ReactElement) =>
+    renderInSubmenu(
+        <Menu.PortalPrimitive>
+            <Menu.PositionerPrimitive>{node}</Menu.PositionerPrimitive>
+        </Menu.PortalPrimitive>,
+    );
+
+const renderInRadioGroup = (node: ReactElement) =>
+    renderInPopup(<Menu.RadioGroup defaultValue="a">{node}</Menu.RadioGroup>);
 
 const MenuTest = (props: Omit<Menu.Root.Props, 'children'>) => {
     return (
@@ -29,8 +68,168 @@ describe('<Menu.Root />', () => {
 
     //     expect(result).toHaveNoViolations();
     // });
-
     afterEach(cleanup);
+
+    // Menu.Root and Menu.SubmenuRoot are context providers without a DOM element of their own, so they are left out.
+
+    describeConformance(<Menu.Trigger>Open Menu</Menu.Trigger>, () => ({
+        refInstanceof: HTMLButtonElement,
+        render: (node) =>
+            render(
+                <Menu.Root modal={false}>
+                    {node}
+                    <Menu.Popup>
+                        <Menu.Item>Item</Menu.Item>
+                    </Menu.Popup>
+                </Menu.Root>,
+            ),
+    }));
+
+    describeConformance(
+        <Menu.PortalPrimitive>
+            <Menu.PositionerPrimitive>
+                <Menu.PopupPrimitive>
+                    <Menu.Item>Item</Menu.Item>
+                </Menu.PopupPrimitive>
+            </Menu.PositionerPrimitive>
+        </Menu.PortalPrimitive>,
+        () => ({ refInstanceof: HTMLDivElement, render: renderInRoot }),
+    );
+
+    describeConformance(
+        <Menu.PositionerPrimitive>
+            <Menu.PopupPrimitive>
+                <Menu.Item>Item</Menu.Item>
+            </Menu.PopupPrimitive>
+        </Menu.PositionerPrimitive>,
+        () => ({
+            refInstanceof: HTMLDivElement,
+            render: (node) => renderInRoot(<Menu.PortalPrimitive>{node}</Menu.PortalPrimitive>),
+        }),
+    );
+
+    describeConformance(
+        <Menu.PopupPrimitive>
+            <Menu.Item>Item</Menu.Item>
+        </Menu.PopupPrimitive>,
+        () => ({ refInstanceof: HTMLDivElement, render: renderInPositioner }),
+    );
+
+    describeConformance(
+        <Menu.Popup>
+            <Menu.Item>Item</Menu.Item>
+        </Menu.Popup>,
+        () => ({ refInstanceof: HTMLDivElement, render: renderInRoot }),
+    );
+
+    describeConformance(<Menu.Group>{null}</Menu.Group>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInPopup,
+    }));
+
+    describeConformance(<Menu.GroupLabel>Group</Menu.GroupLabel>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) => renderInPopup(<Menu.Group>{node}</Menu.Group>),
+    }));
+
+    describeConformance(<Menu.Item>Item</Menu.Item>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInPopup,
+    }));
+
+    describeConformance(<Menu.Separator />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInPopup,
+    }));
+
+    describeConformance(<Menu.SubmenuTrigger>More</Menu.SubmenuTrigger>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) =>
+            renderInPopup(
+                <Menu.SubmenuRoot>
+                    {node}
+                    <Menu.SubmenuPopup>
+                        <Menu.Item>Sub item</Menu.Item>
+                    </Menu.SubmenuPopup>
+                </Menu.SubmenuRoot>,
+            ),
+    }));
+
+    describeConformance(<Menu.SubmenuTriggerItem>More</Menu.SubmenuTriggerItem>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) =>
+            renderInPopup(
+                <Menu.SubmenuRoot>
+                    {node}
+                    <Menu.SubmenuPopup>
+                        <Menu.Item>Sub item</Menu.Item>
+                    </Menu.SubmenuPopup>
+                </Menu.SubmenuRoot>,
+            ),
+    }));
+
+    describeConformance(
+        <Menu.SubmenuPopupPrimitive>
+            <Menu.Item>Sub item</Menu.Item>
+        </Menu.SubmenuPopupPrimitive>,
+        () => ({ refInstanceof: HTMLDivElement, render: renderInSubmenuPositioner }),
+    );
+
+    describeConformance(
+        <Menu.SubmenuPopup>
+            <Menu.Item>Sub item</Menu.Item>
+        </Menu.SubmenuPopup>,
+        () => ({ refInstanceof: HTMLDivElement, render: renderInSubmenu }),
+    );
+
+    describeConformance(<Menu.CheckboxItem>Checkbox</Menu.CheckboxItem>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInPopup,
+    }));
+
+    describeConformance(<Menu.CheckboxItemPrimitive>Checkbox</Menu.CheckboxItemPrimitive>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInPopup,
+    }));
+
+    describeConformance(<Menu.CheckboxItemIndicatorPrimitive />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) =>
+            renderInPopup(
+                <Menu.CheckboxItemPrimitive defaultChecked>
+                    {node}
+                    Checkbox
+                </Menu.CheckboxItemPrimitive>,
+            ),
+    }));
+
+    describeConformance(
+        <Menu.RadioGroup>
+            <Menu.RadioItem value="a">Radio</Menu.RadioItem>
+        </Menu.RadioGroup>,
+        () => ({ refInstanceof: HTMLDivElement, render: renderInPopup }),
+    );
+
+    describeConformance(<Menu.RadioItem value="a">Radio</Menu.RadioItem>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInRadioGroup,
+    }));
+
+    describeConformance(<Menu.RadioItemPrimitive value="a">Radio</Menu.RadioItemPrimitive>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInRadioGroup,
+    }));
+
+    describeConformance(<Menu.RadioItemIndicatorPrimitive />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) =>
+            renderInRadioGroup(
+                <Menu.RadioItemPrimitive value="a">
+                    {node}
+                    Radio
+                </Menu.RadioItemPrimitive>,
+            ),
+    }));
 
     describe('keyboard navigation', () => {
         it('should open the menu when pressed "Enter"', async () => {

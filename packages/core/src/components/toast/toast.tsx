@@ -251,12 +251,12 @@ const TOAST_ICONS: IconMapper = {
  */
 export const ToastIconPrimitive = forwardRef<SVGSVGElement, ToastIconPrimitive.Props>(
     (props, ref) => {
-        const componentProps = resolveStyles(props);
+        const { render: renderProp, ...componentProps } = resolveStyles(props);
         const { icon, colorPalette } = useToastContext();
 
         return useRenderElement({
             ref,
-            render: icon ?? TOAST_ICONS[colorPalette || ''],
+            render: renderProp ?? icon ?? TOAST_ICONS[colorPalette || ''],
             props: { ...componentProps },
         });
     },

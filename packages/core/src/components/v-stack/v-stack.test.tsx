@@ -1,22 +1,36 @@
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { VStack } from './v-stack';
 
-const inlineFlexDirectionVar = (element: Element) =>
-    element.getAttribute('style')?.match(/--flexDirection[^:]*:\s*([^;]+)/)?.[1];
-
 describe('VStack', () => {
-    afterEach(cleanup);
+    describeConformance(<VStack>Content</VStack>, () => ({
+        refInstanceof: HTMLDivElement,
+    }));
+    describe('prop: $css', () => {
+        it('should let a user flexDirection override the internal direction', () => {
+            const { container } = render(<VStack $css={{ flexDirection: 'row' }} />);
 
-    it('keeps the reversed direction when $css is also passed', () => {
-        const { container } = render(<VStack reverse $css={{ gap: '$100' }} />);
+            expect((container.firstElementChild as HTMLElement).getAttribute('style')).toMatch(
+                /flexDirection[^:]*:\s*row;/,
+            );
+        });
 
-        expect(inlineFlexDirectionVar(container.firstElementChild!)).toBe('column-reverse');
-    });
+        it('should keep the column direction when $css sets an unrelated key', () => {
+            const { container } = render(<VStack $css={{ zIndex: 7 }} />);
+            const style = (container.firstElementChild as HTMLElement).getAttribute('style');
 
-    it('lets an explicit $css flexDirection win over the default direction', () => {
-        const { container } = render(<VStack $css={{ flexDirection: 'row' }} />);
+            expect(style).toMatch(/flexDirection[^:]*:\s*column;/);
+            expect(style).toMatch(/zIndex[^:]*:\s*7;/);
+        });
 
-        expect(inlineFlexDirectionVar(container.firstElementChild!)).toBe('row');
+        it('should keep the reversed direction when reverse is passed with $css', () => {
+            const { container } = render(<VStack reverse $css={{ gap: '$100' }} />);
+
+            expect((container.firstElementChild as HTMLElement).getAttribute('style')).toMatch(
+                /flexDirection[^:]*:\s*column-reverse;/,
+            );
+        });
     });
 });

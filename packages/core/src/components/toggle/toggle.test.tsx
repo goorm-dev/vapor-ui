@@ -2,6 +2,8 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Toggle } from '.';
 
 const LABEL_TEXT = 'toggle';
@@ -9,6 +11,10 @@ const LABEL_TEXT = 'toggle';
 const ToggleTest = (props: Toggle.Props) => <Toggle aria-label={LABEL_TEXT} {...props} />;
 
 describe('<Toggle>', () => {
+    describeConformance(<Toggle aria-label="Bold" />, () => ({
+        refInstanceof: HTMLButtonElement,
+    }));
+
     it('should have no a11y violations', async () => {
         const rendered = render(<ToggleTest />);
         const result = await axe(rendered.container);
