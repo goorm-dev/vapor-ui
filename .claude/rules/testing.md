@@ -63,6 +63,29 @@ it('has no accessibility violations', async () => {
 });
 ```
 
+## Console Guard
+
+`vitest.setup.ts` installs a guard that fails any test calling `console.error` or `console.warn` without declaring it. A warning inside a test, in cleanup after it, or outside any test fails the run, and the failure lists every offending call.
+
+Declare an expected call with `expectConsoleError` / `expectConsoleWarn` from `~/test-utils/console`. Each takes a string (substring) or a RegExp and returns `{ calls }`, the arguments of every matching call. The test fails if no call matches.
+
+```tsx
+import { expectConsoleWarn } from '~/test-utils/console';
+
+it('warns once per message', () => {
+    const { calls } = expectConsoleWarn('Vapor UI: same message');
+
+    warn('same message');
+    warn('same message');
+
+    expect(calls).toHaveLength(1);
+});
+```
+
+ESLint rejects `vi.spyOn(console, 'error' | 'warn')` in test files. The guard replaces the console methods by assignment, so a spy would hide calls from it.
+
+Fix a warning at its cause instead of opting out. For a React `act(...)` warning, flush the async work inside `act` (`await act(async () => {})` after render, `act(() => el.focus())` for a raw focus) rather than mocking `console.error`.
+
 ## Colocation
 
 Keep test files next to the component they cover:
