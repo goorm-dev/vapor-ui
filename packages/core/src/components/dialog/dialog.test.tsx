@@ -9,14 +9,7 @@ import { describeConformance } from '~/test-utils/describe-conformance';
 import { Dialog } from '.';
 
 describe('Dialog', () => {
-    const consoleWarnMockFunction = vi.spyOn(console, 'warn').mockImplementation(vi.fn());
-    const consoleErrorMockFunction = vi.spyOn(console, 'error').mockImplementation(vi.fn());
-
-    afterEach(() => {
-        cleanup();
-        consoleWarnMockFunction.mockClear();
-        consoleErrorMockFunction.mockClear();
-    });
+    afterEach(cleanup);
 
     // Dialog.Root is a context provider without a DOM element of its own, so it is left out.
     describe('Dialog.Trigger', () => {
@@ -138,8 +131,6 @@ describe('Dialog', () => {
         const trigger = rendered.getByText(TRIGGER_TEXT);
 
         await userEvent.click(trigger);
-
-        expect(consoleWarnMockFunction).not.toHaveBeenCalled();
     });
 
     it('should open the content when the trigger is clicked', async () => {

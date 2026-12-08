@@ -1,28 +1,23 @@
+import { expectConsoleWarn } from '~/test-utils/console';
+
 import { warn } from './warn';
 
 describe('warn', () => {
-    let warnSpy: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        warnSpy.mockRestore();
-    });
-
     it('warns once per message', () => {
+        const { calls } = expectConsoleWarn('Vapor UI: same message');
+
         warn('same message');
         warn('same message');
 
-        expect(warnSpy).toHaveBeenCalledTimes(1);
-        expect(warnSpy).toHaveBeenCalledWith('Vapor UI: same message');
+        expect(calls).toEqual([['Vapor UI: same message']]);
     });
 
     it('warns for each distinct message', () => {
+        const { calls } = expectConsoleWarn('Vapor UI: ');
+
         warn('first message');
         warn('second message');
 
-        expect(warnSpy).toHaveBeenCalledTimes(2);
+        expect(calls).toEqual([['Vapor UI: first message'], ['Vapor UI: second message']]);
     });
 });
