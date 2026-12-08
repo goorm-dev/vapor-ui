@@ -57,7 +57,7 @@ pnpm install
 4. 개발 서버를 시작하세요:
 
 ```bash
-pnpm storybook
+pnpm storybook dev
 ```
 
 이제 `http://localhost:9009`에서 컴포넌트를 확인할 수 있습니다.
@@ -80,11 +80,7 @@ git checkout -b fix/button-loading-state
 pnpm test
 ```
 
-4. UI가 변경되었다면 스냅샷을 업데이트 하세요:
-
-```bash
-pnpm test:regressions -- --update-snapshots
-```
+4. 스냅샷은 CI에서만 Linux chromium으로 찍습니다. UI가 변경되었다면 PR의 Visual Regression 검사가 실패하므로 리포트를 확인하세요. 의도한 변경이라면 PR 브랜치에서 "Update Visual Snapshots" 워크플로우를 `promote` 모드로 실행하세요. 저장소에 쓰기 권한이 있는 사람이 실행하며, 외부 기여자는 메인테이너에게 요청하세요. 로컬 macOS 이미지는 Linux 기준 이미지와 맞지 않으므로 `--update-snapshots`를 로컬에서 실행하지 마세요.
 
 5. 변경사항이 사용자에게 영향을 미치는 경우 changeset을 추가하세요:
 
