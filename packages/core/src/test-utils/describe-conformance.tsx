@@ -29,15 +29,26 @@ const isFocusGuard = (root: Element, target: unknown[]) => {
     );
 };
 
+// Checks the names only: a part may update its own inline values after mount, e.g. NavigationMenu measuring
+// --popup-width in an animation frame, so two mounts can differ in value but must keep the same properties.
+const expectOwnStyleKept = (target: HTMLElement, style: Record<string, string>) => {
+    for (const name of Object.keys(style)) {
+        expect(target.style.getPropertyValue(name), name).not.toBe('');
+    }
+};
+
 export function describeConformance(
     element: ReactElement<Record<string, unknown>>,
     getOptions: () => ConformanceOptions,
 ) {
     // Positioners and image loading update state after render; letting them settle inside act keeps React from warning.
+    // A timer turn too: NavigationMenuPositioner queues setTimeout(0) on mount, which a microtask-only act misses.
     const mount = async (props: Record<string, unknown> = {}) => {
         const { render = defaultRender } = getOptions();
         const result = render(cloneElement(element, { 'data-testid': TARGET_ID, ...props }));
-        await act(async () => {});
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
 
         return { ...result, target: screen.getByTestId(TARGET_ID) };
     };
@@ -85,9 +96,7 @@ export function describeConformance(
 
             expect(styleFn).toHaveBeenCalledWith(expect.any(Object));
             expect(target.style.outlineColor).toBe('rgb(1, 2, 3)');
-            for (const [name, value] of Object.entries(style)) {
-                expect(target.style.getPropertyValue(name)).toBe(value);
-            }
+            expectOwnStyleKept(target, style);
         },
 
         $css: async () => {
@@ -98,9 +107,10 @@ export function describeConformance(
             expect([...target.classList]).toEqual(
                 expect.arrayContaining([...classes, ...className.split(' ').filter(Boolean)]),
             );
-            for (const [name, value] of Object.entries({ ...style, ...sprinklesStyle })) {
+            for (const [name, value] of Object.entries(sprinklesStyle)) {
                 expect(target.style.getPropertyValue(name)).toBe(String(value));
             }
+            expectOwnStyleKept(target, style);
             expect(target).not.toHaveAttribute('$css');
         },
 
