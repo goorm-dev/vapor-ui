@@ -17,6 +17,23 @@ export default [
         },
     },
     {
+        files: ['**/*.test.{ts,tsx}'],
+        ignores: ['src/test-utils/console*.ts'],
+        rules: {
+            // Replaces the base config's entry, so `WithStatement` is repeated.
+            'no-restricted-syntax': [
+                'error',
+                'WithStatement',
+                {
+                    selector:
+                        "CallExpression[callee.object.name='vi'][callee.property.name='spyOn'][arguments.0.name='console'][arguments.1.value=/^(error|warn)$/]",
+                    message:
+                        "Use expectConsoleError / expectConsoleWarn from '~/test-utils/console' instead of vi.spyOn(console, ...).",
+                },
+            ],
+        },
+    },
+    {
         files: ['**/*.tsx'],
         ignores: ['**/*.*.tsx'],
         rules: {
