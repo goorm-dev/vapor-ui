@@ -1,17 +1,47 @@
 ---
-description: Testing conventions for packages/core — Vitest, Testing Library, accessibility checks
+description: Testing conventions for packages/core, packages/composites and packages/hooks — Vitest, Testing Library, accessibility checks, console guard
 paths:
-    - 'packages/core/src/**/*.test.tsx'
+    - 'packages/core/src/**/*.test.{ts,tsx}'
+    - 'packages/composites/src/**/*.test.{ts,tsx}'
+    - 'packages/hooks/src/**/*.test.{ts,tsx}'
 ---
 
-# Testing Rules (`packages/core`)
+# Testing Rules (`packages/core`, `packages/composites`, `packages/hooks`)
 
 ## Stack
 
 - **Vitest** — test runner
 - **`@testing-library/react`** — component rendering
 - **`@testing-library/user-event`** — user interactions
-- **`vitest-axe`** — accessibility assertions
+- **`vitest-axe`** — accessibility assertions, through `axe` from `@repo/test-utils/axe`
+- **`@repo/test-utils`** — private workspace package that holds the console guard and the `axe` helper, so all three packages share one copy
+
+`packages/hooks` has no DOM components, so it uses only Vitest, `renderHook` from `@testing-library/react`, and the console guard. It does not install `vitest-axe`, `jest-dom`, or `user-event`.
+
+## Shared Setup
+
+`@repo/test-utils` has two subpaths, so a package takes only what it uses:
+
+| Subpath                    | Provides                                                         | Used by                 |
+| -------------------------- | ---------------------------------------------------------------- | ----------------------- |
+| `@repo/test-utils/console` | `installConsoleGuard`, `expectConsoleError`, `expectConsoleWarn` | core, composites, hooks |
+| `@repo/test-utils/axe`     | `installAxeMatchers`, `axe`                                      | core, composites        |
+
+Each package installs them once in its `vitest.setup.ts`:
+
+```ts
+import '@testing-library/jest-dom/vitest';
+
+import { installAxeMatchers } from '@repo/test-utils/axe';
+import { installConsoleGuard } from '@repo/test-utils/console';
+
+installAxeMatchers();
+installConsoleGuard();
+```
+
+`packages/hooks` installs only `installConsoleGuard()`. A package that uses `axe` also lists `"vitest-axe/extend-expect"` in the `types` of its `tsconfig.json`, so `toHaveNoViolations` type-checks.
+
+The consumers import the built `dist` of `@repo/test-utils`. `turbo run test` builds it first. When you run `pnpm <package> test` on its own, run `pnpm --filter @repo/test-utils build` once and again after you change the package.
 
 ## What to Cover
 
@@ -51,10 +81,14 @@ it('shows tooltip after delay', async () => {
 
 ## Accessibility Check
 
-Add `vitest-axe` checks for public components. Required for every new component; full coverage of existing components is a pending backlog item — current gaps (`input-group`, `radio`) are not intentional exceptions and should be backfilled.
+Add `axe` checks for public components. Required for every new component; full coverage of existing components is a pending backlog item — current gaps (`input-group`, `radio`) are not intentional exceptions and should be backfilled.
+
+Import `axe` from `@repo/test-utils/axe`, not from `vitest-axe`. The helper turns off the `region` rule, which asks for page landmarks that a single component does not own. It also drops the `aria-hidden-focus` findings that come from real Base UI focus guards (`data-base-ui-focus-guard`), which are tabbable by design. It returns the filtered results, so assert on them with `toHaveNoViolations()`.
+
+For an open overlay, scan `baseElement` rather than `container`, because the popup renders in a portal. happy-dom does not apply the `aria-hidden` that Base UI puts on the page behind a modal, so a trigger left in the page is reported as focusable hidden content. Scan the open popup without a trigger.
 
 ```tsx
-import { axe } from 'vitest-axe';
+import { axe } from '@repo/test-utils/axe';
 
 it('has no accessibility violations', async () => {
     const { container } = render(<Button>Click me</Button>);
@@ -67,10 +101,10 @@ it('has no accessibility violations', async () => {
 
 `vitest.setup.ts` installs a guard that fails any test calling `console.error` or `console.warn` without declaring it. A warning inside a test or in cleanup after it fails that test, and the failure lists every offending call. A warning outside any test (module load, `describe` body, `beforeAll`/`afterAll`) throws on the spot and fails the file.
 
-Declare an expected call with `expectConsoleError` / `expectConsoleWarn` from `~/test-utils/console`. Each takes a string (substring) or a RegExp and returns `{ calls }`, the arguments of every matching call. A call that matches several expectations counts for each of them. The test fails if no call matches.
+Declare an expected call with `expectConsoleError` / `expectConsoleWarn` from `@repo/test-utils/console`. Each takes a string (substring) or a RegExp and returns `{ calls }`, the arguments of every matching call. A call that matches several expectations counts for each of them. The test fails if no call matches.
 
 ```tsx
-import { expectConsoleWarn } from '~/test-utils/console';
+import { expectConsoleWarn } from '@repo/test-utils/console';
 
 it('warns once per message', () => {
     const { calls } = expectConsoleWarn('Vapor UI: same message');
@@ -101,9 +135,9 @@ src/components/button/
 ## Example Structure
 
 ```tsx
+import { axe } from '@repo/test-utils/axe';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { axe } from 'vitest-axe';
 
 import { Button } from './button';
 
