@@ -18,7 +18,6 @@ export default [
     },
     {
         files: ['**/*.{test,spec}.{ts,tsx}'],
-        ignores: ['src/test-utils/console*.ts'],
         rules: {
             'no-restricted-syntax': [
                 'error',
@@ -27,13 +26,13 @@ export default [
                     selector:
                         "CallExpression:matches([callee.name='spyOn'], [callee.property.name='spyOn'], [callee.property.value='spyOn']):matches([arguments.0.name='console'], [arguments.0.property.name='console'])",
                     message:
-                        "Use expectConsoleError / expectConsoleWarn from '~/test-utils/console' instead of spying on console.",
+                        "Use expectConsoleError / expectConsoleWarn from '@repo/test-utils/console' instead of spying on console.",
                 },
                 {
                     selector:
                         "CallExpression[callee.property.name='stubGlobal'][arguments.0.value='console']",
                     message:
-                        "Use expectConsoleError / expectConsoleWarn from '~/test-utils/console' instead of stubbing console.",
+                        "Use expectConsoleError / expectConsoleWarn from '@repo/test-utils/console' instead of stubbing console.",
                 },
             ],
         },
