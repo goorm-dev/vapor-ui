@@ -47,6 +47,17 @@ describe('findConsoleViolations', () => {
         expect(declared.calls).toHaveLength(2);
     });
 
+    it('gives a call to every expectation that matches it', () => {
+        const broad = expectation('warn', 'deprecated');
+        const narrow = expectation('warn', 'deprecated prop foo');
+
+        expect(
+            findConsoleViolations([call('warn', 'deprecated prop foo')], [broad, narrow]),
+        ).toEqual([]);
+        expect(broad.calls).toEqual([['deprecated prop foo']]);
+        expect(narrow.calls).toEqual([['deprecated prop foo']]);
+    });
+
     it('does not match a call of another level', () => {
         expect(
             findConsoleViolations([call('warn', 'boom')], [expectation('error', 'boom')]),
@@ -73,5 +84,20 @@ describe('console guard', () => {
         console.error('declared error');
 
         expect(calls).toHaveLength(1);
+    });
+});
+
+describe('console guard holes', () => {
+    it.fails('fails a test that replaces console.error', () => {
+        console.error = () => {};
+    });
+
+    it('restores console.error after a test replaced it', () => {
+        expect(() => expectConsoleError('restored')).not.toThrow();
+        console.error('restored');
+    });
+
+    it.fails('fails a test whose zero-delay timer logs an undeclared error', () => {
+        setTimeout(() => console.error('leaked'), 0);
     });
 });
