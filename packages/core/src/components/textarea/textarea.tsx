@@ -12,6 +12,7 @@ import { cn } from '~/utils/cn';
 import { composeRefs } from '~/utils/compose-refs';
 import { createSplitProps } from '~/utils/create-split-props';
 import { resolveStyles } from '~/utils/resolve-styles';
+import { adaptStatefulCallbacks } from '~/utils/stateful-props';
 import type { VaporUIComponentProps } from '~/utils/types';
 
 import type { TextareaVariants } from './textarea.css';
@@ -72,11 +73,10 @@ export const Textarea = forwardRef<HTMLElement, Textarea.Props>((props, ref) => 
         [disabled, readOnly, required, invalid],
     );
 
-    // BaseField.Control calls a function `render` with its own state, so close over the part state.
-    const controlRender =
-        typeof render === 'function'
-            ? (renderProps: React.ComponentPropsWithRef<'textarea'>) => render(renderProps, state)
-            : (render ?? <textarea />);
+    const { render: controlRender = <textarea /> } = adaptStatefulCallbacks(
+        { render },
+        () => state,
+    );
 
     return useRenderElement({
         ref: composedRef,
