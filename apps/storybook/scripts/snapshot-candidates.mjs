@@ -17,11 +17,9 @@ import { isTestBedStory } from '../__tests__/test-bed-stories.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SCREENSHOTS = join(ROOT, '__tests__/screenshots');
 const RESULTS = join(ROOT, '__tests__/results');
-const DARWIN = { project: 'webkit', platform: 'darwin' };
 
 const suffixOf = ({ project, platform }) => `-${project}-${platform}.png`;
 const snapshotFile = (storyId, target) => storyId + suffixOf(target);
-const storyIdOf = (file, target) => file.slice(0, -suffixOf(target).length);
 
 const isTracked = (file) => {
     try {
@@ -49,7 +47,7 @@ const readManifests = (dir, headSha) =>
             return { ...manifest, path };
         });
 
-function collect({ project, platform, 'head-sha': headSha, 'base-sha': baseSha = '', out }) {
+function collect({ project, platform, 'head-sha': headSha, out }) {
     const target = { project, platform };
     const updated = [];
     const added = [];
@@ -79,7 +77,7 @@ function collect({ project, platform, 'head-sha': headSha, 'base-sha': baseSha =
     }
     writeFileSync(
         join(out, 'manifest.json'),
-        JSON.stringify({ headSha, baseSha, project, platform, updated, added, removed }, null, 4),
+        JSON.stringify({ headSha, project, platform, updated, added, removed }, null, 4),
     );
     if (removed.length) {
         console.log(
@@ -87,23 +85,6 @@ function collect({ project, platform, 'head-sha': headSha, 'base-sha': baseSha =
         );
         process.exitCode = 1;
     }
-}
-
-function plan({ dir, 'head-sha': headSha }) {
-    const manifests = readManifests(dir, headSha);
-    const baseShas = new Set(manifests.map((manifest) => manifest.baseSha));
-    if (baseShas.size > 1) {
-        throw new Error(
-            `Manifests were taken on different base commits: ${[...baseShas].join(', ')}.`,
-        );
-    }
-    const storyIds = new Set(
-        manifests.flatMap((manifest) =>
-            [...manifest.updated, ...manifest.added].map((file) => storyIdOf(file, manifest)),
-        ),
-    );
-    console.log(`base-sha=${[...baseShas][0] ?? ''}`);
-    console.log(`story-ids=${[...storyIds].sort().join(',')}`);
 }
 
 function apply({ dir, 'head-sha': headSha }) {
@@ -114,14 +95,11 @@ function apply({ dir, 'head-sha': headSha }) {
         }
         for (const file of manifest.removed) {
             rmSync(join(SCREENSHOTS, file), { force: true });
-            rmSync(join(SCREENSHOTS, snapshotFile(storyIdOf(file, manifest), DARWIN)), {
-                force: true,
-            });
         }
     }
 }
 
-const commands = { collect, plan, apply };
+const commands = { collect, apply };
 const [command, ...rest] = process.argv.slice(2);
 const { values } = parseArgs({
     args: rest,
@@ -131,12 +109,11 @@ const { values } = parseArgs({
         'head-sha': { type: 'string' },
         out: { type: 'string' },
         dir: { type: 'string' },
-        'base-sha': { type: 'string' },
     },
 });
 
 if (!commands[command] || !values['head-sha']) {
-    console.error('usage: snapshot-candidates.mjs <collect|plan|apply> --head-sha <sha> [options]');
+    console.error('usage: snapshot-candidates.mjs <collect|apply> --head-sha <sha> [options]');
     process.exit(2);
 }
 commands[command](values);

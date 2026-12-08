@@ -8,14 +8,8 @@ const targetComponent =
     process.env.COMPONENT ||
     process.argv.find((arg) => arg.startsWith('--component='))?.split('=')[1];
 
-const storyIds = process.env.STORY_IDS?.split(',').filter(Boolean);
-
 const filterStories = (stories) => {
     let filtered = stories.filter(isTestBedStory);
-
-    if (storyIds?.length) {
-        filtered = filtered.filter((story) => storyIds.includes(story.id));
-    }
 
     if (targetComponent) {
         filtered = filtered.filter((story) =>
