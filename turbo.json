@@ -50,6 +50,7 @@
             "outputs": [".next/**", "!.next/cache/**", "dist/**"]
         },
         "typecheck": { "dependsOn": ["^build"] },
+        "check:package": { "dependsOn": ["build"], "outputs": [] },
         "test": { "outputs": [], "dependsOn": ["^build"] },
         "test:regressions": {
             "dependsOn": ["storybook#build:storybook"],
