@@ -79,7 +79,7 @@ const bgColorTokens = {
     'canvas-base': colors.background['canvas-base'],
     'canvas-sunken': colors.background['canvas-sunken'],
     'canvas-raised': colors.background['canvas-raised'],
-    'canvas-dim': colors.background['canvas-dim'],
+    'canvas-dim': colors.background['canvas-backdrop'],
     'canvas-overlay': colors.background['canvas-overlay'],
 
     // Blue colors with prefix

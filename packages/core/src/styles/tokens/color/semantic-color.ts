@@ -70,7 +70,9 @@ export const LIGHT_SEMANTIC_COLORS = {
         'canvas-base': baseRef('white'),
         'canvas-sunken': colorRef('gray', '050'),
         'canvas-raised': colorRef('gray', '025'),
-        'canvas-dim': baseRef('black'),
+        'canvas-backdrop': baseRef('black'),
+        /** @deprecated Use `canvas-backdrop` instead. */
+        'canvas-dim': 'var(--vapor-color-background-canvas-backdrop)',
         'canvas-overlay': baseRef('white'),
         'canvas-inverse': colorRef('gray', '800'),
     },
@@ -125,6 +127,12 @@ export const LIGHT_SEMANTIC_COLORS = {
         // static
         staticWhite: baseRef('white'),
         staticBlack: baseRef('black'),
+    },
+    link: {
+        foreground: {
+            accent: colorRef('blue', '700'),
+            default: colorRef('gray', '500'),
+        },
     },
     border: {
         normal: colorRef('gray', '100'),
@@ -189,7 +197,9 @@ export const DARK_SEMANTIC_COLORS = {
         'canvas-base': colorRef('gray', '050'),
         'canvas-sunken': colorRef('gray', '025'),
         'canvas-raised': colorRef('gray', '100'),
-        'canvas-dim': baseRef('black'),
+        'canvas-backdrop': baseRef('black'),
+        /** @deprecated Use `canvas-backdrop` instead. */
+        'canvas-dim': 'var(--vapor-color-background-canvas-backdrop)',
         'canvas-overlay': colorRef('gray', '100'),
         'canvas-inverse': colorRef('gray', '900'),
     },
@@ -244,6 +254,12 @@ export const DARK_SEMANTIC_COLORS = {
         // static
         staticWhite: baseRef('white'),
         staticBlack: baseRef('black'),
+    },
+    link: {
+        foreground: {
+            accent: colorRef('blue', '700'),
+            default: colorRef('gray', '500'),
+        },
     },
     border: {
         normal: colorRef('gray', '300'),
