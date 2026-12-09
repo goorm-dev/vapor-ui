@@ -263,6 +263,16 @@ describe('Link', () => {
             expect(link).not.toHaveAttribute('download');
         });
 
+        it('lets the href of a router link element win over its own href', () => {
+            render(
+                <Link href="/outer" render={<a href="/inner" />}>
+                    라우터 링크
+                </Link>,
+            );
+
+            expect(getLink()).toHaveAttribute('href', '/inner');
+        });
+
         it('keeps the href set by a render function that spreads props after it', () => {
             render(<Link render={(props) => <a href="/fn" {...props} />}>라우터 링크</Link>);
 

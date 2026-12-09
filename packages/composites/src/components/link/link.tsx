@@ -28,6 +28,7 @@ export interface LinkProps {
 
     /**
      * 이동할 URL을 지정한다. `render`로 라우터 링크를 넘겼을 때 생략하면 그 요소의 `href`를 그대로 사용한다.
+     * `render`를 쓸 때는 `href`를 render 요소에만 지정한다. 둘 다 지정하면 render 요소의 값이 우선한다.
      * @example
      * <Link href="/docs">문서 보기</Link>
      */
@@ -35,6 +36,7 @@ export interface LinkProps {
 
     /**
      * 링크를 열 위치를 지정한다. `_blank`이면 `rel`에 `noopener`와 `noreferrer`를 자동으로 추가한다.
+     * `render`를 쓸 때도 `target`과 `rel`은 render 요소가 아니라 Link에 지정한다. render 요소에 지정하면 `rel`을 보강하지 않는다.
      * @example
      * <Link href="https://vapor-ui.goorm.io" target="_blank">새 탭에서 열기</Link>
      */
