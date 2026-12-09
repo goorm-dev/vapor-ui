@@ -2,19 +2,10 @@
 
 import { forwardRef, useRef } from 'react';
 
-import { Input as BaseInput } from '@base-ui/react/input';
 import { useControlled } from '@base-ui/utils/useControlled';
 
-import { useFieldRequired } from '~/components/field/field';
+import { Input } from '~/components/input';
 import { useInputGroup } from '~/components/input-group';
-import { cn } from '~/utils/cn';
-import { createSplitProps } from '~/utils/create-split-props';
-import { createDataAttributes } from '~/utils/data-attributes';
-import { resolveStyles } from '~/utils/resolve-styles';
-import type { VaporUIComponentProps } from '~/utils/types';
-
-import type { RootVariants } from './text-input.css';
-import * as styles from './text-input.css';
 
 /* -------------------------------------------------------------------------------------------------
  * TextInput
@@ -24,21 +15,8 @@ import * as styles from './text-input.css';
  * Single-line text field for short input such as a name, email address, or password. Renders an `<input>` element.
  */
 export const TextInput = forwardRef<HTMLElement, TextInput.Props>((props, ref) => {
-    const {
-        value: valueProp,
-        onValueChange,
-        defaultValue = '',
-        className,
-        ...componentProps
-    } = resolveStyles(props);
-
-    const [variantProps, otherProps] = createSplitProps<TextInputVariants>()(componentProps, [
-        'size',
-        'invalid',
-    ]);
-
-    const { invalid, size } = variantProps;
-    const { disabled, readOnly, maxLength, required } = otherProps;
+    const { value: valueProp, onValueChange, defaultValue = '', ...otherProps } = props;
+    const { maxLength } = otherProps;
 
     const handleChange = (value: string, event: TextInput.ChangeEventDetails) => {
         setValue(value);
@@ -54,19 +32,13 @@ export const TextInput = forwardRef<HTMLElement, TextInput.Props>((props, ref) =
         state: 'value',
     });
 
-    useFieldRequired(required);
     useInputGroup({ value, maxLength });
 
-    const dataAttrs = createDataAttributes({ disabled, readOnly, required, invalid });
-
     return (
-        <BaseInput
+        <Input
             ref={ref}
             {...(isControlled ? { value } : { defaultValue })}
-            aria-invalid={invalid}
             onValueChange={handleChange}
-            className={cn(styles.root({ invalid, size }), className)}
-            {...dataAttrs}
             {...otherProps}
         />
     );
@@ -75,12 +47,10 @@ TextInput.displayName = 'TextInput';
 
 /* -----------------------------------------------------------------------------------------------*/
 
-type TextInputVariants = RootVariants;
-
-interface TextInputProps
-    extends
-        Omit<VaporUIComponentProps<typeof BaseInput, TextInput.State>, 'size'>,
-        TextInputVariants {
+interface TextInputProps extends Omit<
+    Input.Props,
+    'type' | 'value' | 'defaultValue' | 'onValueChange'
+> {
     /**
      * Kind of text the field accepts, such as an email address, password, or URL.
      * @default 'text'
@@ -101,7 +71,7 @@ interface TextInputProps
 }
 
 export namespace TextInput {
-    export type State = BaseInput.State;
+    export type State = Input.State;
     export type Props = TextInputProps;
-    export type ChangeEventDetails = BaseInput.ChangeEventDetails;
+    export type ChangeEventDetails = Input.ChangeEventDetails;
 }
