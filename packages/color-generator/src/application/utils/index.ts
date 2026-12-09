@@ -1,2 +1,2 @@
-export * from './palette';
+export * from './deep-freeze';
 export * from './validation';

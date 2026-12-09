@@ -1,7 +1,9 @@
+import { generatePrimitiveColorPalette } from '@vapor-ui/color-generator';
 import { describe, expect, it } from 'vitest';
 
 import {
     generateColorCSS,
+    generateColorCSSFromTheme,
     generateCompleteCSS,
     generateRadiusCSS,
     generateScalingCSS,
@@ -10,14 +12,6 @@ import type { ColorThemeConfig, CompleteCSSConfig } from '../src/types';
 
 const MOCK_COLOR_CONFIG: ColorThemeConfig = {
     primary: { name: 'mint', hexcode: '#71d378' },
-    background: {
-        name: 'neutral',
-        hexcode: '#F8FAFC',
-        lightness: {
-            light: 98,
-            dark: 8,
-        },
-    },
 };
 
 const MOCK_TOTAL_CONFIG: CompleteCSSConfig = {
@@ -41,6 +35,53 @@ describe('CSS Generator Snapshots', () => {
             format: 'compact',
         });
         expect(result).toMatchSnapshot();
+    });
+
+    it('should value --color-canvas from gray 000 in light and gray 025 in dark', () => {
+        const [light, dark] = generateColorCSS(MOCK_COLOR_CONFIG, { format: 'compact' }).split(
+            '[data-vapor-theme="dark"]',
+        );
+        const value = (rule: string, name: string) =>
+            rule.match(new RegExp(`--vapor-color-${name}:([^;}]+)`))?.[1];
+
+        expect(value(light, 'canvas')).toMatch(/^#[0-9a-f]{6}$/);
+        expect(value(light, 'canvas')).toBe(value(light, 'gray-000'));
+        expect(value(dark, 'canvas')).toBe(value(dark, 'gray-025'));
+        expect(value(light, 'foreground-onPrimary')).toMatch(
+            /^var\(--vapor-color-(white|black)\)$/,
+        );
+    });
+
+    it('writes a given theme as-is, hue overrides included', () => {
+        const options = { hueOverrides: { red: { '500': 10 } } };
+        const css = generateColorCSSFromTheme(generatePrimitiveColorPalette(options), 'blue');
+        const plain = generateColorCSSFromTheme(generatePrimitiveColorPalette(), 'blue');
+        const red500 = (rule: string) => rule.match(/--vapor-color-red-500:\s*([^;]+);/)?.[1];
+
+        expect(red500(css)).not.toBe(red500(plain));
+        expect(
+            generateColorCSSFromTheme(
+                generatePrimitiveColorPalette({ brandColor: MOCK_COLOR_CONFIG.primary }),
+                'mint',
+            ),
+        ).toBe(generateColorCSS(MOCK_COLOR_CONFIG));
+    });
+
+    it.each([
+        ['generateColorCSS', {}],
+        ['generateColorCSS', { prefix: 'custom' }],
+        ['generateCompleteCSS', {}],
+        ['generateCompleteCSS', { prefix: 'custom' }],
+    ] as const)('defines every var() it references (%s %o)', (name, options) => {
+        const css =
+            name === 'generateColorCSS'
+                ? generateColorCSS(MOCK_COLOR_CONFIG, options)
+                : generateCompleteCSS(MOCK_TOTAL_CONFIG, options);
+        const defined = new Set(Array.from(css.matchAll(/(--[\w-]+)\s*:/g), (m) => m[1]));
+        const undefinedRefs = Array.from(css.matchAll(/var\((--[\w-]+)/g), (m) => m[1]).filter(
+            (ref) => !defined.has(ref),
+        );
+        expect(undefinedRefs).toEqual([]);
     });
 
     /* -------------------------------------------------------------------------------------------------
