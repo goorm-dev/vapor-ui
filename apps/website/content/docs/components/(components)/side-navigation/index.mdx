@@ -1,0 +1,129 @@
+---
+title: 'SideNavigation'
+site_name: 'SideNavigation - Vapor Core'
+description: '사이드바에 세로로 나열하는 내비게이션 메뉴로, 페이지 링크와 하위 링크를 펼치고 접는 그룹으로 구성됩니다.'
+---
+
+<Demo file="components/(components)/side-navigation/demos/default-side-navigation.tsx" />
+
+## Usage
+
+---
+
+앱의 페이지 링크를 사이드바에 늘 펼쳐 두려면 SideNavigation을 사용합니다. 목적이 다르면 다른 컴포넌트를 고릅니다.
+
+- 페이지 상단에서 하위 링크를 떠 있는 패널로 열려면 NavigationMenu를 사용합니다.
+- 같은 페이지 안에서 패널을 바꾸려면 Tabs를 사용합니다.
+- 오버레이 안에 액션 목록을 보여 주려면 Menu를 사용합니다.
+
+SideNavigation은 사이드바 안의 메뉴 목록만 그립니다. 로고나 하단 영역 같은 사이드바 틀과 높이, 스크롤은 사용하는 쪽 레이아웃에서 정합니다.
+
+`SideNavigation.Root`는 `<nav>`를 렌더하므로 `aria-label`로 이름을 붙입니다. 링크와 트리거 사이는 Tab 키로 이동하고, 방향키 이동은 지원하지 않습니다. `SideNavigation.Trigger`는 그룹을 펼치고 접기만 하며 페이지로 이동하지 않습니다.
+
+## Property
+
+---
+
+### Current
+
+현재 페이지를 가리키는 링크에 `current`를 설정합니다. 링크에 `aria-current="page"`가 붙고 배경이 칠해집니다. 글자 굵기는 바뀌지 않습니다. 현재 페이지가 든 그룹은 저절로 펼쳐지지 않으므로 `defaultOpen`이나 `open`으로 직접 펼칩니다.
+
+<Demo file="components/(components)/side-navigation/demos/side-navigation-current.tsx" />
+
+### Disabled
+
+`SideNavigation.Root`에 설정하면 안의 링크, 하위 링크, 트리거가 모두 비활성화됩니다. 각 파트에 설정한 `disabled`가 Root 값보다 우선합니다. 비활성화된 링크는 `href`가 빠지고 `aria-disabled="true"`가 붙어 Tab 순서에서도 빠집니다. `current`인 링크도 비활성화되면 현재 페이지 배경 없이 흐리게만 보입니다.
+
+<Demo file="components/(components)/side-navigation/demos/side-navigation-disabled.tsx" />
+
+### Open State
+
+`defaultOpen`으로 그룹의 처음 열림 상태를 정하거나, `open`과 `onOpenChange`로 제어합니다. 그룹마다 따로 열리고 닫힙니다.
+
+<Demo file="components/(components)/side-navigation/demos/side-navigation-open-state.tsx" />
+
+## Examples
+
+---
+
+### Label
+
+링크와 트리거의 글자는 `SideNavigation.Label`로 감쌉니다. Label이 있어야 긴 메뉴명이 한 줄 말줄임으로 잘립니다. 링크 안의 아이콘 크기는 아이콘의 `size`로 정합니다.
+
+<Demo file="components/(components)/side-navigation/demos/side-navigation-label.tsx" />
+
+### Action Button
+
+항목 오른쪽의 액션 버튼은 `SideNavigation.Item` 안에 링크와 나란히 둡니다. 링크 안에 버튼을 넣지 않습니다. 이렇게 두면 Tab 순서가 링크, 액션 버튼, 다음 항목 순이 됩니다. 아이콘만 있는 버튼에는 `aria-label`을 붙입니다.
+
+마우스를 올렸을 때만 버튼을 보여 주려면 사용하는 쪽에서 `:hover`와 함께 `:focus-within`에도 보이게 합니다. 그래야 키보드로 링크에 왔을 때 버튼이 보입니다. 버튼은 `opacity`나 `visibility`로 숨겨 자리를 비우지 않습니다.
+
+<Demo file="components/(components)/side-navigation/demos/side-navigation-action-button.tsx" />
+
+## Migrating from SideNav
+
+---
+
+`@goorm-dev/vapor-components`의 `SideNav`를 SideNavigation으로 옮길 때 다음이 바뀝니다.
+
+| SideNav                                       | SideNavigation                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `SideNav`                                     | `SideNavigation.Root`. `aria-label`이 필요합니다.                                                        |
+| `SideNav.List`, `SideNav.Item`                | `SideNavigation.List`, `SideNavigation.Item`                                                             |
+| `SideNav.Link`의 `active`                     | `SideNavigation.Link`의 `current`. 글자는 `SideNavigation.Label`로 감쌉니다.                             |
+| `SideNav.Link`의 `tag`, `to`                  | `render`. 라우터 링크는 `render={<RouterLink to="/path" />}`처럼 넘깁니다.                               |
+| `SideNav.Collapse`의 `links`, `isOpen`        | `SideNavigation.Group`(`open`, `defaultOpen`, `onOpenChange`) + `Trigger` + `Panel` + `Item` + `SubLink` |
+| `SideNav.Group`(구분선)                       | 없습니다. 영역을 나눠야 하면 `SideNavigation.Root`를 나눠서 씁니다.                                      |
+| `SideNav.Item.RightArea`                      | 액션 버튼은 `SideNavigation.Item` 안에 링크와 나란히 둡니다. 버튼이 아닌 요소는 링크 안 오른쪽에 둡니다. |
+| 주소를 읽어 자동으로 현재 표시·펼침           | 없습니다. 사용하는 쪽에서 `current`와 `open`을 넘깁니다.                                                 |
+| `target="_blank"`일 때 새 창 아이콘 자동 삽입 | 없습니다. 필요하면 링크 children에 아이콘을 넣습니다.                                                    |
+
+`SideNavigation.Group`은 이름만 `SideNav.Group`과 같습니다. `SideNav.Group`은 위쪽 구분선을 그리는 목록이었지만, `SideNavigation.Group`은 트리거로 펼치고 접는 `<li>`입니다. 구분선 용도로 쓰던 `SideNav.Group`을 `SideNavigation.Group`으로 그대로 바꾸지 마십시오.
+
+## Props Table
+
+---
+
+### SideNavigation.Root
+
+<ComponentPropsTable componentName="side-navigation-root" />
+
+### SideNavigation.List
+
+<ComponentPropsTable componentName="side-navigation-list" />
+
+### SideNavigation.Item
+
+<ComponentPropsTable componentName="side-navigation-item" />
+
+### SideNavigation.Link
+
+<ComponentPropsTable componentName="side-navigation-link" />
+
+### SideNavigation.Label
+
+<ComponentPropsTable componentName="side-navigation-label" />
+
+### SideNavigation.Group
+
+<ComponentPropsTable componentName="side-navigation-group" />
+
+### SideNavigation.Trigger
+
+<ComponentPropsTable componentName="side-navigation-trigger" />
+
+#### SideNavigation.TriggerPrimitive
+
+<ComponentPropsTable componentName="side-navigation-trigger-primitive" />
+
+#### SideNavigation.TriggerIndicatorPrimitive
+
+<ComponentPropsTable componentName="side-navigation-trigger-indicator-primitive" />
+
+### SideNavigation.Panel
+
+<ComponentPropsTable componentName="side-navigation-panel" />
+
+### SideNavigation.SubLink
+
+<ComponentPropsTable componentName="side-navigation-sub-link" />
