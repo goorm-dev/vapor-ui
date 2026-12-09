@@ -133,9 +133,6 @@ const UNDERLINE_CSS: Record<LinkUnderline, LinkStyles> = {
 // eslint-disable-next-line jsx-a11y/anchor-is-valid
 const defaultRender = <a />;
 
-const omitUndefined = <T extends object>(props: T) =>
-    Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T;
-
 /**
  * 페이지 이동을 위한 텍스트 링크. 기본으로 `<a>` 요소를 렌더링한다.
  */
@@ -145,36 +142,18 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
             variant = 'accent',
             typography = 'body1',
             underline = 'hover',
-            href,
-            target,
-            rel,
-            download,
-            hrefLang,
-            referrerPolicy,
-            onClick,
             render = defaultRender,
             children,
             ...props
         },
         ref,
     ) => {
-        const anchorProps = omitUndefined({
-            href,
-            target,
-            rel,
-            download,
-            hrefLang,
-            referrerPolicy,
-            onClick,
-        });
-
         return (
             <Text
                 ref={ref}
                 render={render}
                 typography={typography}
                 $css={{ ...BASE_CSS, ...VARIANT_CSS[variant], ...UNDERLINE_CSS[underline] }}
-                {...anchorProps}
                 {...props}
             >
                 {children}
