@@ -82,6 +82,12 @@
 | `innerRef`                                                | Replace                | `ref`                                               |
 | `containerClassName`, reactstrap `valid`·`plaintext`      | Drop                   | `Field`·`InputGroup`으로 감싸기                     |
 
+## 확정 결정 (2026-12-09, 스펙 리뷰)
+
+- **레거시 focus origin 구분**: Keep하지 않습니다. 레거시 `useFocusOrigin`(키보드·마우스 포커스 스타일 분리)은 core `interaction()` 믹스인의 `:focus-visible`로 대체합니다.
+- **`type="file"`에 recipe 적용**: `height`·`padding`·`box-shadow`를 파일 입력에도 그대로 둡니다. file 전용 해제 스타일은 없습니다.
+- **recipe 위치**: `text-input.css.ts`의 `root` recipe를 `Input`(`input.css.ts`)으로 옮깁니다. `TextInput`은 `Input`을 감싸 그 recipe를 씁니다.
+
 ## 테스트 계획
 
 구현 단계에서 아래 목록으로 TDD(red→green)를 합니다. VAPOR-454(`describeConformance` 계약 보강)가 머지된 뒤에 맞춥니다.
@@ -121,6 +127,3 @@
 
 - **Storybook 미작성** (core 규칙 예외): 공개 컴포넌트는 Default + TestBed 스토리가 규칙이지만 `Input` 스토리는 만들지 않습니다. 시각 회귀는 recipe를 공유하는 `TextInput` TestBed로 잡습니다.
 - **`number`·`date` 계열 `type`** (엔지니어링): 레거시 사용처 수 확인 후 결정합니다. `date`는 `DatePicker` 후보입니다.
-- **레거시 focus origin 구분** (확인 필요): 레거시는 `useFocusOrigin`으로 키보드·마우스 포커스 스타일을 나눴습니다. Keep/Drop 표에 없습니다. core `interaction` 믹스인으로 대체해도 되는지 확인이 필요합니다.
-- **`type="file"`에 recipe 적용 범위** (확인 필요): `height`·`padding`·`box-shadow`가 파일 입력에도 그대로 걸립니다. `FileInput`이 네이티브 입력을 숨기므로 문제없다고 보는지 확인이 필요합니다.
-- **recipe 위치** (확인 필요): `text-input.css.ts`의 `root` recipe를 `Input` 쪽으로 옮길지, 그대로 두고 import할지 정하지 않았습니다.
