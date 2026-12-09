@@ -269,10 +269,7 @@ describe('Dialog', () => {
 
     describe('accessibility', () => {
         it('has no axe violations while open', async () => {
-            // happy-dom ignores the aria-hidden Base UI puts on the page behind a modal, so a trigger left
-            // in the page would be reported as focusable hidden content.
             const { baseElement } = renderDialog({
-                trigger: undefined,
                 defaultOpen: true,
                 children: <p>Name and email.</p>,
             });

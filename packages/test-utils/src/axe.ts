@@ -14,7 +14,6 @@ const isFocusGuard = (root: Element, target: unknown[]) => {
     );
 };
 
-/** Registers `toHaveNoViolations`. Call it once from `vitest.setup.ts`. */
 export const installAxeMatchers = () => {
     expect.extend(axeMatchers);
 };
@@ -24,7 +23,6 @@ export const installAxeMatchers = () => {
  * Assert on the returned results with `toHaveNoViolations()`.
  */
 export const axe = async (element: Element): Promise<AxeResults> => {
-    // `region` asks for page landmarks, which a single component does not own.
     const results = await runAxe(element, { rules: { region: { enabled: false } } });
 
     return {

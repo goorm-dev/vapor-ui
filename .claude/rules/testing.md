@@ -85,7 +85,7 @@ Add `axe` checks for public components. Required for every new component; full c
 
 Import `axe` from `@repo/test-utils/axe`, not from `vitest-axe`. The helper turns off the `region` rule, which asks for page landmarks that a single component does not own. It also drops the `aria-hidden-focus` findings that come from real Base UI focus guards (`data-base-ui-focus-guard`), which are tabbable by design. It returns the filtered results, so assert on them with `toHaveNoViolations()`.
 
-For an open overlay, scan `baseElement` rather than `container`, because the popup renders in a portal. happy-dom does not apply the `aria-hidden` that Base UI puts on the page behind a modal, so a trigger left in the page is reported as focusable hidden content. Scan the open popup without a trigger.
+For an open overlay, scan `baseElement` rather than `container`, because the popup renders in a portal. An open `AlertDialog` puts `aria-hidden` on the page behind it while its trigger stays tabbable, so axe reports `aria-hidden-focus` on the trigger. Scan an open `AlertDialog` without a trigger.
 
 ```tsx
 import { axe } from '@repo/test-utils/axe';
