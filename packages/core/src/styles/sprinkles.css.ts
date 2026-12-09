@@ -266,6 +266,9 @@ const colorTokens = {
     'fg-inverse': foreground.inverse,
     'fg-staticWhite': foreground.staticWhite,
     'fg-staticBlack': foreground.staticBlack,
+
+    'fg-link-accent': colors.link.foreground.accent,
+    'fg-link-default': colors.link.foreground.default,
 };
 
 const borderColorTokens = {
@@ -405,7 +408,7 @@ const sprinkleProperties = defineProperties({
         caretColor: colorTokens,
         cursor: true,
         outline: true,
-        outlineColor: borderColorTokens,
+        outlineColor: { ...borderColorTokens, 'fg-normal': foreground.normal },
         outlineOffset: true,
         outlineStyle: true,
         outlineWidth: true,
