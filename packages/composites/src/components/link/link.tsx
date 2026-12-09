@@ -130,9 +130,6 @@ const UNDERLINE_CSS: Record<LinkUnderline, LinkStyles> = {
     none: { textDecorationLine: 'none' },
 };
 
-// eslint-disable-next-line jsx-a11y/anchor-is-valid
-const defaultRender = <a />;
-
 /**
  * 페이지 이동을 위한 텍스트 링크. 기본으로 `<a>` 요소를 렌더링한다.
  */
@@ -142,7 +139,8 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
             variant = 'accent',
             typography = 'body1',
             underline = 'hover',
-            render = defaultRender,
+            // eslint-disable-next-line jsx-a11y/anchor-is-valid
+            render = <a />,
             children,
             ...props
         },
