@@ -91,6 +91,12 @@ describe('console guard', () => {
         expect(narrow.calls).toEqual([['deprecated prop foo']]);
     });
 
+    it('collects a warning an onTestFinished callback logs', ({ onTestFinished }) => {
+        expectConsoleWarn('cleanup');
+
+        onTestFinished(() => console.warn('cleanup'));
+    });
+
     it('collects every call a global RegExp matches', () => {
         const { calls } = expectConsoleError(/code \d+/g);
 

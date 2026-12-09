@@ -1,5 +1,5 @@
 import { format } from 'node:util';
-import { afterEach, beforeEach } from 'vitest';
+import { beforeEach } from 'vitest';
 
 type ConsoleLevel = 'error' | 'warn';
 
@@ -86,15 +86,19 @@ export const installConsoleGuard = () => {
     guardConsole();
     installed = true;
 
-    beforeEach(() => {
+    beforeEach(({ onTestFinished }) => {
         guardConsole();
         replaced.clear();
         recorded = [];
         expectations = [];
         inTest = true;
+
+        // onTestFinished runs after afterEach and in reverse order, so registering here first
+        // makes the check the very last step and still records what cleanup callbacks log.
+        onTestFinished(check);
     });
 
-    afterEach(async () => {
+    const check = async () => {
         await nextMacrotask();
         inTest = false;
 
@@ -109,7 +113,7 @@ export const installConsoleGuard = () => {
         if (violations.length === 0) return;
 
         throw new Error(`Console guard:\n${violations.map((line) => `- ${line}`).join('\n')}`);
-    });
+    };
 };
 
 const expectConsole = (level: ConsoleLevel, pattern: string | RegExp) => {
