@@ -217,7 +217,9 @@ const backgroundColorTokens = {
     'bg-canvas-base': colors.background['canvas-base'],
     'bg-canvas-sunken': colors.background['canvas-sunken'],
     'bg-canvas-raised': colors.background['canvas-raised'],
-    'bg-canvas-dim': colors.background['canvas-dim'],
+    'bg-canvas-backdrop': colors.background['canvas-backdrop'],
+    /** @deprecated Use `bg-canvas-backdrop` instead. */
+    'bg-canvas-dim': colors.background['canvas-backdrop'],
     'bg-canvas-overlay': colors.background['canvas-overlay'],
     'bg-canvas-inverse': colors.background['canvas-inverse'],
 };
