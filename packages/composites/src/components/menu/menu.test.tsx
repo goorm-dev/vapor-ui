@@ -368,15 +368,13 @@ describe('Menu', () => {
             expect(screen.getAllByRole('menu')).toHaveLength(2);
         });
 
-        it('calls onClick for an item inside the submenu', async () => {
+        it('calls onClick when an item inside the submenu is activated with Enter', async () => {
             const user = userEvent.setup();
             const onClick = vi.fn();
             renderNested(onClick);
 
             await user.click(screen.getByRole('menuitem', { name: 'Share' }));
             const email = await screen.findByRole('menuitem', { name: 'Email' });
-            // happy-dom does not deliver a pointer click to the submenu popup, so the item is activated with
-            // the keyboard. Moving focus into the submenu by arrow key depends on layout, which it cannot do.
             act(() => email.focus());
             await user.keyboard('{Enter}');
 
@@ -386,10 +384,8 @@ describe('Menu', () => {
 
     describe('accessibility', () => {
         it('has no axe violations while open', async () => {
-            // happy-dom ignores the aria-hidden Base UI puts on the page behind a modal, so a trigger left
-            // in the page would be reported as focusable hidden content.
             const { baseElement } = renderMenu(
-                { trigger: undefined, defaultOpen: true },
+                { defaultOpen: true },
                 <>
                     <Menu.Item label="Copy" onClick={vi.fn()} />
                     <Menu.Group label="Edit">

@@ -12,21 +12,20 @@ interface HostProps {
     'data-extra'?: string;
 }
 
-// Records what the slot hands to its host, which is all a slot produces.
-const received: HostProps[] = [];
-const Host = (props: HostProps) => {
-    received.push(props);
+const hostPropsLog: HostProps[] = [];
+const RecordingHost = (props: HostProps) => {
+    hostPropsLog.push(props);
 
     return null;
 };
 
-const slots = createSlots({ host: Host });
+const slots = createSlots({ host: RecordingHost });
 
 // A server component hands a client component its element props as lazy references.
 const lazyElement = lazy(async () => ({ default: () => null })) as unknown as ReactNode;
 
 beforeEach(() => {
-    received.length = 0;
+    hostPropsLog.length = 0;
 });
 
 describe('createSlots', () => {
@@ -38,7 +37,7 @@ describe('createSlots', () => {
     ])('renders no host for %s', (_, value) => {
         render(<slots.host render={value} />);
 
-        expect(received).toHaveLength(0);
+        expect(hostPropsLog).toHaveLength(0);
     });
 
     it('hands an element to the host as its render prop', () => {
@@ -46,17 +45,17 @@ describe('createSlots', () => {
 
         render(<slots.host render={element} />);
 
-        expect(received).toHaveLength(1);
-        expect(received[0].render).toBe(element);
-        expect(received[0]).not.toHaveProperty('children');
+        expect(hostPropsLog).toHaveLength(1);
+        expect(hostPropsLog[0].render).toBe(element);
+        expect(hostPropsLog[0]).not.toHaveProperty('children');
     });
 
     it('hands a lazy element to the host as its render prop', () => {
         render(<slots.host render={lazyElement} />);
 
-        expect(received).toHaveLength(1);
-        expect(received[0].render).toBe(lazyElement);
-        expect(received[0]).not.toHaveProperty('children');
+        expect(hostPropsLog).toHaveLength(1);
+        expect(hostPropsLog[0].render).toBe(lazyElement);
+        expect(hostPropsLog[0]).not.toHaveProperty('children');
     });
 
     it.each([
@@ -66,9 +65,9 @@ describe('createSlots', () => {
     ])('hands %s to the host as its children', (_, value) => {
         render(<slots.host render={value} />);
 
-        expect(received).toHaveLength(1);
-        expect(received[0].children).toBe(value);
-        expect(received[0]).not.toHaveProperty('render');
+        expect(hostPropsLog).toHaveLength(1);
+        expect(hostPropsLog[0].children).toBe(value);
+        expect(hostPropsLog[0]).not.toHaveProperty('render');
     });
 
     it('hands a Fragment to the host as its children', () => {
@@ -76,16 +75,16 @@ describe('createSlots', () => {
 
         render(<slots.host render={fragment} />);
 
-        expect(received).toHaveLength(1);
-        expect(received[0].children).toBe(fragment);
-        expect(received[0]).not.toHaveProperty('render');
+        expect(hostPropsLog).toHaveLength(1);
+        expect(hostPropsLog[0].children).toBe(fragment);
+        expect(hostPropsLog[0]).not.toHaveProperty('render');
     });
 
     it('forwards the other props to the host', () => {
         render(<slots.host render="Label" $css={{ gridArea: 'label' }} data-extra="yes" />);
 
-        expect(received[0].$css).toEqual({ gridArea: 'label' });
-        expect(received[0]['data-extra']).toBe('yes');
+        expect(hostPropsLog[0].$css).toEqual({ gridArea: 'label' });
+        expect(hostPropsLog[0]['data-extra']).toBe('yes');
     });
 
     it('forwards the other props alongside an element', () => {
@@ -93,7 +92,7 @@ describe('createSlots', () => {
 
         render(<slots.host render={element} $css={{ gridArea: 'label' }} />);
 
-        expect(received[0].render).toBe(element);
-        expect(received[0].$css).toEqual({ gridArea: 'label' });
+        expect(hostPropsLog[0].render).toBe(element);
+        expect(hostPropsLog[0].$css).toEqual({ gridArea: 'label' });
     });
 });

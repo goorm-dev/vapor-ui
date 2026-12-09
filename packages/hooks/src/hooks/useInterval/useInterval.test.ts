@@ -65,9 +65,8 @@ describe('useInterval', () => {
         vi.advanceTimersByTime(600);
         rerender({ delay: 500 });
 
-        // The 1000 ms timer would fire here if it were still running.
         vi.advanceTimersByTime(400);
-        expect(callback).not.toHaveBeenCalled();
+        expect(callback, 'old 1000 ms timer is cleared').not.toHaveBeenCalled();
 
         vi.advanceTimersByTime(100);
         expect(callback).toHaveBeenCalledTimes(1);
@@ -86,10 +85,9 @@ describe('useInterval', () => {
         vi.advanceTimersByTime(600);
         rerender({ callback: second });
 
-        // A restarted timer would not fire until 1600 ms.
         vi.advanceTimersByTime(400);
 
-        expect(second).toHaveBeenCalledTimes(1);
+        expect(second, 'timer was not restarted').toHaveBeenCalledTimes(1);
         expect(first).not.toHaveBeenCalled();
     });
 

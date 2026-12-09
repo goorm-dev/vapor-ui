@@ -178,23 +178,22 @@ describe('AlertDialog', () => {
                 </Button>,
             );
 
-        // The classes that make a Button danger rather than primary.
-        const dangerOnly = buttonClasses('danger').filter(
+        const dangerOnlyClasses = buttonClasses('danger').filter(
             (name) => !buttonClasses('primary').includes(name),
         );
 
         it('has danger classes to look for', () => {
-            expect(dangerOnly.length).toBeGreaterThan(0);
+            expect(dangerOnlyClasses.length).toBeGreaterThan(0);
         });
 
         it('styles the action as danger for critical', () => {
-            expect(actionClasses('critical')).toEqual(expect.arrayContaining(dangerOnly));
+            expect(actionClasses('critical')).toEqual(expect.arrayContaining(dangerOnlyClasses));
         });
 
         it('does not style the action as danger for confirm', () => {
             const classes = actionClasses('confirm');
 
-            for (const name of dangerOnly) expect(classes).not.toContain(name);
+            for (const name of dangerOnlyClasses) expect(classes).not.toContain(name);
         });
     });
 
@@ -253,8 +252,8 @@ describe('AlertDialog', () => {
 
     describe('accessibility', () => {
         it('has no axe violations while open', async () => {
-            // happy-dom ignores the aria-hidden Base UI puts on the page behind a modal, so a trigger left
-            // in the page would be reported as focusable hidden content.
+            // The page behind the modal gets aria-hidden while the trigger stays tabbable, which axe
+            // reports as aria-hidden-focus.
             const { baseElement } = renderAlertDialog({
                 trigger: undefined,
                 defaultOpen: true,
