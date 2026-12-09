@@ -1,0 +1,149 @@
+---
+title: 'TopBanner'
+site_name: 'TopBanner - Vapor Core'
+description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이트 전체에 해당하는 공지를 보여주는 띠 배너입니다.'
+---
+
+<Demo file="components/(components)/top-banner/demos/default-top-banner.tsx" />
+
+`TopBanner`는 열림·닫힘 상태를 갖지 않습니다. 배너를 숨기려면 `TopBanner.Close`의 `onClick`에서 상태를 바꾸고, 그 상태로 배너를 조건부 렌더링합니다.
+
+내용은 가운데에, `TopBanner.Close`는 오른쪽 끝에 놓입니다. 화면이 좁아지면 브레이크포인트 없이 텍스트가 줄바꿈됩니다.
+
+## Examples
+
+---
+
+### Action
+
+액션 버튼은 별도 part가 없습니다. `TopBanner.Label` 뒤에 `Button`을 넣습니다. `Button`의 기본 색인 `primary`는 `primary` 배경에 묻히므로 `colorPalette="secondary"`를 지정합니다. 링크로 이동하는 액션은 `render`로 `<a>`를 렌더합니다.
+
+<Demo file="components/(components)/top-banner/demos/top-banner-link.tsx" />
+
+### Close
+
+`TopBanner.Close`는 기본으로 닫기 아이콘을 보여주고 `aria-label="Close banner"`를 갖습니다. `children`과 `aria-label`로 둘 다 바꿀 수 있습니다. 닫을 수 없는 공지라면 `TopBanner.Close`를 넣지 않습니다.
+
+```tsx
+<TopBanner.Close aria-label="공지 닫기" onClick={() => setOpen(false)}>
+    <CloseOutlineIcon />
+</TopBanner.Close>
+```
+
+## Property
+
+---
+
+### ColorPalette
+
+배너의 배경색을 정합니다. 기본값은 `primary`입니다.
+
+<Demo file="components/(components)/top-banner/demos/top-banner-color.tsx" />
+
+## Accessibility
+
+---
+
+`TopBanner.Root`는 `role`이 없는 `<div>`입니다. 페이지를 열 때부터 보이는 공지는 일반 콘텐츠로 읽히면 충분합니다.
+
+사용 중에 새로 나타나는 공지를 스크린 리더가 바로 읽어야 한다면 `TopBanner.Root`에 `role="status"`를 직접 추가합니다.
+
+```tsx
+<TopBanner.Root role="status">
+    <TopBanner.Label>연결이 끊겼습니다. 다시 연결하는 중입니다.</TopBanner.Label>
+</TopBanner.Root>
+```
+
+`TopBanner.Close`는 `<button>`이라 Enter와 Space로도 닫힙니다.
+
+## Migration
+
+---
+
+`@goorm-dev/vapor-components`의 `TopBanner`에서 옮길 때는 아래 표를 따릅니다.
+
+| 이전                                         | 이후                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `items[].leftIcon`                           | `TopBanner.Icon`                                                             |
+| `items[].label`                              | `TopBanner.Label`                                                            |
+| `items[].buttonLabel`, `onClick`             | `<Button colorPalette="secondary" onClick>`                                  |
+| `items[].href`                               | `<Button colorPalette="secondary" nativeButton={false} render={<a href />}>` |
+| `items[].color`                              | `TopBanner.Root`의 `colorPalette` (아래 색 매핑 참고)                        |
+| `toggle`                                     | `TopBanner.Close`의 `onClick`                                                |
+| `isOpen`                                     | 삭제. 배너를 조건부 렌더링합니다                                             |
+| `className`                                  | `TopBanner.Root`의 `className`                                               |
+| `itemClassName`                              | 각 part의 `className`                                                        |
+| `items[]` 여러 개, 회전, "1 / N" 이동 버튼   | 삭제. 배너 하나만 보여줍니다                                                 |
+| 991px·767px 브레이크포인트, 모바일 버튼 축소 | 삭제. 브레이크포인트 없이 줄바꿈합니다                                       |
+
+### 색 매핑
+
+| 이전 `color`                                      | 이후 `colorPalette` |
+| ------------------------------------------------- | ------------------- |
+| `primary`, `secondary`, `success`, `hint`, `info` | `primary`           |
+| `danger`, `warning`                               | `danger`            |
+| `contrast`, `light`, `dark`                       | `contrast`          |
+
+### 단일 배너
+
+```tsx
+// Before
+<TopBanner
+    isOpen={isOpen}
+    toggle={() => setIsOpen(false)}
+    items={[
+        {
+            key: 'maintenance',
+            color: 'warning',
+            leftIcon: InfoCircleOutlineIcon,
+            label: '오늘 밤 2시부터 4시까지 점검합니다.',
+            buttonLabel: '자세히 보기',
+            href: '/notice/maintenance',
+        },
+    ]}
+/>;
+
+// After
+{
+    isOpen && (
+        <TopBanner.Root colorPalette="danger">
+            <TopBanner.Icon>
+                <InfoCircleOutlineIcon />
+            </TopBanner.Icon>
+            <TopBanner.Label>오늘 밤 2시부터 4시까지 점검합니다.</TopBanner.Label>
+            <Button
+                colorPalette="secondary"
+                nativeButton={false}
+                render={<a href="/notice/maintenance" />}
+            >
+                자세히 보기
+            </Button>
+            <TopBanner.Close onClick={() => setIsOpen(false)} />
+        </TopBanner.Root>
+    );
+}
+```
+
+### 여러 공지를 돌려 보여주던 배너
+
+`items[]`에 공지를 여러 개 넣고 "1 / N" 버튼으로 넘기던 동작은 지원하지 않습니다. `ide-site`의 `IdeSiteNotice`처럼 공지 목록을 동적으로 받던 화면이 여기에 해당합니다. 한 번에 공지 하나만 보여주세요. 가장 중요한 공지를 고르거나, 공지 목록 페이지로 가는 링크를 액션 버튼으로 둡니다. 꼭 순환이 필요하면 현재 공지의 인덱스를 상태로 두고, 그 공지 하나를 `TopBanner.Root`로 렌더링합니다.
+
+## Props Table
+
+---
+
+### TopBanner.Root
+
+<ComponentPropsTable componentName="top-banner-root" />
+
+### TopBanner.Icon
+
+<ComponentPropsTable componentName="top-banner-icon" />
+
+### TopBanner.Label
+
+<ComponentPropsTable componentName="top-banner-label" />
+
+### TopBanner.Close
+
+<ComponentPropsTable componentName="top-banner-close" />
