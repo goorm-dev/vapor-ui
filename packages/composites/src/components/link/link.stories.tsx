@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Box, Text, VStack } from '@vapor-ui/core';
-
-import { Regression } from '~/utils/regressions';
+import { Box, HStack, Text, VStack } from '@vapor-ui/core';
 
 import { Link } from '.';
 
@@ -33,41 +31,38 @@ export const Default: Story = {
  * Test Bed
  * ---------------------------------------------------------------------------------------------- */
 
+const VARIANTS = ['accent', 'default'] as const;
+const UNDERLINES = ['hover', 'always', 'none'] as const;
+const TYPOGRAPHIES = ['body1', 'body3', 'heading6'] as const;
+
 const TestBedRender = () => {
     return (
-        <VStack $css={{ gap: '$400' }}>
-            <Regression.Table
-                conditions={[
-                    {
-                        key: 'variant',
-                        label: 'variant',
-                        values: ['accent', 'default'] as const,
-                        format: (v) => `variant = ${v}`,
-                    },
-                    {
-                        key: 'underline',
-                        label: 'underline',
-                        values: ['hover', 'always', 'none'] as const,
-                        format: (v) => `underline = ${v}`,
-                    },
-                    {
-                        key: 'typography',
-                        label: 'typography',
-                        values: ['body1', 'body3', 'heading6'] as const,
-                        format: (v) => `typography = ${v}`,
-                    },
-                ]}
-                render={(row) => (
-                    <Link
-                        href="#"
-                        variant={row.variant}
-                        underline={row.underline}
-                        typography={row.typography}
-                    >
-                        링크 텍스트
-                    </Link>
+        <VStack $css={{ gap: '$400', padding: '$200' }}>
+            <VStack $css={{ gap: '$150' }}>
+                {VARIANTS.flatMap((variant) =>
+                    UNDERLINES.map((underline) => (
+                        <HStack
+                            key={`${variant}-${underline}`}
+                            $css={{ gap: '$300', alignItems: 'center' }}
+                        >
+                            <Text typography="body3" $css={{ width: '220px' }}>
+                                variant={variant} underline={underline}
+                            </Text>
+                            {TYPOGRAPHIES.map((typography) => (
+                                <Link
+                                    key={typography}
+                                    href="#"
+                                    variant={variant}
+                                    underline={underline}
+                                    typography={typography}
+                                >
+                                    링크 텍스트
+                                </Link>
+                            ))}
+                        </HStack>
+                    )),
                 )}
-            />
+            </VStack>
 
             <Box $css={{ width: '320px' }}>
                 <Text typography="body1">
