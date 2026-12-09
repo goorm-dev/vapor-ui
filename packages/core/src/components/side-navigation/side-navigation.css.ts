@@ -1,7 +1,7 @@
 import { createVar } from '@vanilla-extract/css';
 import { calc } from '@vanilla-extract/css-utils';
 
-import { interaction } from '~/styles/mixins/interactions.css';
+import { focusRingOutset, interaction } from '~/styles/mixins/interactions.css';
 import { componentStyle } from '~/styles/mixins/layer-style.css';
 import { when } from '~/styles/mixins/logical-states';
 import { typography } from '~/styles/mixins/typography.css';
@@ -70,9 +70,8 @@ export const subLink = componentStyle([
     row,
     {
         flex: 1,
-        paddingInlineStart: calc.add(paddingInline, iconSize, gap),
-
         // NOTE: Lines the label up with the label of the trigger above it, past its icon.
+        paddingInlineStart: calc.add(paddingInline, iconSize, gap),
         minWidth: 0,
         color: vars.color.foreground.secondary,
 
@@ -129,9 +128,11 @@ export const panel = componentStyle({
 
     transition: `height ${TRANSITION}`,
     willChange: 'height',
-    margin: 0,
+    // NOTE: The panel clips its overflow for the height transition. The padding widens the clip
+    // box so the focus ring of a sub link stays whole, and the negative margin gives the room back.
+    margin: calc.negate(focusRingOutset),
 
-    padding: 0,
+    padding: focusRingOutset,
 
     height: 'var(--collapsible-panel-height)',
     overflow: 'hidden',
