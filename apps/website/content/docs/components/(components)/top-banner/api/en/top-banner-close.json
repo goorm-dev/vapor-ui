@@ -1,0 +1,78 @@
+{
+    "name": "TopBannerClose",
+    "description": "Button at the end of the banner that the user presses to dismiss it. Shows a close icon and is labelled \"Close banner\" by default; pass `children` or `aria-label` to replace them. The banner keeps no open state, so hide it yourself in `onClick`. Renders a `<button>` element.",
+    "props": [
+        {
+            "name": "colorPalette",
+            "type": ["primary", "secondary", "success", "warning", "danger", "contrast"],
+            "detailedType": "\"primary\" | \"secondary\" | \"success\" | \"warning\" | \"danger\" | \"contrast\" | undefined",
+            "required": false,
+            "description": "Color palette of the button, applied to its background, text, and border according to `variant`.",
+            "defaultValue": "secondary"
+        },
+        {
+            "name": "shape",
+            "type": ["circle", "square"],
+            "detailedType": "\"circle\" | \"square\" | undefined",
+            "required": false,
+            "description": "Corner style of the icon button.",
+            "defaultValue": "square"
+        },
+        {
+            "name": "size",
+            "type": ["sm", "md", "lg", "xl"],
+            "detailedType": "\"sm\" | \"md\" | \"lg\" | \"xl\" | undefined",
+            "required": false,
+            "description": "Size of the button, controlling height, padding, and typography.",
+            "defaultValue": "sm"
+        },
+        {
+            "name": "variant",
+            "type": ["fill", "outline", "ghost"],
+            "detailedType": "\"fill\" | \"outline\" | \"ghost\" | undefined",
+            "required": false,
+            "description": "Visual style of the button.",
+            "defaultValue": "ghost"
+        },
+        {
+            "name": "className",
+            "type": ["string", "function"],
+            "detailedType": "string | ((state: TopBanner.Close.State) => (string | undefined)) | undefined",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+        },
+        {
+            "name": "style",
+            "type": ["React.CSSProperties", "function"],
+            "detailedType": "React.CSSProperties | ((state: TopBanner.Close.State) => (React.CSSProperties | undefined)) | undefined",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+        },
+        {
+            "name": "focusableWhenDisabled",
+            "type": ["boolean"],
+            "detailedType": "boolean | undefined",
+            "required": false,
+            "description": "Whether the button should be focusable when disabled.",
+            "defaultValue": "false"
+        },
+        {
+            "name": "nativeButton",
+            "type": ["boolean"],
+            "detailedType": "boolean | undefined",
+            "required": false,
+            "description": "Whether the component renders a native `<button>` element when replacing it\nvia the `render` prop.\nSet to `false` if the rendered element is not a button (for example, `<div>`).",
+            "defaultValue": "true"
+        },
+        {
+            "name": "render",
+            "type": ["ReactElement", "function"],
+            "detailedType": "ReactElement | ((props: HTMLProps, state: TopBanner.Close.State) => ReactElement) | undefined",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+        }
+    ],
+    "typeRefs": {
+        "TopBanner.Close.State": "{\n  disabled: boolean;\n}"
+    }
+}
