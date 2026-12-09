@@ -1,8 +1,45 @@
-import { keyframes } from '@vanilla-extract/css';
+import { createGlobalVar, globalStyle, keyframes } from '@vanilla-extract/css';
 import type { RecipeVariants } from '@vanilla-extract/recipes';
 
+import { layers } from '~/styles/layers.css';
 import { componentRecipe } from '~/styles/mixins/layer-style.css';
 import { vars } from '~/styles/themes.css';
+
+const tokens = {
+    background: createGlobalVar('vapor-color-skeleton-background'),
+    gradientFrom: createGlobalVar('vapor-color-skeleton-background-gradientFrom'),
+    gradientTo: createGlobalVar('vapor-color-skeleton-background-gradientTo'),
+};
+
+globalStyle(`:root, [data-vapor-theme='light']`, {
+    '@layer': {
+        [layers.theme]: {
+            vars: {
+                [tokens.background]: vars.color.gray['100'],
+                [tokens.gradientFrom]: vars.color.gray['100'],
+                [tokens.gradientTo]: vars.color.gray['025'],
+            },
+        },
+    },
+});
+
+globalStyle(`[data-vapor-theme='dark']`, {
+    '@layer': {
+        [layers.theme]: {
+            vars: {
+                [tokens.background]: vars.color.gray['200'],
+                [tokens.gradientFrom]: vars.color.gray['200'],
+                [tokens.gradientTo]: vars.color.gray['500'],
+            },
+        },
+    },
+});
+
+// Variant rules are emitted after `base`, so a reduced-motion override in `base` would lose.
+// Each animation variant carries its own override instead.
+const reducedMotion = (style: Record<string, string>) => ({
+    '@media': { '(prefers-reduced-motion: reduce)': style },
+});
 
 const shimmerKeyframes = keyframes({
     to: { backgroundPosition: 'right -6.25rem top 0' },
@@ -19,25 +56,19 @@ const pulseKeyframes = keyframes({
 export const root = componentRecipe({
     base: {
         display: 'block',
-        backgroundColor: vars.color.gray['100'],
+        backgroundColor: tokens.background,
         width: '100%',
         overflow: 'hidden',
-
-        '@media': {
-            '(prefers-reduced-motion: reduce)': {
-                animation: 'none',
-            },
-        },
     },
 
-    defaultVariants: { shape: 'rounded', size: 'md', animation: 'shimmer' },
+    defaultVariants: { shape: 'square', size: 'md', animation: 'shimmer' },
     variants: {
         /**
          * Corner style of the skeleton.
          */
         shape: {
             rounded: {
-                borderRadius: '9999px',
+                borderRadius: vars.size.borderRadius.circle,
             },
             square: {
                 borderRadius: vars.size.borderRadius['300'],
@@ -59,14 +90,16 @@ export const root = componentRecipe({
          */
         animation: {
             shimmer: {
-                backgroundImage: `linear-gradient(90deg, ${vars.color.gray['100']}, ${vars.color.gray['050']}, ${vars.color.gray['100']})`,
+                backgroundImage: `linear-gradient(90deg, ${tokens.gradientFrom}, ${tokens.gradientTo}, ${tokens.gradientFrom})`,
                 backgroundPosition: 'left -6.25rem top 0',
                 backgroundRepeat: 'no-repeat',
                 backgroundSize: '6.25rem 100%',
                 animation: `${shimmerKeyframes} 1s ease-in-out infinite`,
+                ...reducedMotion({ animation: 'none', backgroundImage: 'none' }),
             },
             pulse: {
                 animation: `${pulseKeyframes} 1.2s ease-in-out infinite`,
+                ...reducedMotion({ animation: 'none' }),
             },
             none: {
                 animation: 'none',
