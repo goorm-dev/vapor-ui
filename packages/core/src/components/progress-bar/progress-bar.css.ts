@@ -15,10 +15,10 @@ const sweep = keyframes({
 });
 
 const tokens = {
-    background: createGlobalVar('vapor-color-progressbar-indicator-background'),
-    gradientFrom: createGlobalVar('vapor-color-progressbar-indicator-background-gradientFrom'),
-    gradientTo: createGlobalVar('vapor-color-progressbar-indicator-background-gradientTo'),
-    error: createGlobalVar('vapor-color-progressbar-indicator-background-error'),
+    background: createGlobalVar('vapor-color-progressBar-indicator-background'),
+    gradientFrom: createGlobalVar('vapor-color-progressBar-indicator-background-gradientFrom'),
+    gradientTo: createGlobalVar('vapor-color-progressBar-indicator-background-gradientTo'),
+    error: createGlobalVar('vapor-color-progressBar-indicator-background-error'),
 };
 
 const flow = keyframes({
