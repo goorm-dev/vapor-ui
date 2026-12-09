@@ -73,15 +73,12 @@ export const Textarea = forwardRef<HTMLElement, Textarea.Props>((props, ref) => 
         [disabled, readOnly, required, invalid],
     );
 
-    const { render: controlRender = <textarea /> } = adaptStatefulCallbacks(
-        { render },
-        () => state,
-    );
+    const { render: controlRender } = adaptStatefulCallbacks({ render }, () => state);
 
     return useRenderElement({
         ref: composedRef,
         state,
-        render: <BaseField.Control render={controlRender} />,
+        render: <BaseField.Control render={controlRender ?? <textarea />} />,
         props: {
             ...(isControlled ? { value } : { defaultValue }),
             'aria-invalid': invalid,
