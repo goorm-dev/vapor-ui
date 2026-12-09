@@ -50,7 +50,11 @@
             "outputs": [".next/**", "!.next/cache/**", "dist/**"]
         },
         "typecheck": { "dependsOn": ["^build"] },
-        "check:package": { "dependsOn": ["build"], "outputs": [] },
+        "check:package": {
+            "dependsOn": ["build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/check-package.mjs"],
+            "outputs": []
+        },
         "test": { "outputs": [], "dependsOn": ["^build"] },
         "test:regressions": {
             "dependsOn": ["storybook#build:storybook"],

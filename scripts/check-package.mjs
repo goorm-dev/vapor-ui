@@ -87,7 +87,9 @@ const walk = (dir) =>
 const DIRECTIVE_PROLOGUE = /^(?:\s|\/\/.*|\/\*[\s\S]*?\*\/|(["'])[^"'\n]*\1;?)*/;
 
 const hasDirective = (code) =>
-    DIRECTIVE_PROLOGUE.exec(code)[0].match(/(["'])use client\1/) !== null;
+    DIRECTIVE_PROLOGUE.exec(code)[0]
+        .replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')
+        .match(/(["'])use client\1/) !== null;
 
 const usesClientApi = (code) => {
     const src = code.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
