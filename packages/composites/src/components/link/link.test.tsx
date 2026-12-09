@@ -200,7 +200,92 @@ describe('Link', () => {
         expect(getLink()).toHaveAttribute('rel', 'nofollow');
     });
 
+    describe('keyboard and focus', () => {
+        it('activates with Enter', async () => {
+            const user = userEvent.setup();
+            const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
+            render(
+                <Link href="/docs" onClick={onClick}>
+                    문서 보기
+                </Link>,
+            );
+
+            await user.tab();
+            await user.keyboard('{Enter}');
+
+            expect(onClick).toHaveBeenCalledOnce();
+        });
+
+        it('is a single tab stop that focus can enter and leave', async () => {
+            const user = userEvent.setup();
+            render(
+                <>
+                    <button type="button">앞</button>
+                    <Link href="/docs">문서 보기</Link>
+                    <button type="button">뒤</button>
+                </>,
+            );
+
+            await user.tab();
+            await user.tab();
+            expect(getLink()).toHaveFocus();
+
+            await user.tab();
+            expect(screen.getByRole('button', { name: '뒤' })).toHaveFocus();
+
+            await user.tab({ shift: true });
+            await user.tab({ shift: true });
+            expect(screen.getByRole('button', { name: '앞' })).toHaveFocus();
+        });
+
+        it('does not activate when it only receives focus', async () => {
+            const user = userEvent.setup();
+            const onClick = vi.fn();
+            render(
+                <Link href="/docs" onClick={onClick}>
+                    문서 보기
+                </Link>,
+            );
+
+            await user.tab();
+
+            expect(getLink()).toHaveFocus();
+            expect(onClick).not.toHaveBeenCalled();
+        });
+
+        it('is neither a link nor a tab stop without href, like a native anchor', async () => {
+            const user = userEvent.setup();
+            render(
+                <>
+                    <Link>목적지 없음</Link>
+                    <button type="button">뒤</button>
+                </>,
+            );
+
+            expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+            await user.tab();
+            expect(screen.getByRole('button', { name: '뒤' })).toHaveFocus();
+        });
+    });
+
     describe('render', () => {
+        it('calls both its own onClick and the one on a router link element', async () => {
+            const user = userEvent.setup();
+            const onClick = vi.fn();
+            const onRouterClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
+            render(
+                <Link onClick={onClick} render={<a href="/x" onClick={onRouterClick} />}>
+                    라우터 링크
+                </Link>,
+            );
+
+            await user.click(getLink());
+
+            expect(onClick).toHaveBeenCalledOnce();
+            expect(onRouterClick).toHaveBeenCalledOnce();
+        });
+
         it('keeps the href of a router link element when Link has none', () => {
             render(
                 <Link render={<a data-router href="/x" />} underline="none">
