@@ -35,15 +35,14 @@ export interface LinkProps {
     href?: AnchorProps['href'];
 
     /**
-     * 링크를 열 위치를 지정한다. `_blank`이면 `rel`에 `noopener`와 `noreferrer`를 자동으로 추가한다.
-     * `render`를 쓸 때도 `target`과 `rel`은 render 요소가 아니라 Link에 지정한다. render 요소에 지정하면 `rel`을 보강하지 않는다.
+     * 링크를 열 위치를 지정한다.
      * @example
      * <Link href="https://vapor-ui.goorm.io" target="_blank">새 탭에서 열기</Link>
      */
     target?: AnchorProps['target'];
 
     /**
-     * 현재 문서와 링크 대상의 관계를 지정한다. `target="_blank"`이면 이미 적은 값(예: `nofollow`)은 유지하고 빠진 `noopener`·`noreferrer`만 덧붙인다.
+     * 현재 문서와 링크 대상의 관계를 지정한다.
      */
     rel?: AnchorProps['rel'];
 
@@ -131,23 +130,9 @@ const UNDERLINE_CSS: Record<LinkUnderline, LinkStyles> = {
     none: { textDecorationLine: 'none' },
 };
 
-// href는 Text가 anchorProps에서 병합하므로 여기서는 비어 있다.
 // eslint-disable-next-line jsx-a11y/anchor-is-valid
 const defaultRender = <a />;
 
-const REQUIRED_BLANK_REL = ['noopener', 'noreferrer'];
-
-const hardenRel = (target: LinkProps['target'], rel: LinkProps['rel']) => {
-    if (target !== '_blank') return rel;
-
-    const tokens = rel?.split(/\s+/).filter(Boolean) ?? [];
-    const present = tokens.map((token) => token.toLowerCase());
-    const missing = REQUIRED_BLANK_REL.filter((token) => !present.includes(token));
-
-    return [...tokens, ...missing].join(' ');
-};
-
-// `render`로 받은 라우터 링크 요소의 자체 속성(href 등)을 undefined로 덮어쓰지 않도록 명시된 값만 남긴다.
 const omitUndefined = <T extends object>(props: T) =>
     Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T;
 
@@ -176,7 +161,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
         const anchorProps = omitUndefined({
             href,
             target,
-            rel: hardenRel(target, rel),
+            rel,
             download,
             hrefLang,
             referrerPolicy,

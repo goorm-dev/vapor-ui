@@ -182,60 +182,22 @@ describe('Link', () => {
         });
     });
 
-    describe('target="_blank"', () => {
-        it('adds noopener and noreferrer', () => {
-            render(
-                <Link href="https://example.com" target="_blank">
-                    외부 링크
-                </Link>,
-            );
+    it('passes rel through as given, with no tokens added for target="_blank"', () => {
+        const { rerender } = render(
+            <Link href="https://example.com" target="_blank">
+                외부 링크
+            </Link>,
+        );
 
-            expect(getLink()).toHaveAttribute('rel', 'noopener noreferrer');
-        });
+        expect(getLink()).not.toHaveAttribute('rel');
 
-        it('keeps the rel tokens it was given and appends the missing ones', () => {
-            render(
-                <Link href="https://example.com" target="_blank" rel="nofollow noopener">
-                    외부 링크
-                </Link>,
-            );
+        rerender(
+            <Link href="https://example.com" target="_blank" rel="nofollow">
+                외부 링크
+            </Link>,
+        );
 
-            expect(getLink()).toHaveAttribute('rel', 'nofollow noopener noreferrer');
-        });
-
-        it('does not duplicate tokens that are already there', () => {
-            render(
-                <Link href="https://example.com" target="_blank" rel="noreferrer noopener">
-                    외부 링크
-                </Link>,
-            );
-
-            expect(getLink()).toHaveAttribute('rel', 'noreferrer noopener');
-        });
-
-        it('leaves rel untouched for other targets', () => {
-            const { rerender } = render(
-                <Link href="https://example.com" target="_self" rel="nofollow">
-                    링크
-                </Link>,
-            );
-
-            expect(getLink()).toHaveAttribute('rel', 'nofollow');
-
-            rerender(
-                <Link href="https://example.com" rel="nofollow">
-                    링크
-                </Link>,
-            );
-
-            expect(getLink()).toHaveAttribute('rel', 'nofollow');
-        });
-
-        it('adds no rel when there is no target', () => {
-            render(<Link href="/docs">문서 보기</Link>);
-
-            expect(getLink()).not.toHaveAttribute('rel');
-        });
+        expect(getLink()).toHaveAttribute('rel', 'nofollow');
     });
 
     describe('render', () => {
