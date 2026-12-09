@@ -101,6 +101,18 @@ describe('console guard', () => {
     });
 });
 
+describe('console guard outside a test', () => {
+    beforeAll(() => {
+        expect(() => console.error('x')).toThrow(/outside any test/);
+        expect(() => expectConsoleError('x')).toThrow(/must run inside a test/);
+        expect(() => {
+            console.warn = () => {};
+        }).toThrow(/outside any test/);
+    });
+
+    it('lets beforeAll assert that the guard throws outside a test', () => {});
+});
+
 describe('console guard holes', () => {
     it.fails('fails a test that replaces console.error', () => {
         console.error = () => {};
@@ -109,6 +121,17 @@ describe('console guard holes', () => {
     it('restores console.error after a test replaced it', () => {
         expect(() => expectConsoleError('restored')).not.toThrow();
         console.error('restored');
+    });
+
+    it.fails('fails a test that replaces console.error and restores it', () => {
+        const original = console.error;
+
+        console.error = () => {};
+        console.error = original;
+    });
+
+    it.fails('fails a test whose expectConsoleWarn never matches', () => {
+        expectConsoleWarn('never logged');
     });
 
     it.fails('fails a test whose zero-delay timer logs an undeclared error', () => {

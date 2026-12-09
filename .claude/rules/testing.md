@@ -82,9 +82,9 @@ it('warns once per message', () => {
 });
 ```
 
-Do not spy on, stub, or reassign `console` in tests. It hides calls from the guard, so the guard fails any test that leaves `console.error` or `console.warn` replaced, and restores both before the next test. ESLint also rejects `spyOn` on `console` and `vi.stubGlobal('console', …)` in test files.
+Do not spy on, stub, or reassign `console` in tests. It hides calls from the guard. Assigning `console.error` or `console.warn` in any form fails the test, even if the test restores it. A `vi.spyOn` or `Object.defineProperty` left in place also fails the test, and the guard reinstalls itself before the next test. A `vi.spyOn(console).mockRestore()` inside one test is the one gap, because the guard cannot see it. Only ESLint catches that case. ESLint rejects `spyOn` on `console` and `vi.stubGlobal('console', …)` in test files.
 
-The guard attributes a call to whichever test is running when it happens. It waits one macrotask after each test, so a leak from `setTimeout(fn, 0)` still fails the test that scheduled it, but a longer timer lands in a later test. The guard does not support `describe.concurrent` / `it.concurrent`.
+The guard attributes a call to whichever test is running when it happens. It waits one macrotask after each test, so a leak from `setTimeout(fn, 0)` still fails the test that scheduled it, but a longer timer lands in a later test. A timer still pending when the file ends never runs, so the guard never sees its call. The guard does not support `describe.concurrent` / `it.concurrent`.
 
 Fix a warning at its cause instead of opting out. For a React `act(...)` warning, flush the async work inside `act` (`await act(async () => {})` after render, `act(() => el.focus())` for a raw focus) rather than mocking `console.error`.
 

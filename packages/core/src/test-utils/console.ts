@@ -38,6 +38,7 @@ export const findConsoleViolations = (calls: ConsoleCall[], expectations: Consol
 ];
 
 let installed = false;
+const replaced = new Set<ConsoleLevel>();
 let inTest = false;
 let recorded: ConsoleCall[] = [];
 let expectations: ConsoleExpectation[] = [];
@@ -63,12 +64,31 @@ const record =
 const guard = { error: record('error'), warn: record('warn') };
 const LEVELS = ['error', 'warn'] as const;
 
+const markReplaced = (level: ConsoleLevel) => () => {
+    if (!inTest) throw new Error(`Console guard, outside any test: console.${level} was replaced`);
+    replaced.add(level);
+};
+
+const guardConsole = () => {
+    for (const level of LEVELS) {
+        Object.defineProperty(console, level, {
+            // React's disableLogs() redefines console methods. A non-configurable property makes it
+            // throw, which silently empties errorInfo.componentStack.
+            configurable: true,
+            enumerable: true,
+            get: () => guard[level],
+            set: markReplaced(level),
+        });
+    }
+};
+
 export const installConsoleGuard = () => {
-    Object.assign(console, guard);
+    guardConsole();
     installed = true;
 
     beforeEach(() => {
-        Object.assign(console, guard);
+        guardConsole();
+        replaced.clear();
         recorded = [];
         expectations = [];
         inTest = true;
@@ -80,7 +100,7 @@ export const installConsoleGuard = () => {
 
         const violations = findConsoleViolations(recorded, expectations);
         for (const level of LEVELS) {
-            if (console[level] !== guard[level]) {
+            if (replaced.has(level) || console[level] !== guard[level]) {
                 violations.push(
                     `console.${level} was replaced during the test, which hides calls from the guard`,
                 );
