@@ -12,21 +12,41 @@ description: '콘텐츠가 로딩 중임을 나타내는 플레이스홀더 요�
 
 ### Shape
 
-Skeleton의 모서리 둥글기를 설정합니다.
+Skeleton의 모서리 둥글기를 설정합니다. 기본값은 `square`(8px)이며, 알약 모양이 필요하면 `shape="rounded"`를 지정합니다.
 
 <Demo file="components/(components)/skeleton/demos/skeleton-shape.tsx" />
 
 ### Animation
 
-Skeleton의 애니메이션 스타일을 설정합니다.
+Skeleton의 애니메이션 스타일을 설정합니다. 사용자가 OS에서 동작 줄이기(`prefers-reduced-motion: reduce`)를 켜면 `shimmer`와 `pulse` 모두 멈춥니다.
 
 <Demo file="components/(components)/skeleton/demos/skeleton-animation.tsx" />
+
+애니메이션 속도는 `$css`의 `animationDuration`으로 바꿉니다. 값은 CSS 시간 단위 문자열로 씁니다.
+
+```tsx
+<Skeleton $css={{ animationDuration: '1.2s' }} />
+```
 
 ### Size
 
 Skeleton의 높이를 설정합니다.
 
 <Demo file="components/(components)/skeleton/demos/skeleton-size.tsx" />
+
+너비와 높이를 직접 정하려면 `$css`의 `width`와 `height`를 씁니다. 별도의 `width`·`height` prop은 없습니다.
+
+```tsx
+<Skeleton $css={{ width: '200px', height: '1.25rem' }} />
+<Skeleton $css={{ width: '$500', height: '$500' }} />
+```
+
+- `$css` 값은 CSS 변수로 주입되므로 숫자(`200`)가 아니라 단위가 있는 문자열(`'200px'`, `'1.25rem'`)이나 토큰(`'$500'`)을 써야 합니다. 숫자를 넘기면 크기가 적용되지 않습니다.
+- `aspectRatio`로 비율을 맞출 때는 `size`의 기본 높이가 이기지 않도록 `height: 'auto'`를 함께 지정합니다.
+
+```tsx
+<Skeleton $css={{ aspectRatio: '16 / 9', height: 'auto' }} />
+```
 
 ## Examples
 
@@ -37,6 +57,34 @@ Skeleton의 높이를 설정합니다.
 여러 Skeleton 요소를 조합하여 프로필 카드 플레이스홀더를 구성하는 예제입니다.
 
 <Demo file="components/(components)/skeleton/demos/skeleton-composition.tsx" />
+
+### Avatar
+
+아바타 자리는 원형 Skeleton으로 만듭니다. `HStack` 같은 flex 컨테이너 안에서는 원이 타원으로 줄어들지 않도록 `flexShrink: 0`을 꼭 지정합니다. 이름 같은 라벨이 붙는 경우에는 `HStack` 안에 원형 Skeleton과 `size="sm"` 막대 Skeleton을 나란히 둡니다.
+
+<Demo file="components/(components)/skeleton/demos/skeleton-avatar.tsx" />
+
+Avatar 크기에 맞춘 값은 아래와 같습니다. 사각형 아바타는 `borderRadius`를 함께 지정합니다.
+
+| Avatar size | 너비·높이 | 사각형 `borderRadius` |
+| ----------- | --------- | --------------------- |
+| `sm`        | `$300`    | `$200`                |
+| `md`        | `$400`    | `$300`                |
+| `lg`        | `$500`    | `$400`                |
+| `xl`        | `$600`    | `$400`                |
+
+vapor-components의 `AvatarSkeleton`을 쓰던 곳은 위 패턴으로 바꿉니다. `round={false}`는 사각형 예시로, `withLabel`은 라벨 예시로 옮깁니다. 레거시 `xl`(52px)은 core Avatar `xl`(48px)과 크기가 다릅니다.
+
+### Accessibility
+
+Skeleton은 기본으로 `aria-hidden="true"`가 적용되어 화면 낭독기에서 숨겨집니다. 꼭 노출해야 한다면 `aria-hidden={false}`로 덮어쓸 수 있습니다. 숨겨진 Skeleton 안에는 버튼이나 링크처럼 포커스를 받는 요소를 넣지 않습니다.
+
+로딩 상태는 Skeleton이 아니라 별도의 live region이 알립니다.
+
+- 로딩 영역 컨테이너에 `aria-busy={isLoading}`을 지정합니다. `aria-busy`만으로는 대부분의 화면 낭독기가 아무것도 읽지 않습니다.
+- `role="status"`(또는 `aria-live="polite"`) 요소를 로딩 영역 밖에 따로 두고, 항상 마운트한 채 안의 문구만 바꿉니다. 같은 요소에 `role="status"`와 `aria-busy="true"`를 함께 두면 알림이 억제될 수 있습니다.
+
+<Demo file="components/(components)/skeleton/demos/skeleton-loading.tsx" />
 
 ## Props Table
 

@@ -25,6 +25,7 @@ export const Skeleton = forwardRef<HTMLDivElement, Skeleton.Props>((props, ref) 
         render,
         defaultTagName: 'div',
         props: {
+            'aria-hidden': true,
             className: cn(styles.root(variantsProps), className),
             ...otherProps,
         },
