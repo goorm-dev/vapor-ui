@@ -81,6 +81,7 @@
     "devDependencies": {
         "@repo/eslint-config": "workspace:*",
         "@repo/rolldown-config": "workspace:*",
+        "@repo/test-utils": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@storybook/react-vite": "9.1.21",
         "@testing-library/dom": "^10.4.2",

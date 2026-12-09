@@ -55,9 +55,9 @@
         "build": "rimraf dist && rolldown -c rolldown.config.ts",
         "clean": "rimraf dist node_modules .turbo",
         "lint": "eslint ./src",
-        "test": "vitest --run --passWithNoTests",
-        "test:coverage": "vitest --coverage --passWithNoTests",
-        "test:watch": "vitest --passWithNoTests",
+        "test": "vitest --run",
+        "test:coverage": "vitest --coverage",
+        "test:watch": "vitest",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
@@ -67,13 +67,14 @@
     "devDependencies": {
         "@repo/eslint-config": "workspace:^",
         "@repo/rolldown-config": "workspace:^",
+        "@repo/test-utils": "workspace:*",
         "@repo/typescript-config": "workspace:^",
         "@storybook/react-vite": "9.1.21",
         "@testing-library/dom": "^10.4.2",
         "@testing-library/jest-dom": "^6.9.1",
         "@testing-library/react": "^16.3.3",
         "@testing-library/user-event": "^14.6.14",
-        "@types/node": "^22.19.20",
+        "@types/node": "^22.20.7",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@vapor-ui/core": "workspace:^",
@@ -87,7 +88,8 @@
         "rolldown": "catalog:",
         "tinyglobby": "^0.2.17",
         "typescript": "catalog:",
-        "vitest": "^4.1.12"
+        "vitest": "catalog:",
+        "vitest-axe": "^1.0.0-pre.5"
     },
     "peerDependencies": {
         "@vapor-ui/core": "workspace:^",

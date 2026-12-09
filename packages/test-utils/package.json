@@ -1,0 +1,43 @@
+{
+    "name": "@repo/test-utils",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./console": {
+            "types": "./dist/console.d.ts",
+            "default": "./dist/console.js"
+        },
+        "./axe": {
+            "types": "./dist/axe.d.ts",
+            "default": "./dist/axe.js"
+        }
+    },
+    "scripts": {
+        "build": "rimraf dist && tsc -p tsconfig.build.json",
+        "clean": "rimraf dist node_modules .turbo",
+        "lint": "eslint ./src",
+        "test": "vitest --run",
+        "typecheck": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@repo/eslint-config": "workspace:*",
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "^22.20.7",
+        "eslint": "catalog:",
+        "happy-dom": "^21.0.4",
+        "rimraf": "^6.1.4",
+        "typescript": "catalog:",
+        "vitest": "catalog:",
+        "vitest-axe": "^1.0.0-pre.5"
+    },
+    "peerDependencies": {
+        "vitest": "^4.1.12",
+        "vitest-axe": "^1.0.0-pre.5"
+    },
+    "peerDependenciesMeta": {
+        "vitest-axe": {
+            "optional": true
+        }
+    }
+}
