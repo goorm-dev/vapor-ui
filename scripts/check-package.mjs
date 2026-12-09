@@ -6,8 +6,6 @@ import path from 'node:path';
 import { publint } from 'publint';
 import { formatMessage } from 'publint/utils';
 
-// Run from a package directory: node ../../scripts/check-package.mjs
-
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const failures = [];
 const fail = (tool, detail) => {
@@ -15,8 +13,6 @@ const fail = (tool, detail) => {
     console.error(`[${pkg.name}] ${tool}: ${detail}`);
 };
 
-// pnpm pack rewrites workspace: ranges the way publish does.
-// Skipping scripts keeps core's prepack (website docs:llms) out of the check.
 const packTarball = (dir) =>
     JSON.parse(
         execFileSync(
@@ -26,7 +22,6 @@ const packTarball = (dir) =>
         ),
     ).filename;
 
-// Suggestions print but never fail: they are optional improvements, not packaging defects.
 const runPublint = async (tarball) => {
     const buf = readFileSync(tarball);
     const { messages, pkg: packed } = await publint({
@@ -47,7 +42,6 @@ const runAttw = (tarball) => {
         JSON.parse(readFileSync(manifest, 'utf8')).bin.attw,
     );
 
-    // Stylesheet entrypoints have no types to resolve.
     const cssEntrypoints = Object.entries(pkg.exports ?? {})
         .filter(([, target]) => typeof target === 'string' && target.endsWith('.css'))
         .map(([entrypoint]) => entrypoint);
@@ -90,11 +84,10 @@ const walk = (dir) =>
         entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)],
     );
 
-// Directives live in the prologue: leading comments, whitespace and string statements such as "use strict".
+const DIRECTIVE_PROLOGUE = /^(?:\s|\/\/.*|\/\*[\s\S]*?\*\/|(["'])[^"'\n]*\1;?)*/;
+
 const hasDirective = (code) =>
-    /^(?:\s|\/\/.*|\/\*[\s\S]*?\*\/|(["'])[^"'\n]*\1;?)*/
-        .exec(code)[0]
-        .match(/(["'])use client\1/) !== null;
+    DIRECTIVE_PROLOGUE.exec(code)[0].match(/(["'])use client\1/) !== null;
 
 const usesClientApi = (code) => {
     const src = code.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
@@ -122,10 +115,8 @@ const usesClientApi = (code) => {
     );
 };
 
-// rolldown runs with preserveModules, so dist/<name>.{mjs,cjs} mirrors src/<name>.{ts,tsx}.
-// Vanilla Extract output is named <name>.vanilla.{mjs,cjs}. Anything else is a generated chunk with no src.
-const findSource = (file) => {
-    const name = file.replace(/\.(?:mjs|cjs)$/, '').replace(/\.vanilla$/, '');
+const preservedModuleSource = (file) => {
+    const name = file.replace(/\.(?:mjs|cjs)$/, '');
     return ['.ts', '.tsx'].map((ext) => path.join('src', name + ext)).find(existsSync);
 };
 
@@ -135,7 +126,7 @@ const records = () =>
         .map((file) => {
             const rel = path.relative('dist', file).split(path.sep).join('/');
             const code = readFileSync(file, 'utf8');
-            const source = findSource(rel);
+            const source = preservedModuleSource(rel);
             return {
                 file: rel,
                 hasDirective: hasDirective(code),
@@ -174,9 +165,9 @@ const runUseClient = () => {
     }
 };
 
-// publint and attw only see declared entrypoints, so a component dropped from exports passes both.
-const runExports = () => {
-    if (!existsSync('src/components') || pkg.exports?.['./*']) return;
+const failOnUnexportedComponents = () => {
+    const hasWildcardExport = Boolean(pkg.exports?.['./*']);
+    if (!existsSync('src/components') || hasWildcardExport) return;
     for (const name of readdirSync('src/components')) {
         const declared = pkg.exports?.[`./${name}`];
         if (existsSync(path.join('src/components', name, 'index.ts')) && !declared) {
@@ -194,7 +185,7 @@ try {
     await runPublint(tarball);
     runAttw(tarball);
     runUseClient();
-    runExports();
+    failOnUnexportedComponents();
 } finally {
     rmSync(tmp, { recursive: true, force: true });
 }
