@@ -30,9 +30,9 @@ describe('axe', () => {
     });
 
     it('does not ask for page landmarks', async () => {
-        const root = mount('<p>Content outside any landmark</p>');
+        mount('<p>Content outside any landmark</p>');
 
-        expect(await axe(root)).toHaveNoViolations();
+        expect(await axe(document.body)).toHaveNoViolations();
     });
 
     it('ignores a Base UI focus guard', async () => {
