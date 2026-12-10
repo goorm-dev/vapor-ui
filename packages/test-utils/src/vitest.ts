@@ -15,11 +15,6 @@ const parseBrowsers = (value = process.env.VITEST_BROWSERS): BrowserName[] => {
     return (names.length > 0 ? names : ['chromium']) as BrowserName[];
 };
 
-/**
- * Two Vitest projects split by file suffix: `unit` runs `*.test.{ts,tsx}` in happy-dom and
- * `browser` runs `*.browser.test.{ts,tsx}` in real browsers. Pass the result to `test.projects`.
- * `VITEST_BROWSERS` (comma list of chromium, firefox, webkit) picks the browsers and defaults to chromium.
- */
 export const createVitestProjects = (): TestProjectConfiguration[] => [
     {
         extends: true,
