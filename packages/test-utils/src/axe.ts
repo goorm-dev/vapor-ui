@@ -1,8 +1,8 @@
 import { expect } from 'vitest';
-import { axe as runAxe } from 'vitest-axe';
+import type { axe as runAxeType } from 'vitest-axe';
 import * as axeMatchers from 'vitest-axe/matchers';
 
-export type AxeResults = Awaited<ReturnType<typeof runAxe>>;
+export type AxeResults = Awaited<ReturnType<typeof runAxeType>>;
 
 const isFocusGuard = (root: Element, target: unknown[]) => {
     const [selector] = target;
@@ -23,6 +23,8 @@ export const installAxeMatchers = () => {
  * Assert on the returned results with `toHaveNoViolations()`.
  */
 export const axe = async (element: Element): Promise<AxeResults> => {
+    // vitest-axe's entry calls node:module.createRequire at load, so a static import would break the browser project's setup file.
+    const { axe: runAxe } = await import('vitest-axe');
     const results = await runAxe(element, { rules: { region: { enabled: false } } });
 
     return {
