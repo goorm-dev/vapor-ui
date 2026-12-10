@@ -8,7 +8,7 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 
 `TopBanner`는 열림·닫힘 상태를 갖지 않습니다. 배너를 숨기려면 `TopBanner.Close`의 `onClick`에서 상태를 바꾸고, 그 상태로 배너를 조건부 렌더링합니다.
 
-`TopBanner.Root`는 배경색, 글자색, 여백만 정합니다. 안쪽 내용의 배치는 직접 정합니다. `TopBanner.Close`는 오른쪽 끝에 놓이고, `TopBanner.Root`의 좌우 여백이 그 자리를 비워 두므로 내용과 겹치지 않습니다.
+`TopBanner.Root`는 배경색, 글자색, 여백만 정합니다. 안쪽 내용의 배치는 직접 정합니다. `TopBanner.Close`는 오른쪽 위에 놓입니다. 한 줄짜리 배너에서는 세로 가운데에 오고, 내용이 여러 줄이 되면 첫 줄 옆에 남습니다. `TopBanner.Root`의 오른쪽 여백이 Close 자리를 비워 두므로 내용과 겹치지 않습니다.
 
 위 데모는 `HStack`으로 배치합니다.
 
