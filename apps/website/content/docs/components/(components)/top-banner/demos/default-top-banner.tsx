@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { Button, TopBanner } from '@vapor-ui/core';
+import { Button, HStack, TopBanner } from '@vapor-ui/core';
 import { InfoCircleOutlineIcon } from '@vapor-ui/icons';
 
 export default function DefaultTopBanner() {
@@ -18,11 +18,15 @@ export default function DefaultTopBanner() {
 
     return (
         <TopBanner.Root>
-            <TopBanner.Icon>
-                <InfoCircleOutlineIcon />
-            </TopBanner.Icon>
-            <TopBanner.Label>Scheduled maintenance tonight from 2 to 4 AM.</TopBanner.Label>
-            <Button colorPalette="secondary">Learn more</Button>
+            <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
+                <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                    <TopBanner.Icon>
+                        <InfoCircleOutlineIcon />
+                    </TopBanner.Icon>
+                    <span>Scheduled maintenance tonight from 2 to 4 AM.</span>
+                </HStack>
+                <Button colorPalette="secondary">Learn more</Button>
+            </HStack>
             <TopBanner.Close onClick={() => setOpen(false)} />
         </TopBanner.Root>
     );

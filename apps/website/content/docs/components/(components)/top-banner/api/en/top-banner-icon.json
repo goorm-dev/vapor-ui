@@ -1,6 +1,6 @@
 {
     "name": "TopBannerIcon",
-    "description": "Holds an icon before the label, sized to the height of one line of its text. Renders a `<div>` element.",
+    "description": "Holds an icon, sized to the height of one line of text so it lines up with the first line of the message. Does not place itself; put it next to the message in your own layout. Renders a `<div>` element.",
     "props": [
         {
             "name": "className",

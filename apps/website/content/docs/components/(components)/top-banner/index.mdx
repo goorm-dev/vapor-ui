@@ -8,7 +8,15 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 
 `TopBanner`는 열림·닫힘 상태를 갖지 않습니다. 배너를 숨기려면 `TopBanner.Close`의 `onClick`에서 상태를 바꾸고, 그 상태로 배너를 조건부 렌더링합니다.
 
-내용은 가운데에, `TopBanner.Close`는 오른쪽 끝에 놓입니다. 화면이 좁아지면 브레이크포인트 없이 텍스트가 줄바꿈됩니다.
+`TopBanner.Root`는 배경색, 글자색, 여백만 정합니다. 안쪽 내용의 배치는 직접 정합니다. `TopBanner.Close`는 오른쪽 끝에 놓이고, `TopBanner.Root`의 좌우 여백이 그 자리를 비워 두므로 내용과 겹치지 않습니다.
+
+위 데모는 `HStack`으로 배치합니다.
+
+- 바깥 `HStack`은 `justifyContent: 'center'`로 내용을 가운데에 둡니다.
+- 문구는 `<span>` 하나로 감쌉니다. 문구에 링크가 섞여도 한 덩어리로 줄바꿈됩니다.
+- `TopBanner.Icon`은 높이를 문구 한 줄 높이에 맞춥니다. 아이콘과 문구를 `alignItems: 'start'`인 `HStack`에 넣으면, 문구가 여러 줄이 되어도 아이콘이 첫 줄 옆에 놓입니다.
+
+화면이 좁아지면 브레이크포인트 없이 텍스트가 줄바꿈됩니다.
 
 ## Examples
 
@@ -16,7 +24,7 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 
 ### Action
 
-액션 버튼은 별도 part가 없습니다. `TopBanner.Label` 뒤에 `Button`을 넣습니다. `Button`의 기본 색인 `primary`는 `primary` 배경에 묻히므로 `colorPalette="secondary"`를 지정합니다. 링크로 이동하는 액션은 `render`로 `<a>`를 렌더합니다.
+액션 버튼은 별도 part가 없습니다. 문구 옆에 `Button`을 넣습니다. `Button`의 기본 색인 `primary`는 `primary` 배경에 묻히므로 `colorPalette="secondary"`를 지정합니다. 링크로 이동하는 액션은 `render`로 `<a>`를 렌더합니다.
 
 <Demo file="components/(components)/top-banner/demos/top-banner-link.tsx" />
 
@@ -49,9 +57,7 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 사용 중에 새로 나타나는 공지를 스크린 리더가 바로 읽어야 한다면 `TopBanner.Root`에 `role="status"`를 직접 추가합니다.
 
 ```tsx
-<TopBanner.Root role="status">
-    <TopBanner.Label>연결이 끊겼습니다. 다시 연결하는 중입니다.</TopBanner.Label>
-</TopBanner.Root>
+<TopBanner.Root role="status">연결이 끊겼습니다. 다시 연결하는 중입니다.</TopBanner.Root>
 ```
 
 `TopBanner.Close`는 `<button>`이라 Enter와 Space로도 닫힙니다.
@@ -65,7 +71,7 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 | 이전                                         | 이후                                                                         |
 | -------------------------------------------- | ---------------------------------------------------------------------------- |
 | `items[].leftIcon`                           | `TopBanner.Icon`                                                             |
-| `items[].label`                              | `TopBanner.Label`                                                            |
+| `items[].label`                              | 문구를 직접 넣습니다. 아이콘이나 버튼과 함께 쓰면 `<span>`으로 감쌉니다      |
 | `items[].buttonLabel`, `onClick`             | `<Button colorPalette="secondary" onClick>`                                  |
 | `items[].href`                               | `<Button colorPalette="secondary" nativeButton={false} render={<a href />}>` |
 | `items[].color`                              | `TopBanner.Root`의 `colorPalette` (아래 색 매핑 참고)                        |
@@ -107,17 +113,21 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 {
     isOpen && (
         <TopBanner.Root colorPalette="danger">
-            <TopBanner.Icon>
-                <InfoCircleOutlineIcon />
-            </TopBanner.Icon>
-            <TopBanner.Label>오늘 밤 2시부터 4시까지 점검합니다.</TopBanner.Label>
-            <Button
-                colorPalette="secondary"
-                nativeButton={false}
-                render={<a href="/notice/maintenance" />}
-            >
-                자세히 보기
-            </Button>
+            <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
+                <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                    <TopBanner.Icon>
+                        <InfoCircleOutlineIcon />
+                    </TopBanner.Icon>
+                    <span>오늘 밤 2시부터 4시까지 점검합니다.</span>
+                </HStack>
+                <Button
+                    colorPalette="secondary"
+                    nativeButton={false}
+                    render={<a href="/notice/maintenance" />}
+                >
+                    자세히 보기
+                </Button>
+            </HStack>
             <TopBanner.Close onClick={() => setIsOpen(false)} />
         </TopBanner.Root>
     );
@@ -139,10 +149,6 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 ### TopBanner.Icon
 
 <ComponentPropsTable componentName="top-banner-icon" />
-
-### TopBanner.Label
-
-<ComponentPropsTable componentName="top-banner-label" />
 
 ### TopBanner.Close
 
