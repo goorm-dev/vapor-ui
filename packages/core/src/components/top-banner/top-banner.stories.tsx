@@ -89,23 +89,15 @@ export const TestBed: Story = {
 
             <div style={{ width: 375 }}>
                 <TopBanner.Root>
-                    <HStack $css={{ gap: '$100', alignItems: 'center' }}>
-                        <HStack
-                            $css={{
-                                flex: 1,
-                                gap: '$100',
-                                justifyContent: 'center',
-                                alignItems: 'center',
-                                flexWrap: 'wrap',
-                            }}
-                        >
-                            <HStack $css={{ gap: '$100', alignItems: 'start' }}>
-                                <TopBanner.Icon>
-                                    <InfoCircleOutlineIcon />
-                                </TopBanner.Icon>
+                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                        <HStack $css={{ flex: 1, gap: '$100', alignItems: 'start' }}>
+                            <TopBanner.Icon>
+                                <InfoCircleOutlineIcon />
+                            </TopBanner.Icon>
+                            <VStack $css={{ gap: '$100', alignItems: 'start' }}>
                                 <span>{LONG_LABEL}</span>
-                            </HStack>
-                            <Button colorPalette="secondary">Learn more</Button>
+                                <Button colorPalette="secondary">Learn more</Button>
+                            </VStack>
                         </HStack>
                         <TopBanner.Close />
                     </HStack>
