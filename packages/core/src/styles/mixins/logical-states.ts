@@ -3,6 +3,8 @@ const NOT_READONLY = ':not([data-readonly])';
 
 export const checked = (selector = '&[data-checked]') => selector;
 
+export const indeterminate = (selector = '&[data-indeterminate]') => selector;
+
 export const pressed = (selector = '&[data-pressed]') => selector;
 
 export const disabled = (selector = '&[data-disabled]') => selector;
@@ -14,6 +16,7 @@ export const invalid = (selector = '&[data-invalid]') =>
 
 export const when = {
     checked,
+    indeterminate,
     pressed,
     disabled,
     invalid,
