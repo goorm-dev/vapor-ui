@@ -89,8 +89,6 @@ Avatar 크기에 맞춘 값은 아래와 같습니다. 사각형 아바타는 `b
 | `lg`        | `$500`    | `$400`                |
 | `xl`        | `$600`    | `$400`                |
 
-vapor-components의 `AvatarSkeleton`을 쓰던 곳은 위 패턴으로 바꿉니다. `round={false}`는 사각형 예시로, `withLabel`은 라벨 예시로 옮깁니다. 레거시 `xl`(52px)은 core Avatar `xl`(48px)과 크기가 다릅니다.
-
 ### Accessibility
 
 Skeleton은 기본으로 `aria-hidden="true"`가 적용되어 화면 낭독기에서 숨겨집니다. 꼭 노출해야 한다면 `aria-hidden={false}`로 덮어쓸 수 있습니다. 숨겨진 Skeleton 안에는 버튼이나 링크처럼 포커스를 받는 요소를 넣지 않습니다. Windows 고대비 모드(`forced-colors: active`)에서는 배경을 시스템 텍스트 색(`CanvasText`)으로 칠해 Skeleton이 사라지지 않게 합니다.
