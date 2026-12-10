@@ -29,18 +29,18 @@
         "@repo/typescript-config": "workspace:*",
         "@types/node": "^22.20.7",
         "@vitest/browser-playwright": "catalog:",
+        "@vitest/utils": "catalog:",
         "eslint": "catalog:",
         "happy-dom": "^21.0.4",
         "rimraf": "^6.1.4",
         "typescript": "catalog:",
         "vitest": "catalog:",
-        "@vitest/utils": "catalog:",
         "vitest-axe": "^1.0.0-pre.5"
     },
     "peerDependencies": {
         "@vitest/browser-playwright": "4.1.12",
-        "vitest": "^4.1.12",
         "@vitest/utils": "4.1.12",
+        "vitest": "^4.1.12",
         "vitest-axe": "^1.0.0-pre.5"
     },
     "peerDependenciesMeta": {
