@@ -35,12 +35,6 @@ globalStyle(`[data-vapor-theme='dark']`, {
     },
 });
 
-// Variant rules are emitted after `base`, so a reduced-motion override in `base` would lose.
-// Each animation variant carries its own override instead.
-const reducedMotion = (style: Record<string, string>) => ({
-    '@media': { '(prefers-reduced-motion: reduce)': style },
-});
-
 const shimmerKeyframes = keyframes({
     to: { backgroundPosition: 'right -6.25rem top 0' },
 });
@@ -65,6 +59,10 @@ export const root = componentRecipe({
             '(forced-colors: active)': {
                 backgroundColor: 'CanvasText',
                 forcedColorAdjust: 'none',
+            },
+            '(prefers-reduced-motion: reduce)': {
+                backgroundImage: 'none',
+                animation: 'none',
             },
         },
     },
@@ -103,11 +101,9 @@ export const root = componentRecipe({
                 backgroundRepeat: 'no-repeat',
                 backgroundSize: '6.25rem 100%',
                 animation: `${shimmerKeyframes} 2s ease-in-out infinite`,
-                ...reducedMotion({ animation: 'none', backgroundImage: 'none' }),
             },
             pulse: {
                 animation: `${pulseKeyframes} 1.2s ease-in-out infinite`,
-                ...reducedMotion({ animation: 'none' }),
             },
             none: {
                 animation: 'none',

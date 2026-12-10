@@ -1,7 +1,6 @@
 import { HStack, Skeleton, Text, VStack } from '@vapor-ui/core';
 
-// Avatar sizes: sm 24px, md 32px, lg 40px, xl 48px.
-const SIZES = [
+const AVATAR_SIZES = [
     { name: 'sm', dimension: '$300', radius: '$200' },
     { name: 'md', dimension: '$400', radius: '$300' },
     { name: 'lg', dimension: '$500', radius: '$400' },
@@ -15,7 +14,7 @@ export default function SkeletonAvatar() {
                 <Text typography="body3" foreground="hint-100" $css={{ width: '80px' }}>
                     circle
                 </Text>
-                {SIZES.map(({ name, dimension }) => (
+                {AVATAR_SIZES.map(({ name, dimension }) => (
                     <Skeleton
                         key={name}
                         shape="rounded"
@@ -27,7 +26,7 @@ export default function SkeletonAvatar() {
                 <Text typography="body3" foreground="hint-100" $css={{ width: '80px' }}>
                     square
                 </Text>
-                {SIZES.map(({ name, dimension, radius }) => (
+                {AVATAR_SIZES.map(({ name, dimension, radius }) => (
                     <Skeleton
                         key={name}
                         $css={{
