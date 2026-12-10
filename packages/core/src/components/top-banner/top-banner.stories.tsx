@@ -5,6 +5,7 @@ import { InfoCircleOutlineIcon } from '@vapor-ui/icons';
 
 import { TopBanner } from '.';
 import { Button } from '../button';
+import { HStack } from '../h-stack';
 import { VStack } from '../v-stack';
 
 export default {
@@ -28,11 +29,15 @@ export const Default: Story = {
 
         return (
             <TopBanner.Root {...args}>
-                <TopBanner.Icon>
-                    <InfoCircleOutlineIcon />
-                </TopBanner.Icon>
-                <TopBanner.Label>Scheduled maintenance tonight from 2 to 4 AM.</TopBanner.Label>
-                <Button colorPalette="secondary">Learn more</Button>
+                <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
+                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                        <TopBanner.Icon>
+                            <InfoCircleOutlineIcon />
+                        </TopBanner.Icon>
+                        <span>Scheduled maintenance tonight from 2 to 4 AM.</span>
+                    </HStack>
+                    <Button colorPalette="secondary">Learn more</Button>
+                </HStack>
                 <TopBanner.Close onClick={() => setOpen(false)} />
             </TopBanner.Root>
         );
@@ -47,26 +52,32 @@ export const TestBed: Story = {
         <VStack $css={{ gap: '$150' }}>
             {(['primary', 'danger', 'contrast'] as const).map((colorPalette) => (
                 <TopBanner.Root key={colorPalette} colorPalette={colorPalette}>
-                    <TopBanner.Icon>
-                        <InfoCircleOutlineIcon />
-                    </TopBanner.Icon>
-                    <TopBanner.Label>Scheduled maintenance tonight.</TopBanner.Label>
-                    <Button colorPalette="secondary">Learn more</Button>
+                    <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
+                        <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                            <TopBanner.Icon>
+                                <InfoCircleOutlineIcon />
+                            </TopBanner.Icon>
+                            <span>Scheduled maintenance tonight.</span>
+                        </HStack>
+                        <Button colorPalette="secondary">Learn more</Button>
+                    </HStack>
                     <TopBanner.Close />
                 </TopBanner.Root>
             ))}
 
-            <TopBanner.Root>
-                <TopBanner.Label>Label only, without a close button.</TopBanner.Label>
-            </TopBanner.Root>
+            <TopBanner.Root>Text only, without a close button.</TopBanner.Root>
 
             <div style={{ width: 375 }}>
                 <TopBanner.Root>
-                    <TopBanner.Icon>
-                        <InfoCircleOutlineIcon />
-                    </TopBanner.Icon>
-                    <TopBanner.Label>{LONG_LABEL}</TopBanner.Label>
-                    <Button colorPalette="secondary">Learn more</Button>
+                    <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
+                        <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                            <TopBanner.Icon>
+                                <InfoCircleOutlineIcon />
+                            </TopBanner.Icon>
+                            <span>{LONG_LABEL}</span>
+                        </HStack>
+                        <Button colorPalette="secondary">Learn more</Button>
+                    </HStack>
                     <TopBanner.Close />
                 </TopBanner.Root>
             </div>

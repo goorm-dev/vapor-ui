@@ -19,11 +19,6 @@ describe('TopBanner', () => {
         render: (node) => render(<TopBanner.Root>{node}</TopBanner.Root>),
     }));
 
-    describeConformance(<TopBanner.Label>Notice</TopBanner.Label>, () => ({
-        refInstanceof: HTMLDivElement,
-        render: (node) => render(<TopBanner.Root>{node}</TopBanner.Root>),
-    }));
-
     describeConformance(<TopBanner.Close />, () => ({
         refInstanceof: HTMLButtonElement,
         render: (node) => render(<TopBanner.Root>{node}</TopBanner.Root>),
@@ -110,7 +105,7 @@ describe('TopBanner', () => {
 
                 return open ? (
                     <TopBanner.Root data-testid="root">
-                        <TopBanner.Label>Notice</TopBanner.Label>
+                        Notice
                         <TopBanner.Close onClick={() => setOpen(false)} />
                     </TopBanner.Root>
                 ) : null;
@@ -129,7 +124,7 @@ describe('TopBanner', () => {
                 <TopBanner.Icon>
                     <svg aria-hidden="true" />
                 </TopBanner.Icon>
-                <TopBanner.Label>Scheduled maintenance tonight</TopBanner.Label>
+                <span>Scheduled maintenance tonight</span>
                 <Button colorPalette="secondary">Learn more</Button>
                 <TopBanner.Close />
             </TopBanner.Root>,

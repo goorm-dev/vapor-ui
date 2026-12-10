@@ -12,15 +12,13 @@ export const root = componentRecipe({
         typography({ style: 'subtitle1' }),
         {
             position: 'relative',
-            display: 'grid',
-            gridAutoFlow: 'column',
-            alignItems: 'center',
+            // Only centers the content block vertically, to line up with Close. Arranging the children is left to the consumer.
+            display: 'flex',
+            flexDirection: 'column',
             justifyContent: 'center',
-            columnGap: vars.size.space[100],
             paddingBlock: vars.size.space[150],
+            // Both sides reserve the Close button's width so centered content stays centered and never runs under it.
             paddingInline: `calc(${paddingInline} + ${closeSize} + ${vars.size.space[100]})`,
-            // Both sides reserve the Close button's width so the content stays centered and never runs under it.
-            width: '100%',
             minHeight: vars.size.dimension[700],
         },
     ],
@@ -56,11 +54,6 @@ export const icon = componentStyle({
     alignItems: 'center',
     justifyContent: 'center',
     height: vars.typography.lineHeight['075'],
-});
-
-export const label = componentStyle({
-    minWidth: 0,
-    overflowWrap: 'anywhere',
 });
 
 export const close = componentStyle({

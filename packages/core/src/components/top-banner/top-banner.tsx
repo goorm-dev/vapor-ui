@@ -42,7 +42,7 @@ TopBannerRoot.displayName = 'TopBannerRoot';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Holds an icon before the label, sized to the height of one line of its text. Renders a `<div>` element.
+ * Holds an icon, sized to the height of one line of text so it lines up with the first line of the message. Does not place itself; put it next to the message in your own layout. Renders a `<div>` element.
  */
 export const TopBannerIcon = forwardRef<HTMLDivElement, TopBannerIcon.Props>((props, ref) => {
     const { render, className, ...componentProps } = resolveStyles(props);
@@ -58,28 +58,6 @@ export const TopBannerIcon = forwardRef<HTMLDivElement, TopBannerIcon.Props>((pr
     });
 });
 TopBannerIcon.displayName = 'TopBannerIcon';
-
-/* -------------------------------------------------------------------------------------------------
- * TopBannerLabel
- * -----------------------------------------------------------------------------------------------*/
-
-/**
- * Holds the message of the banner. Accepts text mixed with links or other components. Renders a `<div>` element.
- */
-export const TopBannerLabel = forwardRef<HTMLDivElement, TopBannerLabel.Props>((props, ref) => {
-    const { render, className, ...componentProps } = resolveStyles(props);
-
-    return useRenderElement({
-        ref,
-        render,
-        defaultTagName: 'div',
-        props: {
-            className: cn(styles.label, className),
-            ...componentProps,
-        },
-    });
-});
-TopBannerLabel.displayName = 'TopBannerLabel';
 
 /* -------------------------------------------------------------------------------------------------
  * TopBannerClose
@@ -117,11 +95,6 @@ export namespace TopBannerRoot {
 }
 
 export namespace TopBannerIcon {
-    export type State = {};
-    export type Props = VaporUIComponentProps<'div', State>;
-}
-
-export namespace TopBannerLabel {
     export type State = {};
     export type Props = VaporUIComponentProps<'div', State>;
 }
