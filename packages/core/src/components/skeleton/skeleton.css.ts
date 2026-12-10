@@ -36,7 +36,7 @@ globalStyle(`[data-vapor-theme='dark']`, {
 });
 
 const shimmerKeyframes = keyframes({
-    to: { backgroundPosition: 'right -6.25rem top 0' },
+    to: { backgroundPosition: 'right -32.5rem top 0' },
 });
 
 const pulseKeyframes = keyframes({
@@ -96,11 +96,11 @@ export const root = componentRecipe({
          */
         animation: {
             shimmer: {
-                backgroundImage: `linear-gradient(90deg, ${tokens.gradientFrom}, ${tokens.gradientTo}, ${tokens.gradientFrom})`,
-                backgroundPosition: 'left -6.25rem top 0',
+                backgroundImage: `linear-gradient(109deg, ${tokens.gradientFrom}, 32%, ${tokens.gradientTo} 50%, 68%, ${tokens.gradientFrom})`,
+                backgroundPosition: 'left -32.5rem top 0',
                 backgroundRepeat: 'no-repeat',
-                backgroundSize: '6.25rem 100%',
-                animation: `${shimmerKeyframes} 2s ease-in-out infinite`,
+                backgroundSize: '32.5rem 100%',
+                animation: `${shimmerKeyframes} 3s linear infinite`,
             },
             pulse: {
                 animation: `${pulseKeyframes} 1.2s ease-in-out infinite`,
