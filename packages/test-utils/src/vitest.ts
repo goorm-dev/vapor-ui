@@ -1,4 +1,5 @@
 import { playwright } from '@vitest/browser-playwright';
+import { fileURLToPath } from 'node:url';
 import type { TestProjectConfiguration } from 'vitest/config';
 
 type BrowserName = 'chromium' | 'firefox' | 'webkit';
@@ -27,16 +28,17 @@ export const createVitestProjects = (): TestProjectConfiguration[] => [
             environment: 'happy-dom',
             include: ['src/**/*.test.{ts,tsx}'],
             exclude: ['node_modules', 'dist', BROWSER_SUFFIX],
+            setupFiles: ['./vitest.setup.ts'],
         },
     },
     {
         extends: true,
-        // Pre-bundling vitest-axe emits a chunk that imports tinyrainbow, which pnpm does not expose to the consumer package.
-        optimizeDeps: { exclude: ['vitest-axe'] },
         test: {
             name: 'browser',
             include: [BROWSER_SUFFIX],
             exclude: ['node_modules', 'dist'],
+            // The package setup loads vitest-axe, which needs Node. axe runs in the unit project only.
+            setupFiles: [fileURLToPath(new URL('./browser-setup.js', import.meta.url))],
             browser: {
                 enabled: true,
                 headless: true,

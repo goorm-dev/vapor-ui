@@ -55,7 +55,7 @@ A file named `*.browser.test.tsx` runs in a real browser (Vitest Browser Mode wi
 - pointer drag and scroll
 - native form submission
 
-Render with `render` from `vitest-browser-react`, query with `page` and send input with `userEvent` from `vitest/browser`. Both are async and retry, so use `await expect.element(locator)` and `expect.poll` instead of reading the DOM once. The setup file, console guard and `~` alias are the same as in unit tests. `axe` from `@repo/test-utils/axe` runs in happy-dom only, because `vitest-axe` needs Node.
+Render with `render` from `vitest-browser-react`, query with `page` and send input with `userEvent` from `vitest/browser`. Both are async and retry, so use `await expect.element(locator)` and `expect.poll` instead of reading the DOM once. The console guard and `~` alias work as in unit tests, but the package's `vitest.setup.ts` does not load, so there is no `axe` or `jest-dom`. Check accessibility with `axe` in the unit test.
 
 ```tsx
 import { render } from 'vitest-browser-react';

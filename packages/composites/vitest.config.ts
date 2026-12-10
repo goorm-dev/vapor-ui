@@ -16,7 +16,6 @@ export default defineConfig({
         noExternal: ['@vapor-ui/icons', '@vapor-ui/core'],
     },
     test: {
-        setupFiles: ['./vitest.setup.ts'],
         globals: true,
         projects: createVitestProjects() as never,
         coverage: {
