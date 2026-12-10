@@ -59,6 +59,14 @@ export const root = componentRecipe({
         backgroundColor: tokens.background,
         width: '100%',
         overflow: 'hidden',
+
+        // Forced colors repaints backgroundColor to Canvas, which hides the skeleton. Pin it to CanvasText.
+        '@media': {
+            '(forced-colors: active)': {
+                backgroundColor: 'CanvasText',
+                forcedColorAdjust: 'none',
+            },
+        },
     },
 
     defaultVariants: { shape: 'square', size: 'md', animation: 'shimmer' },
@@ -94,7 +102,7 @@ export const root = componentRecipe({
                 backgroundPosition: 'left -6.25rem top 0',
                 backgroundRepeat: 'no-repeat',
                 backgroundSize: '6.25rem 100%',
-                animation: `${shimmerKeyframes} 1s ease-in-out infinite`,
+                animation: `${shimmerKeyframes} 2s ease-in-out infinite`,
                 ...reducedMotion({ animation: 'none', backgroundImage: 'none' }),
             },
             pulse: {
