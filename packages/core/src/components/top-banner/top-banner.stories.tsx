@@ -69,15 +69,15 @@ export const TestBed: Story = {
 
             <div style={{ width: 375 }}>
                 <TopBanner.Root>
-                    <VStack $css={{ gap: '$100', alignItems: 'start' }}>
-                        <HStack $css={{ gap: '$100', alignItems: 'start' }}>
-                            <TopBanner.Icon>
-                                <InfoCircleOutlineIcon />
-                            </TopBanner.Icon>
+                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                        <TopBanner.Icon>
+                            <InfoCircleOutlineIcon />
+                        </TopBanner.Icon>
+                        <VStack $css={{ gap: '$100', alignItems: 'start' }}>
                             <span>{LONG_LABEL}</span>
-                        </HStack>
-                        <Button colorPalette="secondary">Learn more</Button>
-                    </VStack>
+                            <Button colorPalette="secondary">Learn more</Button>
+                        </VStack>
+                    </HStack>
                     <TopBanner.Close />
                 </TopBanner.Root>
             </div>
