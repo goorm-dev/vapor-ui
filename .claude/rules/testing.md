@@ -52,6 +52,7 @@ A file named `*.browser.test.tsx` runs in a real browser (Vitest Browser Mode wi
 
 - layout measurement (height, `scrollHeight`, overflow, position)
 - real focus movement (focus trap, focus return)
+- computed styles that depend on pseudo-classes such as `:hover` and `:focus-visible` (happy-dom does not match them)
 - pointer drag and scroll
 - native form submission
 
