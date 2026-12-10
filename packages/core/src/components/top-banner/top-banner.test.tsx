@@ -68,6 +68,16 @@ describe('TopBanner', () => {
             expect(button.querySelector('svg')).toBeInTheDocument();
         });
 
+        it('falls back to "Close banner" when aria-label is undefined', () => {
+            render(
+                <TopBanner.Root>
+                    <TopBanner.Close aria-label={undefined} />
+                </TopBanner.Root>,
+            );
+
+            expect(screen.getByRole('button', { name: 'Close banner' })).toBeInTheDocument();
+        });
+
         it('lets the label and icon be replaced', () => {
             render(
                 <TopBanner.Root>
