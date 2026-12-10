@@ -17,8 +17,9 @@ export const root = componentRecipe({
             flexDirection: 'column',
             justifyContent: 'center',
             paddingBlock: vars.size.space[150],
-            // Both sides reserve the Close button's width so centered content stays centered and never runs under it.
-            paddingInline: `calc(${paddingInline} + ${closeSize} + ${vars.size.space[100]})`,
+            paddingInlineStart: paddingInline,
+            // The end side reserves the Close button's width so content never runs under it.
+            paddingInlineEnd: `calc(${paddingInline} + ${closeSize} + ${vars.size.space[100]})`,
             minHeight: vars.size.dimension[700],
         },
     ],
@@ -58,9 +59,9 @@ export const icon = componentStyle({
 
 export const close = componentStyle({
     position: 'absolute',
-    top: '50%',
+    // Centered on a one-line banner, and stays beside the first line when the content wraps.
+    top: paddingInline,
     insetInlineEnd: paddingInline,
-    transform: 'translateY(-50%)',
     selectors: {
         // Beats the ghost Button color (same layer, one class) so the icon follows the banner text color.
         [`${root.classNames.base} &`]: { color: 'inherit' },
