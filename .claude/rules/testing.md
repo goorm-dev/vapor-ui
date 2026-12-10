@@ -2,7 +2,9 @@
 description: Testing conventions for packages/core, packages/composites and packages/hooks — Vitest, Testing Library, accessibility checks, console guard
 paths:
     - 'packages/core/src/**/*.test.{ts,tsx}'
+    - 'packages/core/src/**/*.browser.test.tsx'
     - 'packages/composites/src/**/*.test.{ts,tsx}'
+    - 'packages/composites/src/**/*.browser.test.tsx'
     - 'packages/hooks/src/**/*.test.{ts,tsx}'
 ---
 
@@ -20,12 +22,13 @@ paths:
 
 ## Shared Setup
 
-`@repo/test-utils` has two subpaths, so a package takes only what it uses:
+`@repo/test-utils` has three subpaths, so a package takes only what it uses:
 
 | Subpath                    | Provides                                                         | Used by                 |
 | -------------------------- | ---------------------------------------------------------------- | ----------------------- |
 | `@repo/test-utils/console` | `installConsoleGuard`, `expectConsoleError`, `expectConsoleWarn` | core, composites, hooks |
 | `@repo/test-utils/axe`     | `installAxeMatchers`, `axe`                                      | core, composites        |
+| `@repo/test-utils/vitest`  | `createVitestProjects` (the `unit` and `browser` projects)       | core, composites        |
 
 Each package installs them once in its `vitest.setup.ts`:
 
@@ -42,6 +45,43 @@ installConsoleGuard();
 `packages/hooks` installs only `installConsoleGuard()`. A package that uses `axe` also lists `"vitest-axe/extend-expect"` in the `types` of its `tsconfig.json`, so `toHaveNoViolations` type-checks.
 
 The consumers import the built `dist` of `@repo/test-utils`. `turbo run test` builds it first. When you run `pnpm <package> test` on its own, run `pnpm --filter @repo/test-utils build` once and again after you change the package.
+
+## Browser Tests
+
+A file named `*.browser.test.tsx` runs in a real browser (Vitest Browser Mode with Playwright). Every other `*.test.{ts,tsx}` runs in happy-dom. Write `*.test.tsx` by default. Write `*.browser.test.tsx` only when the behavior needs a real layout engine or real input:
+
+- layout measurement (height, `scrollHeight`, overflow, position)
+- real focus movement (focus trap, focus return)
+- pointer drag and scroll
+- native form submission
+
+Render with `render` from `vitest-browser-react`, query with `page` and send input with `userEvent` from `vitest/browser`. Both are async and retry, so use `await expect.element(locator)` and `expect.poll` instead of reading the DOM once. The console guard and `~` alias work as in unit tests, but the package's `vitest.setup.ts` does not load, so there is no `axe` or `jest-dom`. Check accessibility with `axe` in the unit test.
+
+```tsx
+import { render } from 'vitest-browser-react';
+import { page, userEvent } from 'vitest/browser';
+
+it('grows with the content', async () => {
+    await render(<Textarea autoResize aria-label="Message" />);
+    const locator = page.getByRole('textbox', { name: 'Message' });
+    const before = locator.element().getBoundingClientRect().height;
+
+    await userEvent.type(locator, 'a\nb\nc');
+
+    expect(locator.element().getBoundingClientRect().height).toBeGreaterThan(before);
+});
+```
+
+Run them locally:
+
+```bash
+pnpm --filter @repo/test-utils build
+pnpm core exec playwright install chromium
+pnpm core test:browser
+VITEST_BROWSERS=chromium,firefox,webkit pnpm core test:browser   # widen the matrix
+```
+
+`pnpm test` runs only the `unit` project. `pnpm test:browser` runs only the `browser` project, on chromium unless `VITEST_BROWSERS` says otherwise. The browser context fixes the timezone to UTC and the locale to en-US.
 
 ## What to Cover
 

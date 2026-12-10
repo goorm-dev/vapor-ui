@@ -41,6 +41,7 @@
         "sync-icons:basic": "pnpm --filter @repo/icon-extractor sync-icons:basic",
         "sync-icons:symbol": "pnpm --filter @repo/icon-extractor sync-icons:symbol",
         "test": "turbo run test",
+        "test:browser": "turbo run test:browser",
         "test:regressions": "turbo run test:regressions",
         "test:update-snapshots": "turbo run test:regressions -- --update-snapshots",
         "typecheck": "turbo typecheck",
