@@ -17,7 +17,7 @@ export default defineConfig({
     },
     test: {
         globals: true,
-        projects: createVitestProjects() as never,
+        projects: createVitestProjects(),
         coverage: {
             provider: 'v8',
             include: ['src/components/**/*.tsx'],
