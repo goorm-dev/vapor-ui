@@ -178,7 +178,7 @@ describe('Link', () => {
                     /^v-outline-width-(?!focus-visible)/.test(name),
                 ),
             ).toBe(false);
-            expect(link.style.cssText).toContain('--vapor-color-foreground-normal');
+            expect(link.style.cssText).toContain('--vapor-color-interaction-text-focus');
         });
     });
 
