@@ -16,7 +16,7 @@
             "detailedType": "\"square\" | \"rounded\" | undefined",
             "required": false,
             "description": "스켈레톤의 모서리 스타일.",
-            "defaultValue": "rounded"
+            "defaultValue": "square"
         },
         {
             "name": "size",

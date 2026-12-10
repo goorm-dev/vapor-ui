@@ -16,7 +16,7 @@
             "detailedType": "\"square\" | \"rounded\" | undefined",
             "required": false,
             "description": "Corner style of the skeleton.",
-            "defaultValue": "rounded"
+            "defaultValue": "square"
         },
         {
             "name": "size",
