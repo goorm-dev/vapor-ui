@@ -65,3 +65,7 @@ pr_body.md
 
 # Page docs packed into @vapor-ui/core on publish (pnpm --filter website docs:llms)
 packages/core/docs/
+
+# Vitest Browser Mode failure artifacts
+__screenshots__/
+.vitest-attachments/
