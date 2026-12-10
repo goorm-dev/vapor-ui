@@ -77,7 +77,7 @@ pnpm core build       # build core only
 
 ## Release Workflow (Changesets)
 
-Any change to a published package (`packages/*`) requires a changeset.
+A change to a published package (`packages/*`) requires a changeset only when it changes the public API or user-visible behavior, including bug fixes. Test-only, docs-only, and internal refactor changes do not.
 
 ```bash
 pnpm changeset        # 1. create a changeset — select packages and bump level (patch | minor | major)

@@ -29,16 +29,18 @@ Never fold risks into <details>. Nothing special? Delete this whole section.
 ## Release impact
 
 <!--
-Keep one line, delete the rest. It must match the changeset level.
+List the affected packages next to each level, and delete levels with no package.
+It must match the changesets. No public API or user-visible behavior change (tests, docs, CI, internal refactor) means none. Bug fixes need a changeset.
 For major, also fill in the Breaking change section below.
-한 줄만 남기고 나머지는 지웁니다. changeset 수준과 같아야 합니다.
+수준마다 해당 패키지를 적고, 패키지가 없는 수준은 지웁니다. changeset과 같아야 합니다.
+외부 API나 사용자가 보는 동작이 바뀌지 않으면(테스트, 문서, CI, 내부 리팩터) none입니다. 버그 수정은 changeset을 남깁니다.
 major라면 아래 Breaking change 섹션도 채웁니다.
 -->
 
-- none (docs/tests/CI)
-- patch
-- minor
-- major
+- none
+- patch:
+- minor:
+- major:
 
 <!--
 Optional sections. To use one, delete the comment lines right above and below it.
