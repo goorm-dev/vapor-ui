@@ -51,7 +51,7 @@ export const interaction = componentRecipe({
                 selectors: {
                     '&:active::before': { opacity: calc.multiply(ratio, 2) },
                     '&:focus-visible': {
-                        outline: `2px solid ${vars.color.foreground['normal']}`,
+                        outline: `2px solid ${vars.color.interaction.border.focus}`,
                         outlineOffset: '2px',
                     },
                 },
