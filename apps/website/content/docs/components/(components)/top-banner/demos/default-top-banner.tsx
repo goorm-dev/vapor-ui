@@ -28,10 +28,12 @@ export default function DefaultTopBanner() {
                         flexWrap: 'wrap',
                     }}
                 >
-                    <TopBanner.Icon>
-                        <InfoCircleOutlineIcon />
-                    </TopBanner.Icon>
-                    <span>Scheduled maintenance tonight from 2 to 4 AM.</span>
+                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                        <TopBanner.Icon>
+                            <InfoCircleOutlineIcon />
+                        </TopBanner.Icon>
+                        <span>Scheduled maintenance tonight from 2 to 4 AM.</span>
+                    </HStack>
                     <Button colorPalette="secondary">Learn more</Button>
                 </HStack>
                 <TopBanner.Close onClick={() => setOpen(false)} />
