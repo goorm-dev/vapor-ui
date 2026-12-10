@@ -40,6 +40,10 @@ export const root = componentRecipe({
                 color: vars.color.foreground.staticWhite,
             },
             contrast: {
+                vars: {
+                    [vars.color.interaction.border.focus]:
+                        vars.color.interaction.border.focusInverse,
+                },
                 backgroundColor: vars.color.background.contrast,
                 color: vars.color.foreground.inverse,
             },
