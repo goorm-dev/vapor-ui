@@ -1,6 +1,8 @@
 // @ts-check
 import { ERROR } from './constants.js';
 
+export const restrictedSyntax = ['WithStatement'];
+
 /** @type {Partial<import('eslint').Linter.RulesRecord>} */
 export const rules = {
     'array-callback-return': [ERROR, { checkForEach: true }],
@@ -43,7 +45,7 @@ export const rules = {
         ERROR,
         // {}
     ],
-    'no-restricted-syntax': [ERROR, 'WithStatement'],
+    'no-restricted-syntax': [ERROR, ...restrictedSyntax],
     'no-script-url': ERROR,
     'no-self-compare': ERROR,
     'no-sequences': ERROR,
