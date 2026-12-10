@@ -1,6 +1,6 @@
 {
     "name": "TopBannerClose",
-    "description": "사용자가 눌러서 배너를 닫는 배너 끝의 버튼. 기본으로 닫기 아이콘을 표시하고 \"Close banner\" 레이블이 붙으며, 바꾸려면 `children` 또는 `aria-label`을 전달하세요. 배너는 열림 상태를 갖지 않으므로 `onClick`에서 직접 숨기세요. `<button>` 요소로 렌더링됩니다.",
+    "description": "사용자가 눌러서 배너를 닫는 버튼. 배너가 위치를 정하지 않으므로 직접 만든 레이아웃에 배치하세요. 기본적으로 닫기 아이콘을 표시하고 \"Close banner\" 레이블이 붙어 있으며, 이를 바꾸려면 `children` 또는 `aria-label`을 전달하세요. 배너는 열림 상태를 갖지 않으므로 `onClick`에서 직접 숨기세요. `<button>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "colorPalette",

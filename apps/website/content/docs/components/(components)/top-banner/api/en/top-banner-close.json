@@ -1,6 +1,6 @@
 {
     "name": "TopBannerClose",
-    "description": "Button at the end of the banner that the user presses to dismiss it. Shows a close icon and is labelled \"Close banner\" by default; pass `children` or `aria-label` to replace them. The banner keeps no open state, so hide it yourself in `onClick`. Renders a `<button>` element.",
+    "description": "Button that the user presses to dismiss the banner. Not positioned by the banner; place it in your own layout. Shows a close icon and is labelled \"Close banner\" by default; pass `children` or `aria-label` to replace them. The banner keeps no open state, so hide it yourself in `onClick`. Renders a `<button>` element.",
     "props": [
         {
             "name": "colorPalette",

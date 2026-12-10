@@ -1,7 +1,7 @@
 {
     "top-banner-close": {
         "description": {
-            "source": "c492901a06731937",
+            "source": "71cb12b959727738",
             "guide": 2,
             "terms": "3c602bb81693bb49"
         },
@@ -75,9 +75,9 @@
     },
     "top-banner-root": {
         "description": {
-            "source": "7b29610668a6f7e6",
+            "source": "377708fd924394fb",
             "guide": 2,
-            "terms": "2dd8dcdba2b16492"
+            "terms": "1a6f83e43baea56f"
         },
         "props.className": {
             "source": "594324ed2c588d62",

@@ -1,6 +1,6 @@
 {
     "name": "TopBannerRoot",
-    "description": "Root of the TopBanner compound component, a full-width colored strip at the top of a page for a site-wide notice. Has no `role`, so add `role=\"status\"` when the notice must be announced as it appears. Renders a `<div>` element.",
+    "description": "Root of the TopBanner compound component, a full-width colored strip at the top of a page for a site-wide notice. Sets the colors and padding only; it does not place its children, so lay out the content and Close yourself. Has no `role`, so add `role=\"status\"` when the notice must be announced as it appears. Renders a `<div>` element.",
     "props": [
         {
             "name": "colorPalette",

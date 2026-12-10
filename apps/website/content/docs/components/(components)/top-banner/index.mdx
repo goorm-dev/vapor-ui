@@ -8,13 +8,13 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 
 `TopBanner`는 열림·닫힘 상태를 갖지 않습니다. 배너를 숨기려면 `TopBanner.Close`의 `onClick`에서 상태를 바꾸고, 그 상태로 배너를 조건부 렌더링합니다.
 
-`TopBanner.Root`는 배경색, 글자색, 여백만 정합니다. 안쪽 내용의 배치는 직접 정합니다. `TopBanner.Close`는 오른쪽 위에 놓입니다. 한 줄짜리 배너에서는 세로 가운데에 오고, 내용이 여러 줄이 되면 첫 줄 옆에 남습니다. `TopBanner.Root`의 오른쪽 여백이 Close 자리를 비워 두므로 내용과 겹치지 않습니다.
+`TopBanner.Root`는 배경색, 글자색, 여백만 정하고 안쪽의 어떤 요소도 배치하지 않습니다. 내용과 `TopBanner.Close`의 배치는 직접 정합니다.
 
 위 데모는 `HStack`으로 배치합니다.
 
-- 바깥 `HStack`은 `justifyContent: 'center'`로 내용을 가운데에 둡니다.
-- 문구는 `<span>` 하나로 감쌉니다. 문구에 링크가 섞여도 한 덩어리로 줄바꿈됩니다.
-- `TopBanner.Icon`은 높이를 문구 한 줄 높이에 맞춥니다. 아이콘과 문구를 `alignItems: 'start'`인 `HStack`에 넣으면, 문구가 여러 줄이 되어도 아이콘이 첫 줄 옆에 놓입니다.
+- 바깥 `HStack`은 `alignItems: 'center'`로 안쪽 `HStack`과 `TopBanner.Close`를 나란히 둡니다.
+- 안쪽 `HStack`은 `flex: 1`과 `justifyContent: 'center'`로 내용을 가운데에 두고, `flexWrap: 'wrap'`으로 줄바꿈합니다.
+- `TopBanner.Icon`은 높이를 문구 한 줄 높이에 맞춥니다. 문구는 `<span>` 하나로 감쌉니다.
 
 화면이 좁아지면 브레이크포인트 없이 텍스트가 줄바꿈됩니다.
 
@@ -113,22 +113,30 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 {
     isOpen && (
         <TopBanner.Root colorPalette="danger">
-            <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
-                <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+            <HStack $css={{ gap: '$100', alignItems: 'center' }}>
+                <HStack
+                    $css={{
+                        flex: 1,
+                        gap: '$100',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                    }}
+                >
                     <TopBanner.Icon>
                         <InfoCircleOutlineIcon />
                     </TopBanner.Icon>
                     <span>오늘 밤 2시부터 4시까지 점검합니다.</span>
+                    <Button
+                        colorPalette="secondary"
+                        nativeButton={false}
+                        render={<a href="/notice/maintenance" />}
+                    >
+                        자세히 보기
+                    </Button>
                 </HStack>
-                <Button
-                    colorPalette="secondary"
-                    nativeButton={false}
-                    render={<a href="/notice/maintenance" />}
-                >
-                    자세히 보기
-                </Button>
+                <TopBanner.Close onClick={() => setIsOpen(false)} />
             </HStack>
-            <TopBanner.Close onClick={() => setIsOpen(false)} />
         </TopBanner.Root>
     );
 }

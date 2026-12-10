@@ -18,16 +18,24 @@ export default function DefaultTopBanner() {
 
     return (
         <TopBanner.Root>
-            <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
-                <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+            <HStack $css={{ gap: '$100', alignItems: 'center' }}>
+                <HStack
+                    $css={{
+                        flex: 1,
+                        gap: '$100',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                    }}
+                >
                     <TopBanner.Icon>
                         <InfoCircleOutlineIcon />
                     </TopBanner.Icon>
                     <span>Scheduled maintenance tonight from 2 to 4 AM.</span>
+                    <Button colorPalette="secondary">Learn more</Button>
                 </HStack>
-                <Button colorPalette="secondary">Learn more</Button>
+                <TopBanner.Close onClick={() => setOpen(false)} />
             </HStack>
-            <TopBanner.Close onClick={() => setOpen(false)} />
         </TopBanner.Root>
     );
 }
