@@ -34,11 +34,13 @@
         "rimraf": "^6.1.4",
         "typescript": "catalog:",
         "vitest": "catalog:",
+        "@vitest/utils": "catalog:",
         "vitest-axe": "^1.0.0-pre.5"
     },
     "peerDependencies": {
         "@vitest/browser-playwright": "4.1.12",
         "vitest": "^4.1.12",
+        "@vitest/utils": "4.1.12",
         "vitest-axe": "^1.0.0-pre.5"
     },
     "peerDependenciesMeta": {

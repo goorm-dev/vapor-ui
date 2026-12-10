@@ -1,3 +1,4 @@
+import { format } from '@vitest/utils/display';
 import { beforeEach } from 'vitest';
 
 type ConsoleLevel = 'error' | 'warn';
@@ -41,34 +42,6 @@ const replaced = new Set<ConsoleLevel>();
 let inTest = false;
 let recorded: ConsoleCall[] = [];
 let expectations: ConsoleExpectation[] = [];
-
-const stringify = (value: unknown) => {
-    if (typeof value === 'string') return value;
-    if (value instanceof Error) return value.stack ?? value.message;
-    try {
-        return JSON.stringify(value) ?? String(value);
-    } catch {
-        return String(value);
-    }
-};
-
-// node:util is unavailable in the browser project, so this covers the printf directives React and Base UI use.
-const format = (...args: unknown[]) => {
-    const [first, ...rest] = args;
-    if (typeof first !== 'string') return args.map(stringify).join(' ');
-
-    const text = first.replace(/%([sdifjoOc%])/g, (match, directive: string) => {
-        if (directive === '%') return '%';
-        if (rest.length === 0) return match;
-        const value = rest.shift();
-        if (directive === 'c') return '';
-        if (directive === 'd' || directive === 'i') return String(Math.trunc(Number(value)));
-        if (directive === 'f') return String(Number(value));
-        return stringify(value);
-    });
-
-    return [text, ...rest.map(stringify)].join(' ');
-};
 
 const realSetTimeout = setTimeout;
 

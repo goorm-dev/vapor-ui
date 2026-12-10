@@ -21,6 +21,9 @@ catalogs:
     '@vitest/coverage-v8':
       specifier: 4.1.12
       version: 4.1.12
+    '@vitest/utils':
+      specifier: 4.1.12
+      version: 4.1.12
     eslint:
       specifier: ^9.39.5
       version: 9.39.5
@@ -975,6 +978,9 @@ importers:
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 4.1.12(playwright@1.62.1)(vite@8.3.8(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.102.0)(tsx@4.23.15)(yaml@2.9.0))(vitest@4.1.12)
+      '@vitest/utils':
+        specifier: 'catalog:'
+        version: 4.1.12
       eslint:
         specifier: 'catalog:'
         version: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
