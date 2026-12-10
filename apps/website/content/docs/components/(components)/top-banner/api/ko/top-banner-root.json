@@ -1,6 +1,6 @@
 {
     "name": "TopBannerRoot",
-    "description": "TopBanner 복합 컴포넌트의 루트. 사이트 전체 공지를 위해 페이지 상단에 놓는 전체 너비의 색상 띠입니다. `role`이 없으므로 공지가 나타날 때 안내해야 한다면 `role=\"status\"`를 추가하세요. `<div>` 요소로 렌더링됩니다.",
+    "description": "TopBanner 복합 컴포넌트의 루트. 사이트 전체 공지를 위해 페이지 상단에 표시하는 전체 너비의 색 띠입니다. 색상과 패딩만 지정하며 자식을 배치하지 않으므로 콘텐츠와 Close의 레이아웃은 직접 구성하세요. `role`이 없으므로 공지가 나타날 때 스크린 리더에 알려야 한다면 `role=\"status\"`를 추가하세요. `<div>` 요소로 렌더링됩니다.",
     "props": [
         {
             "name": "colorPalette",

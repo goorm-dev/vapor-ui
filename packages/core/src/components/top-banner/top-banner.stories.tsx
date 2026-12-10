@@ -29,16 +29,24 @@ export const Default: Story = {
 
         return (
             <TopBanner.Root {...args}>
-                <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
-                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                <HStack $css={{ gap: '$100', alignItems: 'center' }}>
+                    <HStack
+                        $css={{
+                            flex: 1,
+                            gap: '$100',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                        }}
+                    >
                         <TopBanner.Icon>
                             <InfoCircleOutlineIcon />
                         </TopBanner.Icon>
                         <span>Scheduled maintenance tonight from 2 to 4 AM.</span>
+                        <Button colorPalette="secondary">Learn more</Button>
                     </HStack>
-                    <Button colorPalette="secondary">Learn more</Button>
+                    <TopBanner.Close onClick={() => setOpen(false)} />
                 </HStack>
-                <TopBanner.Close onClick={() => setOpen(false)} />
             </TopBanner.Root>
         );
     },
@@ -52,16 +60,24 @@ export const TestBed: Story = {
         <VStack $css={{ gap: '$150' }}>
             {(['primary', 'danger', 'contrast'] as const).map((colorPalette) => (
                 <TopBanner.Root key={colorPalette} colorPalette={colorPalette}>
-                    <HStack $css={{ gap: '$100', alignItems: 'center', justifyContent: 'center' }}>
-                        <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                    <HStack $css={{ gap: '$100', alignItems: 'center' }}>
+                        <HStack
+                            $css={{
+                                flex: 1,
+                                gap: '$100',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                            }}
+                        >
                             <TopBanner.Icon>
                                 <InfoCircleOutlineIcon />
                             </TopBanner.Icon>
                             <span>Scheduled maintenance tonight.</span>
+                            <Button colorPalette="secondary">Learn more</Button>
                         </HStack>
-                        <Button colorPalette="secondary">Learn more</Button>
+                        <TopBanner.Close />
                     </HStack>
-                    <TopBanner.Close />
                 </TopBanner.Root>
             ))}
 
@@ -69,16 +85,24 @@ export const TestBed: Story = {
 
             <div style={{ width: 375 }}>
                 <TopBanner.Root>
-                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
-                        <TopBanner.Icon>
-                            <InfoCircleOutlineIcon />
-                        </TopBanner.Icon>
-                        <VStack $css={{ gap: '$100', alignItems: 'start' }}>
+                    <HStack $css={{ gap: '$100', alignItems: 'center' }}>
+                        <HStack
+                            $css={{
+                                flex: 1,
+                                gap: '$100',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                            }}
+                        >
+                            <TopBanner.Icon>
+                                <InfoCircleOutlineIcon />
+                            </TopBanner.Icon>
                             <span>{LONG_LABEL}</span>
                             <Button colorPalette="secondary">Learn more</Button>
-                        </VStack>
+                        </HStack>
+                        <TopBanner.Close />
                     </HStack>
-                    <TopBanner.Close />
                 </TopBanner.Root>
             </div>
         </VStack>

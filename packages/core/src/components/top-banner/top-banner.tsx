@@ -17,7 +17,7 @@ import * as styles from './top-banner.css';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Root of the TopBanner compound component, a full-width colored strip at the top of a page for a site-wide notice. Has no `role`, so add `role="status"` when the notice must be announced as it appears. Renders a `<div>` element.
+ * Root of the TopBanner compound component, a full-width colored strip at the top of a page for a site-wide notice. Sets the colors and padding only; it does not place its children, so lay out the content and Close yourself. Has no `role`, so add `role="status"` when the notice must be announced as it appears. Renders a `<div>` element.
  */
 export const TopBannerRoot = forwardRef<HTMLDivElement, TopBannerRoot.Props>((props, ref) => {
     const { render, className, ...componentProps } = resolveStyles(props);
@@ -64,7 +64,7 @@ TopBannerIcon.displayName = 'TopBannerIcon';
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * Button at the end of the banner that the user presses to dismiss it. Shows a close icon and is labelled "Close banner" by default; pass `children` or `aria-label` to replace them. The banner keeps no open state, so hide it yourself in `onClick`. Renders a `<button>` element.
+ * Button that the user presses to dismiss the banner. Not positioned by the banner; place it in your own layout. Shows a close icon and is labelled "Close banner" by default; pass `children` or `aria-label` to replace them. The banner keeps no open state, so hide it yourself in `onClick`. Renders a `<button>` element.
  */
 export const TopBannerClose = forwardRef<HTMLButtonElement, TopBannerClose.Props>((props, ref) => {
     const {
