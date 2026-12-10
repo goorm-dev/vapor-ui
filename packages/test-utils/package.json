@@ -8,6 +8,10 @@
             "types": "./dist/console.d.ts",
             "default": "./dist/console.js"
         },
+        "./vitest": {
+            "types": "./dist/vitest.d.ts",
+            "default": "./dist/vitest.js"
+        },
         "./axe": {
             "types": "./dist/axe.d.ts",
             "default": "./dist/axe.js"
@@ -24,6 +28,7 @@
         "@repo/eslint-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/node": "^22.20.7",
+        "@vitest/browser-playwright": "catalog:",
         "eslint": "catalog:",
         "happy-dom": "^21.0.4",
         "rimraf": "^6.1.4",
@@ -32,10 +37,14 @@
         "vitest-axe": "^1.0.0-pre.5"
     },
     "peerDependencies": {
+        "@vitest/browser-playwright": "4.1.12",
         "vitest": "^4.1.12",
         "vitest-axe": "^1.0.0-pre.5"
     },
     "peerDependenciesMeta": {
+        "@vitest/browser-playwright": {
+            "optional": true
+        },
         "vitest-axe": {
             "optional": true
         }
