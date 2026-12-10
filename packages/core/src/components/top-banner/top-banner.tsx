@@ -67,12 +67,17 @@ TopBannerIcon.displayName = 'TopBannerIcon';
  * Button at the end of the banner that the user presses to dismiss it. Shows a close icon and is labelled "Close banner" by default; pass `children` or `aria-label` to replace them. The banner keeps no open state, so hide it yourself in `onClick`. Renders a `<button>` element.
  */
 export const TopBannerClose = forwardRef<HTMLButtonElement, TopBannerClose.Props>((props, ref) => {
-    const { className, children = <CloseOutlineIcon />, ...componentProps } = resolveStyles(props);
+    const {
+        className,
+        children = <CloseOutlineIcon />,
+        'aria-label': ariaLabel = 'Close banner',
+        ...componentProps
+    } = resolveStyles(props);
 
     return (
         <IconButton
             ref={ref}
-            aria-label="Close banner"
+            aria-label={ariaLabel}
             size="sm"
             colorPalette="secondary"
             variant="ghost"
