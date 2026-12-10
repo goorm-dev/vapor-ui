@@ -14,7 +14,7 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
 
 - 바깥 `HStack`은 `alignItems: 'center'`로 안쪽 `HStack`과 `TopBanner.Close`를 나란히 둡니다.
 - 안쪽 `HStack`은 `flex: 1`과 `justifyContent: 'center'`로 내용을 가운데에 두고, `flexWrap: 'wrap'`으로 줄바꿈합니다.
-- `TopBanner.Icon`은 높이를 문구 한 줄 높이에 맞춥니다. 문구는 `<span>` 하나로 감쌉니다.
+- `TopBanner.Icon`은 높이를 문구 한 줄 높이에 맞춥니다. 아이콘과 문구를 `alignItems: 'start'`인 `HStack`으로 묶으면, 문구가 여러 줄이 되어도 아이콘이 첫 줄 옆에 놓입니다. 문구는 `<span>` 하나로 감쌉니다.
 
 화면이 좁아지면 브레이크포인트 없이 텍스트가 줄바꿈됩니다.
 
@@ -123,10 +123,12 @@ description: 'TopBanner는 페이지 맨 위에 전체 폭으로 놓여 사이�
                         flexWrap: 'wrap',
                     }}
                 >
-                    <TopBanner.Icon>
-                        <InfoCircleOutlineIcon />
-                    </TopBanner.Icon>
-                    <span>오늘 밤 2시부터 4시까지 점검합니다.</span>
+                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                        <TopBanner.Icon>
+                            <InfoCircleOutlineIcon />
+                        </TopBanner.Icon>
+                        <span>오늘 밤 2시부터 4시까지 점검합니다.</span>
+                    </HStack>
                     <Button
                         colorPalette="secondary"
                         nativeButton={false}
