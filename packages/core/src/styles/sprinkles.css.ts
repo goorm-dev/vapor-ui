@@ -410,7 +410,6 @@ const sprinkleProperties = defineProperties({
         outline: true,
         outlineColor: {
             ...borderColorTokens,
-            'fg-normal': foreground.normal,
             'interaction-text-focus': interaction.text.focus,
         },
         outlineOffset: true,
