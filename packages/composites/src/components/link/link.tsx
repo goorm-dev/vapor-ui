@@ -107,7 +107,7 @@ const BASE_CSS = {
     textUnderlineOffset: '0.15em',
     outlineWidth: { _focusVisible: '2px' },
     outlineStyle: { _focusVisible: 'solid' },
-    outlineColor: { _focusVisible: '$fg-normal' },
+    outlineColor: { _focusVisible: '$interaction-text-focus' },
     outlineOffset: { _focusVisible: '2px' },
     borderRadius: { _focusVisible: '$050' },
 } satisfies LinkStyles;
