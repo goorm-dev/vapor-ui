@@ -8,7 +8,7 @@
         "allowImportingTsExtensions": true,
         "target": "ES2022",
         "declarationMap": false,
-        "types": ["node", "vitest/globals", "vitest-axe/extend-expect"]
+        "types": ["node", "vitest/globals"]
     },
     "include": ["src/**/*", "vitest.config.ts", "vitest.setup.ts"],
     "exclude": ["dist", "node_modules"]
