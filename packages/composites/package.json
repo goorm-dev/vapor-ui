@@ -23,6 +23,7 @@
     "sideEffects": [
         "**/*.css"
     ],
+    "type": "module",
     "exports": {
         ".": {
             "import": {
@@ -34,14 +35,34 @@
                 "default": "./dist/index.cjs"
             }
         },
-        "./*": {
+        "./alert-dialog": {
             "import": {
-                "types": "./dist/components/*/index.d.mts",
-                "default": "./dist/components/*/index.mjs"
+                "types": "./dist/components/alert-dialog/index.d.mts",
+                "default": "./dist/components/alert-dialog/index.mjs"
             },
             "require": {
-                "types": "./dist/components/*/index.d.cts",
-                "default": "./dist/components/*/index.cjs"
+                "types": "./dist/components/alert-dialog/index.d.cts",
+                "default": "./dist/components/alert-dialog/index.cjs"
+            }
+        },
+        "./dialog": {
+            "import": {
+                "types": "./dist/components/dialog/index.d.mts",
+                "default": "./dist/components/dialog/index.mjs"
+            },
+            "require": {
+                "types": "./dist/components/dialog/index.d.cts",
+                "default": "./dist/components/dialog/index.cjs"
+            }
+        },
+        "./menu": {
+            "import": {
+                "types": "./dist/components/menu/index.d.mts",
+                "default": "./dist/components/menu/index.mjs"
+            },
+            "require": {
+                "types": "./dist/components/menu/index.d.cts",
+                "default": "./dist/components/menu/index.cjs"
             }
         }
     },
@@ -53,6 +74,7 @@
     ],
     "scripts": {
         "build": "rimraf dist && rolldown -c rolldown.config.ts",
+        "check:package": "node ../../scripts/check-package.mjs",
         "clean": "rimraf dist node_modules .turbo",
         "lint": "eslint ./src",
         "test": "vitest --run --passWithNoTests",
@@ -93,6 +115,9 @@
         "@vapor-ui/core": "workspace:^",
         "react": "^17.0.0 || ^18.0.0 || ^19.0.0",
         "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0"
+    },
+    "engines": {
+        "node": ">=20"
     },
     "publishConfig": {
         "access": "public"
