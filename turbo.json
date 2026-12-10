@@ -51,6 +51,11 @@
         },
         "typecheck": { "dependsOn": ["^build"] },
         "test": { "outputs": [], "dependsOn": ["^build"] },
+        "test:browser": {
+            "outputs": [],
+            "dependsOn": ["^build"],
+            "env": ["VITEST_BROWSERS"]
+        },
         "test:regressions": {
             "dependsOn": ["storybook#build:storybook"],
             "cache": false
