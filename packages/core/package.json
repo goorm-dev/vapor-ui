@@ -63,7 +63,7 @@
         "prepack": "pnpm --filter website docs:llms ../../packages/core/docs",
         "test": "vitest --run --project unit",
         "test:browser": "vitest --run --project 'browser*'",
-        "test:coverage": "vitest --coverage",
+        "test:coverage": "vitest --coverage --project unit",
         "test:watch": "vitest --project unit",
         "typecheck": "tsc --noEmit"
     },
