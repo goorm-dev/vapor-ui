@@ -1,23 +1,35 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Button, HStack, TopBanner } from '@vapor-ui/core';
 import { InfoCircleOutlineIcon } from '@vapor-ui/icons';
 
 export default function DefaultTopBanner() {
     const [open, setOpen] = useState(true);
+    const showButtonRef = useRef<HTMLElement>(null);
+
+    const close = () => {
+        flushSync(() => setOpen(false));
+        showButtonRef.current?.focus();
+    };
 
     if (!open) {
         return (
-            <Button colorPalette="secondary" variant="outline" onClick={() => setOpen(true)}>
+            <Button
+                ref={showButtonRef}
+                colorPalette="secondary"
+                variant="outline"
+                onClick={() => setOpen(true)}
+            >
                 Show banner
             </Button>
         );
     }
 
     return (
-        <TopBanner.Root>
+        <TopBanner.Root render={<section aria-label="Site notice" />}>
             <HStack $css={{ gap: '$100', alignItems: 'center' }}>
                 <HStack
                     $css={{
@@ -34,9 +46,9 @@ export default function DefaultTopBanner() {
                         </TopBanner.Icon>
                         <span>Scheduled maintenance tonight from 2 to 4 AM.</span>
                     </HStack>
-                    <Button colorPalette="secondary">Learn more</Button>
+                    <Button colorPalette="secondary">View maintenance schedule</Button>
                 </HStack>
-                <TopBanner.Close onClick={() => setOpen(false)} />
+                <TopBanner.Close onClick={close} />
             </HStack>
         </TopBanner.Root>
     );
