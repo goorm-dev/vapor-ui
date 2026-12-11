@@ -12,8 +12,8 @@
         },
         {
             "name": "shape",
-            "type": ["square", "circle"],
-            "detailedType": "\"square\" | \"circle\" | undefined",
+            "type": ["circle", "square"],
+            "detailedType": "\"circle\" | \"square\" | undefined",
             "required": false,
             "description": "아이콘 버튼의 모서리 스타일.",
             "defaultValue": "square"

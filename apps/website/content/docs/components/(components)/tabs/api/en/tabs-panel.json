@@ -40,6 +40,6 @@
         }
     ],
     "typeRefs": {
-        "Tabs.Panel.State": "{\n  hidden: boolean;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"left\" | \"right\" | \"up\" | \"down\" | \"none\";\n}"
+        "Tabs.Panel.State": "{\n  hidden: boolean;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"none\" | \"left\" | \"right\" | \"up\" | \"down\";\n}"
     }
 }

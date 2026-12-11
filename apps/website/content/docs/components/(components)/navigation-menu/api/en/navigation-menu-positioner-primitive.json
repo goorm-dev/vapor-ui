@@ -18,8 +18,8 @@
         },
         {
             "name": "align",
-            "type": ["start", "center", "end"],
-            "detailedType": "\"start\" | \"center\" | \"end\" | undefined",
+            "type": ["center", "end", "start"],
+            "detailedType": "\"center\" | \"end\" | \"start\" | undefined",
             "required": false,
             "description": "How to align the popup relative to the specified side.",
             "defaultValue": "center"
@@ -27,7 +27,7 @@
         {
             "name": "alignOffset",
             "type": ["number", "function"],
-            "detailedType": "number | ((data: { side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\"; align: \"start\" | \"center\" | \"end\"; anchor: { width: number; height: number; }; positioner: { width: number; height: number; }; }) => number) | undefined",
+            "detailedType": "number | ((data: { side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\"; align: \"center\" | \"end\" | \"start\"; anchor: { width: number; height: number; }; positioner: { width: number; height: number; }; }) => number) | undefined",
             "required": false,
             "description": "Additional offset along the alignment axis in pixels.\nAlso accepts a function that returns the offset to read the dimensions of the anchor\nand positioner elements, along with its side and alignment.\n\nThe function takes a `data` object parameter with the following properties:\n- `data.anchor`: the dimensions of the anchor element with properties `width` and `height`.\n- `data.positioner`: the dimensions of the positioner element with properties `width` and `height`.\n- `data.side`: which side of the anchor element the positioner is aligned against.\n- `data.align`: how the positioner is aligned relative to the specified side.",
             "defaultValue": "0"
@@ -86,16 +86,16 @@
         },
         {
             "name": "positionMethod",
-            "type": ["absolute", "fixed"],
-            "detailedType": "\"absolute\" | \"fixed\" | undefined",
+            "type": ["fixed", "absolute"],
+            "detailedType": "\"fixed\" | \"absolute\" | undefined",
             "required": false,
             "description": "Determines which CSS `position` property to use.",
             "defaultValue": "absolute"
         },
         {
             "name": "side",
-            "type": ["top", "bottom", "left", "right", "inline-end", "inline-start"],
-            "detailedType": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\" | undefined",
+            "type": ["bottom", "left", "right", "top", "inline-end", "inline-start"],
+            "detailedType": "\"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\" | undefined",
             "required": false,
             "description": "Which side of the anchor element to align the popup against.\nMay automatically change to avoid collisions.",
             "defaultValue": "bottom"
@@ -103,7 +103,7 @@
         {
             "name": "sideOffset",
             "type": ["number", "function"],
-            "detailedType": "number | ((data: { side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\"; align: \"start\" | \"center\" | \"end\"; anchor: { width: number; height: number; }; positioner: { width: number; height: number; }; }) => number) | undefined",
+            "detailedType": "number | ((data: { side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\"; align: \"center\" | \"end\" | \"start\"; anchor: { width: number; height: number; }; positioner: { width: number; height: number; }; }) => number) | undefined",
             "required": false,
             "description": "Distance between the anchor and the popup in pixels.\nAlso accepts a function that returns the distance to read the dimensions of the anchor\nand positioner elements, along with its side and alignment.\n\nThe function takes a `data` object parameter with the following properties:\n- `data.anchor`: the dimensions of the anchor element with properties `width` and `height`.\n- `data.positioner`: the dimensions of the positioner element with properties `width` and `height`.\n- `data.side`: which side of the anchor element the positioner is aligned against.\n- `data.align`: how the positioner is aligned relative to the specified side.",
             "defaultValue": "10"
@@ -125,6 +125,6 @@
         }
     ],
     "typeRefs": {
-        "NavigationMenu.PositionerPrimitive.State": "{\n  open: boolean;\n  side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\";\n  align: \"start\" | \"center\" | \"end\";\n  anchorHidden: boolean;\n  instant: boolean;\n}"
+        "NavigationMenu.PositionerPrimitive.State": "{\n  open: boolean;\n  side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  anchorHidden: boolean;\n  instant: boolean;\n}"
     }
 }

@@ -25,8 +25,8 @@
         },
         {
             "name": "swipeDirection",
-            "type": ["up", "down", "left", "right", "(\"left\" | \"right\" | \"up\" | \"down\")[]"],
-            "detailedType": "\"up\" | \"down\" | \"left\" | \"right\" | (\"left\" | \"right\" | \"up\" | \"down\")[] | undefined",
+            "type": ["left", "right", "up", "down", "(\"left\" | \"right\" | \"up\" | \"down\")[]"],
+            "detailedType": "\"left\" | \"right\" | \"up\" | \"down\" | (\"left\" | \"right\" | \"up\" | \"down\")[] | undefined",
             "required": false,
             "description": "Direction(s) in which the toast can be swiped to dismiss.",
             "defaultValue": "['up', 'right']"
@@ -40,6 +40,6 @@
         }
     ],
     "typeRefs": {
-        "Toast.RootPrimitive.State": "{\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  expanded: boolean;\n  limited: boolean;\n  type: string | undefined;\n  swiping: boolean;\n  swipeDirection: \"up\" | \"down\" | \"left\" | \"right\" | undefined;\n}"
+        "Toast.RootPrimitive.State": "{\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  expanded: boolean;\n  limited: boolean;\n  type: string | undefined;\n  swiping: boolean;\n  swipeDirection: \"left\" | \"right\" | \"up\" | \"down\" | undefined;\n}"
     }
 }

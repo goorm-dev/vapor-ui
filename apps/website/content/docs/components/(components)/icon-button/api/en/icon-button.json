@@ -12,8 +12,8 @@
         },
         {
             "name": "shape",
-            "type": ["square", "circle"],
-            "detailedType": "\"square\" | \"circle\" | undefined",
+            "type": ["circle", "square"],
+            "detailedType": "\"circle\" | \"square\" | undefined",
             "required": false,
             "description": "Corner style of the icon button.",
             "defaultValue": "square"

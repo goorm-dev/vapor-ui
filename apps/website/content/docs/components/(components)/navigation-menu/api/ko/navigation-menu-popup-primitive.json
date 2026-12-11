@@ -25,6 +25,6 @@
         }
     ],
     "typeRefs": {
-        "NavigationMenu.PopupPrimitive.State": "{\n  open: boolean;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\";\n  align: \"start\" | \"center\" | \"end\";\n  anchorHidden: boolean;\n}"
+        "NavigationMenu.PopupPrimitive.State": "{\n  open: boolean;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  anchorHidden: boolean;\n}"
     }
 }

@@ -33,6 +33,6 @@
         }
     ],
     "typeRefs": {
-        "Tabs.IndicatorPrimitive.State": "{\n  activeTabPosition: TabsTabPosition | null;\n  activeTabSize: TabsTabSize | null;\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"left\" | \"right\" | \"up\" | \"down\" | \"none\";\n}"
+        "Tabs.IndicatorPrimitive.State": "{\n  activeTabPosition: TabsTabPosition | null;\n  activeTabSize: TabsTabSize | null;\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"none\" | \"left\" | \"right\" | \"up\" | \"down\";\n}"
     }
 }

@@ -56,8 +56,8 @@
         },
         {
             "name": "type",
-            "type": ["text", "email", "password", "url", "tel", "search"],
-            "detailedType": "\"text\" | \"email\" | \"password\" | \"url\" | \"tel\" | \"search\" | undefined",
+            "type": ["search", "text", "tel", "url", "email", "password"],
+            "detailedType": "\"search\" | \"text\" | \"tel\" | \"url\" | \"email\" | \"password\" | undefined",
             "required": false,
             "description": "필드가 받는 텍스트의 종류. 예: 이메일 주소, 비밀번호, URL."
         },

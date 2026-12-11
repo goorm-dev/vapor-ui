@@ -4,16 +4,16 @@
     "props": [
         {
             "name": "animation",
-            "type": ["shimmer", "pulse", "none"],
-            "detailedType": "\"shimmer\" | \"pulse\" | \"none\" | undefined",
+            "type": ["none", "shimmer", "pulse"],
+            "detailedType": "\"none\" | \"shimmer\" | \"pulse\" | undefined",
             "required": false,
             "description": "스켈레톤이 로딩 중임을 보여주는 애니메이션.",
             "defaultValue": "shimmer"
         },
         {
             "name": "shape",
-            "type": ["rounded", "square"],
-            "detailedType": "\"rounded\" | \"square\" | undefined",
+            "type": ["square", "rounded"],
+            "detailedType": "\"square\" | \"rounded\" | undefined",
             "required": false,
             "description": "스켈레톤의 모서리 스타일.",
             "defaultValue": "rounded"

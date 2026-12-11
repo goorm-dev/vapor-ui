@@ -32,6 +32,6 @@
         }
     ],
     "typeRefs": {
-        "Tabs.List.State": "{\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"left\" | \"right\" | \"up\" | \"down\" | \"none\";\n}"
+        "Tabs.List.State": "{\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"none\" | \"left\" | \"right\" | \"up\" | \"down\";\n}"
     }
 }

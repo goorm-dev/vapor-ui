@@ -4,8 +4,8 @@
     "props": [
         {
             "name": "colorPalette",
-            "type": ["primary", "hint", "danger", "success", "warning", "contrast"],
-            "detailedType": "\"primary\" | \"hint\" | \"danger\" | \"success\" | \"warning\" | \"contrast\" | undefined",
+            "type": ["hint", "primary", "success", "warning", "danger", "contrast"],
+            "detailedType": "\"hint\" | \"primary\" | \"success\" | \"warning\" | \"danger\" | \"contrast\" | undefined",
             "required": false,
             "description": "Color palette of the badge, applied to its background and text.",
             "defaultValue": "primary"

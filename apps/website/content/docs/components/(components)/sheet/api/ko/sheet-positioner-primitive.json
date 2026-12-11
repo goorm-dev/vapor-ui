@@ -11,8 +11,8 @@
         },
         {
             "name": "side",
-            "type": ["top", "right", "bottom", "left"],
-            "detailedType": "\"top\" | \"right\" | \"bottom\" | \"left\" | undefined",
+            "type": ["bottom", "left", "right", "top"],
+            "detailedType": "\"bottom\" | \"left\" | \"right\" | \"top\" | undefined",
             "required": false,
             "description": "Sheet가 밀려 들어오는 뷰포트의 가장자리.",
             "defaultValue": "right"
@@ -33,6 +33,6 @@
         }
     ],
     "typeRefs": {
-        "Sheet.PositionerPrimitive.State": "{\n  side?: \"top\" | \"right\" | \"bottom\" | \"left\";\n  open: boolean;\n  closed: boolean;\n}"
+        "Sheet.PositionerPrimitive.State": "{\n  side?: \"bottom\" | \"left\" | \"right\" | \"top\";\n  open: boolean;\n  closed: boolean;\n}"
     }
 }

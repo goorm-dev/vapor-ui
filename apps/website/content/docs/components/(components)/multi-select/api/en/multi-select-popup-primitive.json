@@ -39,6 +39,6 @@
         }
     ],
     "typeRefs": {
-        "MultiSelect.PopupPrimitive.State": "{\n  side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\" | \"none\";\n  align: \"start\" | \"center\" | \"end\";\n  open: boolean;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n}"
+        "MultiSelect.PopupPrimitive.State": "{\n  side: \"none\" | \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  open: boolean;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n}"
     }
 }
