@@ -8,7 +8,7 @@
 import { joinTypeMembers } from '#model';
 import type { PublicNames } from '#read/public-names';
 import { createTypePrinter } from '#read/type-printer/printer';
-import { Project, type SourceFile } from 'ts-morph';
+import { Project, type SourceFile, SyntaxKind } from 'ts-morph';
 
 /** `type ReactNode` stands in for React's: the printer keeps it by its alias name. */
 const PRELUDE = 'type ReactNode = string | number | boolean | null | undefined;\n';
@@ -26,12 +26,15 @@ function fixturePublicNames(file: SourceFile): PublicNames {
     };
 }
 
-function setup(source: string) {
+function setup(source: string, files: Record<string, string> = {}) {
     const project = new Project({
         useInMemoryFileSystem: true,
         compilerOptions: { strict: true },
     });
+    for (const [path, text] of Object.entries(files)) project.createSourceFile(path, text);
     const file = project.createSourceFile('fixture.ts', PRELUDE + source);
+    // The checker is lazy: `Earlier` creates its literals first only when it is read first.
+    file.getTypeAlias('Earlier')?.getType();
     const printer = createTypePrinter({
         publicNames: fixturePublicNames(file),
         namespace: 'Fixture',
@@ -39,15 +42,15 @@ function setup(source: string) {
     return { file, printer };
 }
 
-function readProp(source: string, prop: string) {
-    const { file, printer } = setup(source);
+function readProp(source: string, prop: string, files?: Record<string, string>) {
+    const { file, printer } = setup(source, files);
     const declaration = file.getInterfaceOrThrow('Props').getPropertyOrThrow(prop);
     return printer.members(declaration.getType(), declaration);
 }
 
 /** The prop's type on one line, as `detailedType` reads it. */
-function printProp(source: string, prop: string): string {
-    return joinTypeMembers(readProp(source, prop).typeMembers);
+function printProp(source: string, prop: string, files?: Record<string, string>): string {
+    return joinTypeMembers(readProp(source, prop, files).typeMembers);
 }
 
 function printDefinition(source: string, name: string): string {
@@ -208,5 +211,83 @@ type Details = ({ reason: "a"; index: number } | { reason: "b" }) & Common;`;
 
     it('prints anything else as its members on one line', () => {
         expect(printDefinition('type Side = "top" | "bottom";', 'Side')).toBe('"top" | "bottom"');
+    });
+});
+
+describe('string literals read in the order the source writes them', () => {
+    it('follows a union through an alias and parentheses; other members keep their slot', () => {
+        const source = `
+type Earlier = "lg" | "md" | "sm";
+type Size = "sm" | ("md" | "lg");
+interface Props { a?: Size | number }`;
+
+        expect(printProp(source, 'a')).toBe('number | "sm" | "md" | "lg" | undefined');
+    });
+
+    it('orders a literal that holds a quote', () => {
+        const source = `
+type Earlier = "plain" | 'a"b';
+interface Props { value: 'a"b' | "plain" }`;
+
+        expect(printProp(source, 'value')).toBe('"a\\"b" | "plain"');
+    });
+
+    it('follows an imported alias to its declaration', () => {
+        const files = { 'sides.ts': 'export type Side = "top" | "bottom";' };
+        const source = `
+import type { Side } from './sides';
+type Earlier = "bottom" | "top";
+interface Props { side: Side }`;
+
+        expect(printProp(source, 'side', files)).toBe('"top" | "bottom"');
+    });
+
+    it('reads a recipe variant from its keys, leaving out boolean variants', () => {
+        const { file, printer } = setup(`
+type Earlier = "lg" | "md" | "sm";
+const variants = { size: { sm: {}, md: {}, lg: {} }, flag: { true: {}, false: {} } };
+type Size = keyof typeof variants.size;`);
+        const size = file
+            .getVariableDeclarationOrThrow('variants')
+            .getInitializerIfKindOrThrow(SyntaxKind.ObjectLiteralExpression)
+            .getPropertyOrThrow('size');
+        const type = file.getTypeAliasOrThrow('Size').getType();
+
+        expect(joinTypeMembers(printer.members(type, size).typeMembers)).toBe('"sm" | "md" | "lg"');
+    });
+
+    it('reads typeof CONSTANT.key as its value', () => {
+        const source = `
+type Earlier = "a" | "b";
+declare const REASONS: { readonly a: "a"; readonly b: "b" };
+type Reason = typeof REASONS.b | typeof REASONS.a;
+interface Props { reason: Reason }`;
+
+        expect(printProp(source, 'reason')).toBe('"b" | "a"');
+    });
+
+    it('lists the members of an object union in the order its reason is written', () => {
+        const source = `
+type Earlier = "a" | "b";
+declare const REASONS: { readonly a: "a"; readonly b: "b" };
+type Reason = typeof REASONS.b | typeof REASONS.a;
+type Details<R> = R extends unknown ? { reason: R } : never;
+type PublicDetails = Details<Reason> & { cancel: () => void };`;
+
+        expect(printDefinition(source, 'PublicDetails')).toBe(`(
+  | { reason: "b"; }
+  | { reason: "a"; }
+) & {
+  cancel: () => void;
+}`);
+    });
+
+    it("keeps TypeScript's order when the source writes no literal", () => {
+        const source = `
+type Earlier = "lg" | "sm";
+declare function size(): "sm" | "lg";
+interface Props { a: ReturnType<typeof size> }`;
+
+        expect(printProp(source, 'a')).toBe('"lg" | "sm"');
     });
 });
