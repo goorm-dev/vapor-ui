@@ -151,9 +151,9 @@ describe('<Table.Root />', () => {
         const rendered = render(
             <Table.Root>
                 <Table.ColumnGroup>
-                    <Table.Column width="50%" />
-                    <Table.Column width="30%" />
-                    <Table.Column width="20%" />
+                    <Table.Column $css={{ width: '50%' }} />
+                    <Table.Column $css={{ width: '30%' }} />
+                    <Table.Column $css={{ width: '20%' }} />
                 </Table.ColumnGroup>
                 <Table.Header>
                     <Table.Row>

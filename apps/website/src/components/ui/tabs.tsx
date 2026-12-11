@@ -112,6 +112,7 @@ const Panel = ({ className, children, ...props }: PanelProps) => {
     );
 };
 
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- replace with ComponentRef (VAPOR-408)
 export type ButtonElement = ElementRef<typeof TabsButton>;
 export type ButtonProps = TabsTriggerProps;
 
