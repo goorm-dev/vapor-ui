@@ -1,5 +1,41 @@
 # @vapor-ui/core
 
+## 1.8.0
+
+### Core
+
+- Fix `FloatingBar.PositionerPrimitive` ignoring a function `style`. It now calls the function and merges the result with its position styles. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Grid.Root` and `Grid.Item` dropping a function `style`. They now call the function and merge the result with their grid variables. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `HStack` losing its row direction when `$css` is passed. `$css` now merges with the direction, and a `$css` `flexDirection` still overrides it. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Menu.PositionerPrimitive` dropping the `$css` prop. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Pagination.Root`, `Pagination.RootPrimitive`, `Pagination.ListPrimitive`, `Pagination.ItemPrimitive`, and `Pagination.ButtonPrimitive` dropping the `$css` prop. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `SegmentedControl.IndicatorPrimitive` dropping a function `style`. It now calls the function and merges the result with its position variables. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Toast.IconPrimitive` ignoring the `render` prop. A custom `render` now replaces the default icon. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- fix(HStack): keep `row-reverse` when `reverse` and `$css` are passed together ([#901](https://github.com/goorm-dev/vapor-ui/pull/901)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+### Spinner
+
+- Fix `Spinner` dropping a function `className`. `<Spinner className={() => 'x'} />` now applies `x`, like every other component. ([#899](https://github.com/goorm-dev/vapor-ui/pull/899)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+### Tokens
+
+- Align token names with the Figma Foundation codeSyntax (VAPOR-373). ([#906](https://github.com/goorm-dev/vapor-ui/pull/906)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+    - Rename `--vapor-color-progressbar-indicator-*` to `--vapor-color-progressBar-indicator-*`.
+    - Add `--vapor-color-background-canvas-backdrop` (`vars.color.background['canvas-backdrop']`, sprinkle `bg-canvas-backdrop`). `--vapor-color-background-canvas-dim`, `vars.color.background['canvas-dim']` and the `bg-canvas-dim` sprinkle are deprecated aliases that resolve to `canvas-backdrop`.
+    - Add `--vapor-size-dimension-350` (28px), `--vapor-size-borderRadius-circle` (999px), `--vapor-color-link-foreground-accent` (blue-700) and `--vapor-color-link-foreground-default` (gray-500).
+
+### Etc.
+
+- Add `'use client'` to internal hooks that call React client APIs (`useVaporId`, `useForcedRerendering`, `useOpenChangeComplete`, `useResizeNotifier`), so the directive survives in the built output. ([#922](https://github.com/goorm-dev/vapor-ui/pull/922)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
 ## 1.7.1
 
 ### Button
