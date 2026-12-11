@@ -40,7 +40,7 @@ export default function DefaultTopBanner() {
                         flexWrap: 'wrap',
                     }}
                 >
-                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                    <HStack $css={{ gap: '$075', alignItems: 'start' }}>
                         <TopBanner.Icon>
                             <InfoCircleOutlineIcon />
                         </TopBanner.Icon>
