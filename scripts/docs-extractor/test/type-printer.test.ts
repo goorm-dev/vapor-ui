@@ -26,7 +26,6 @@ function fixturePublicNames(file: SourceFile): PublicNames {
     };
 }
 
-/** `files` are other modules the fixture can import, e.g. `{ 'sides.ts': '…' }`. */
 function setup(source: string, files: Record<string, string> = {}) {
     const project = new Project({
         useInMemoryFileSystem: true,
@@ -215,11 +214,6 @@ type Details = ({ reason: "a"; index: number } | { reason: "b" }) & Common;`;
     });
 });
 
-/**
- * TypeScript lists a literal union by when each value was first created in the program.
- * Each fixture creates the values in another order first (`Earlier`), which is what
- * unrelated code does in the real project.
- */
 describe('string literals read in the order the source writes them', () => {
     it('follows a union through an alias and parentheses; other members keep their slot', () => {
         const source = `

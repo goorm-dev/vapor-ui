@@ -182,7 +182,6 @@ export function createTypePrinter({ publicNames, namespace }: TypePrinterOptions
 
         const unionMembers = type.isUnion() ? type.getUnionTypes() : [];
         if (unionMembers.length > 0 && unionMembers.every(isObjectLike)) {
-            // Base UI event details, one per `reason`: listed as the reason union is written.
             const order = writtenLiteralOrder(type.getAliasSymbol()?.getDeclarations()[0]);
             const ordered = inWrittenOrder(unionMembers, order, (member) => {
                 const reason = member.getProperty('reason');

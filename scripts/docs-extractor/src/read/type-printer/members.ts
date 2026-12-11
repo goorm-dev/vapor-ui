@@ -98,10 +98,6 @@ export function tidyMembers(members: ParsedTypeMember[]): ParsedTypeMember[] {
  * String literal values in the order the source writes them at `location`. TypeScript
  * lists a literal union by when each value was first created anywhere in the program,
  * so unrelated code that mentions `"focus"` first reorders a Tooltip prop.
- *
- * Follows a type node through unions, parentheses, intersections, type arguments, aliases
- * (imported ones too) and `typeof REASONS.x`. A recipe variant prop is declared by its
- * `size: { sm, md, … }` entry, so those keys are read instead, minus boolean `true`/`false`.
  * Empty when nothing is found, which leaves TypeScript's order alone.
  */
 export function writtenLiteralOrder(location: Node | undefined): string[] {
@@ -111,7 +107,6 @@ export function writtenLiteralOrder(location: Node | undefined): string[] {
     return order;
 }
 
-/** A prop's location is read once per member it prints, so its order is read once. */
 const literalOrders = new WeakMap<ts.Node, string[]>();
 
 function readLiteralOrder(location: Node): string[] {
@@ -152,10 +147,6 @@ function readLiteralOrder(location: Node): string[] {
     return [...order];
 }
 
-/**
- * Items whose `valueOf` is a string move into `order`; values `order` does not list follow
- * in their current order. Every other item keeps its slot.
- */
 export function inWrittenOrder<T>(
     items: T[],
     order: string[],
