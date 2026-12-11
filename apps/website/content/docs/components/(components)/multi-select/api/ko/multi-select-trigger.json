@@ -47,6 +47,6 @@
         }
     ],
     "typeRefs": {
-        "MultiSelect.Trigger.State": "{\n  open: boolean;\n  readOnly: boolean;\n  popupSide: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\" | null;\n  value: any;\n  placeholder: boolean;\n  disabled: boolean;\n  touched: boolean;\n  dirty: boolean;\n  valid: boolean | null;\n  filled: boolean;\n  focused: boolean;\n}"
+        "MultiSelect.Trigger.State": "{\n  open: boolean;\n  readOnly: boolean;\n  popupSide: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\" | null;\n  value: any;\n  placeholder: boolean;\n  disabled: boolean;\n  touched: boolean;\n  dirty: boolean;\n  valid: boolean | null;\n  filled: boolean;\n  focused: boolean;\n}"
     }
 }

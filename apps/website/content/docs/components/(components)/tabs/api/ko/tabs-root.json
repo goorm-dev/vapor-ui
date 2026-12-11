@@ -94,7 +94,7 @@
         }
     ],
     "typeRefs": {
-        "Tabs.Root.ChangeEventDetails": "(\n  | { reason: \"none\"; }\n  | { reason: \"disabled\"; }\n  | { reason: \"missing\"; }\n  | { reason: \"initial\"; }\n) & {\n  event: Event;\n  cancel: () => void;\n  allowPropagation: () => void;\n  isCanceled: boolean;\n  isPropagationAllowed: boolean;\n  trigger: Element | undefined;\n  activationDirection: \"none\" | \"left\" | \"right\" | \"up\" | \"down\";\n}",
-        "Tabs.Root.State": "{\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"none\" | \"left\" | \"right\" | \"up\" | \"down\";\n}"
+        "Tabs.Root.ChangeEventDetails": "(\n  | { reason: \"none\"; }\n  | { reason: \"disabled\"; }\n  | { reason: \"missing\"; }\n  | { reason: \"initial\"; }\n) & {\n  event: Event;\n  cancel: () => void;\n  allowPropagation: () => void;\n  isCanceled: boolean;\n  isPropagationAllowed: boolean;\n  trigger: Element | undefined;\n  activationDirection: \"left\" | \"right\" | \"up\" | \"down\" | \"none\";\n}",
+        "Tabs.Root.State": "{\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"left\" | \"right\" | \"up\" | \"down\" | \"none\";\n}"
     }
 }

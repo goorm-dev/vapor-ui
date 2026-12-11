@@ -4,16 +4,16 @@
     "props": [
         {
             "name": "animation",
-            "type": ["none", "shimmer", "pulse"],
-            "detailedType": "\"none\" | \"shimmer\" | \"pulse\" | undefined",
+            "type": ["shimmer", "pulse", "none"],
+            "detailedType": "\"shimmer\" | \"pulse\" | \"none\" | undefined",
             "required": false,
             "description": "Animation that shows the skeleton is loading.",
             "defaultValue": "shimmer"
         },
         {
             "name": "shape",
-            "type": ["square", "rounded"],
-            "detailedType": "\"square\" | \"rounded\" | undefined",
+            "type": ["rounded", "square"],
+            "detailedType": "\"rounded\" | \"square\" | undefined",
             "required": false,
             "description": "Corner style of the skeleton.",
             "defaultValue": "rounded"

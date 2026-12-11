@@ -47,6 +47,6 @@
         }
     ],
     "typeRefs": {
-        "Tabs.Button.State": "{\n  disabled: boolean;\n  active: boolean;\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"none\" | \"left\" | \"right\" | \"up\" | \"down\";\n}"
+        "Tabs.Button.State": "{\n  disabled: boolean;\n  active: boolean;\n  orientation: \"horizontal\" | \"vertical\";\n  tabActivationDirection: \"left\" | \"right\" | \"up\" | \"down\" | \"none\";\n}"
     }
 }
