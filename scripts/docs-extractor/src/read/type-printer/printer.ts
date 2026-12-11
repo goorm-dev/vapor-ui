@@ -157,10 +157,12 @@ export function createTypePrinter({ publicNames, namespace }: TypePrinterOptions
             return [toMember(type)];
         }
 
-        const tidy = tidyMembers(writtenUnionMembers(type).map(toMember));
-        return inWrittenOrder(tidy, writtenLiteralOrder(location), (member) =>
-            member.kind === 'string-literal' ? JSON.parse(member.text) : undefined,
+        const written = inWrittenOrder(
+            writtenUnionMembers(type),
+            writtenLiteralOrder(location),
+            (member) => (member.isStringLiteral() ? String(member.getLiteralValue()) : undefined),
         );
+        return tidyMembers(written.map(toMember));
     }
 
     /** `name?: T;` per property, each read at its own declaration. Optional properties leave out `| undefined`. */

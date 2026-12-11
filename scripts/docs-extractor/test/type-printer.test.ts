@@ -224,6 +224,14 @@ interface Props { a?: Size | number }`;
         expect(printProp(source, 'a')).toBe('number | "sm" | "md" | "lg" | undefined');
     });
 
+    it('orders a literal that holds a quote', () => {
+        const source = `
+type Earlier = "plain" | 'a"b';
+interface Props { value: 'a"b' | "plain" }`;
+
+        expect(printProp(source, 'value')).toBe('"a\\"b" | "plain"');
+    });
+
     it('follows an imported alias to its declaration', () => {
         const files = { 'sides.ts': 'export type Side = "top" | "bottom";' };
         const source = `

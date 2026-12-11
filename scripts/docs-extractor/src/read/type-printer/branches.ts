@@ -22,7 +22,7 @@ export function primitiveText(type: Type): string | null {
     if (type.isBooleanLiteral()) return type.getText();
     if (type.isLiteral()) {
         const value = type.getLiteralValue();
-        return typeof value === 'string' ? `"${value}"` : String(value);
+        return typeof value === 'string' ? JSON.stringify(value) : String(value);
     }
     if (type.isUndefined()) return 'undefined';
     if (type.isNull()) return 'null';
