@@ -47,6 +47,8 @@ export const icon = componentStyle({
 });
 
 export const close = componentStyle({
+    // Lets the md button take a 24px slot, as in Figma, so it does not make the banner taller.
+    margin: `calc(-1 * ${vars.size.space['050']})`,
     selectors: {
         // Beats the ghost Button color (same layer, one class) so the icon follows the banner text color.
         [`${root.classNames.base} &`]: { color: 'inherit' },

@@ -39,7 +39,7 @@ export const Default: Story = {
                             flexWrap: 'wrap',
                         }}
                     >
-                        <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                        <HStack $css={{ gap: '$075', alignItems: 'start' }}>
                             <TopBanner.Icon>
                                 <InfoCircleOutlineIcon />
                             </TopBanner.Icon>
@@ -72,7 +72,7 @@ export const TestBed: Story = {
                                 flexWrap: 'wrap',
                             }}
                         >
-                            <HStack $css={{ gap: '$100', alignItems: 'start' }}>
+                            <HStack $css={{ gap: '$075', alignItems: 'start' }}>
                                 <TopBanner.Icon>
                                     <InfoCircleOutlineIcon />
                                 </TopBanner.Icon>
@@ -89,8 +89,8 @@ export const TestBed: Story = {
 
             <div style={{ width: 375 }}>
                 <TopBanner.Root>
-                    <HStack $css={{ gap: '$100', alignItems: 'start' }}>
-                        <HStack $css={{ flex: 1, gap: '$100', alignItems: 'start' }}>
+                    <HStack $css={{ gap: '$100', alignItems: 'start', paddingBottom: '$050' }}>
+                        <HStack $css={{ flex: 1, gap: '$075', alignItems: 'start' }}>
                             <TopBanner.Icon>
                                 <InfoCircleOutlineIcon />
                             </TopBanner.Icon>

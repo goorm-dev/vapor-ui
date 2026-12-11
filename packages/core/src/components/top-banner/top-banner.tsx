@@ -78,7 +78,7 @@ export const TopBannerClose = forwardRef<HTMLButtonElement, TopBannerClose.Props
         <IconButton
             ref={ref}
             aria-label={ariaLabel}
-            size="sm"
+            size="md"
             colorPalette="secondary"
             variant="ghost"
             className={cn(styles.close, className)}
