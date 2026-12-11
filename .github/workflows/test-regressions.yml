@@ -52,7 +52,6 @@ jobs:
                         { name: firefox, project: firefox },
                         { name: safari, project: webkit },
                         { name: chrome, project: chromium },
-                        { name: edge, project: chromium },
                     ]
 
         steps:
