@@ -39,6 +39,6 @@
         }
     ],
     "typeRefs": {
-        "Tooltip.Popup.State": "{\n  open: boolean;\n  side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  instant: \"delay\" | \"dismiss\" | \"focus\" | undefined;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n}"
+        "Tooltip.Popup.State": "{\n  open: boolean;\n  side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  instant: \"focus\" | \"delay\" | \"dismiss\" | undefined;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n}"
     }
 }

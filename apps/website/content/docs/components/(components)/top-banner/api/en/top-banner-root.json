@@ -1,0 +1,38 @@
+{
+    "name": "TopBannerRoot",
+    "description": "Root of the TopBanner compound component, a full-width colored strip at the top of a page for a site-wide notice. Sets the colors and padding only; it does not place its children, so lay out the content and Close yourself. Has no `role`, so add `role=\"status\"` when the notice must be announced as it appears. Renders a `<div>` element.",
+    "props": [
+        {
+            "name": "colorPalette",
+            "type": ["primary", "danger", "contrast"],
+            "detailedType": "\"primary\" | \"danger\" | \"contrast\" | undefined",
+            "required": false,
+            "description": "Color palette of the banner, applied to its background and text.",
+            "defaultValue": "primary"
+        },
+        {
+            "name": "className",
+            "type": ["string", "function"],
+            "detailedType": "string | ((state: TopBanner.Root.State) => (string | undefined)) | undefined",
+            "required": false,
+            "description": "CSS class applied to the element, or a function that\nreturns a class based on the component's state."
+        },
+        {
+            "name": "style",
+            "type": ["React.CSSProperties", "function"],
+            "detailedType": "React.CSSProperties | ((state: TopBanner.Root.State) => (React.CSSProperties | undefined)) | undefined",
+            "required": false,
+            "description": "Style applied to the element, or a function that\nreturns a style object based on the component's state."
+        },
+        {
+            "name": "render",
+            "type": ["ReactElement", "function"],
+            "detailedType": "ReactElement | ((props: HTMLProps, state: TopBanner.Root.State) => ReactElement) | undefined",
+            "required": false,
+            "description": "Allows you to replace the component's HTML element\nwith a different tag, or compose it with another component.\n\nAccepts a `ReactElement` or a function that returns the element to render."
+        }
+    ],
+    "typeRefs": {
+        "TopBanner.Root.State": "{\n\n}"
+    }
+}
