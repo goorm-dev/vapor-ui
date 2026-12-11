@@ -24,7 +24,7 @@
             "detailedType": "\"sm\" | \"md\" | \"lg\" | \"xl\" | undefined",
             "required": false,
             "description": "버튼의 크기. 높이, 패딩, 타이포그래피를 결정합니다.",
-            "defaultValue": "sm"
+            "defaultValue": "md"
         },
         {
             "name": "variant",

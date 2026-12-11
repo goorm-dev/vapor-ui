@@ -24,7 +24,7 @@
             "detailedType": "\"sm\" | \"md\" | \"lg\" | \"xl\" | undefined",
             "required": false,
             "description": "Size of the button, controlling height, padding, and typography.",
-            "defaultValue": "sm"
+            "defaultValue": "md"
         },
         {
             "name": "variant",
