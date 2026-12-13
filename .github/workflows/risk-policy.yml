@@ -1,0 +1,130 @@
+name: 'Risk Policy'
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    pull_request_review:
+        types: [submitted, dismissed]
+
+# Concurrency runs before job `if:`, so skipped events (bot actor or non-risk labels) and
+# `pull_request_review` events use separate groups to avoid cancelling an active run.
+concurrency:
+    group: >-
+        ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.event_name }}-${{
+            (
+                github.actor == 'vapor-ui' ||
+                (
+                    github.event_name == 'pull_request' &&
+                    contains(fromJSON('["labeled","unlabeled"]'), github.event.action) &&
+                    !startsWith(github.event.label.name, 'risk: ')
+                )
+            ) && 'ignored' || 'run'
+        }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    classify:
+        name: Risk Classifier
+        permissions:
+            contents: read
+            issues: write
+            pull-requests: write
+        if: >-
+            github.event_name == 'pull_request' &&
+            !github.event.pull_request.draft &&
+            github.event.pull_request.user.type != 'Bot' &&
+            github.event.pull_request.user.login != 'vapor-ui' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'vapor-ui' &&
+            (
+                contains(fromJSON('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) ||
+                (
+                    contains(fromJSON('["labeled","unlabeled"]'), github.event.action) &&
+                    startsWith(github.event.label.name, 'risk: ') &&
+                    github.actor != 'github-actions[bot]'
+                )
+            )
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - name: Checkout branch
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Install
+              uses: ./.github/composite/install
+
+            - name: Collect changed files and diff
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+              run: |
+                  git -c core.quotePath=false diff -M --name-status -z "${BASE_SHA}...${HEAD_SHA}" \
+                      > "$RUNNER_TEMP/name-status.z"
+                  git -c core.quotePath=false diff "${BASE_SHA}...${HEAD_SHA}" \
+                      > "$RUNNER_TEMP/pr.diff"
+
+            - name: Classify PR risk
+              run: >-
+                  pnpm --silent --filter @repo/risk-classifier classify
+                  --name-status-z "$RUNNER_TEMP/name-status.z"
+                  --diff "$RUNNER_TEMP/pr.diff"
+                  --out "$RUNNER_TEMP/classification.json"
+              env:
+                  CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+            - name: Apply risk label
+              run: >-
+                  pnpm --silent --filter @repo/risk-classifier apply-label "$RUNNER_TEMP/classification.json"
+                  --repo "${{ github.repository }}"
+                  --pr "${{ github.event.pull_request.number }}"
+                  --summary "$GITHUB_STEP_SUMMARY"
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    approval-gate:
+        name: Approval Policy Gate
+        needs: [classify]
+        permissions:
+            contents: read
+            pull-requests: read
+        if: >-
+            always() &&
+            !cancelled() &&
+            !github.event.pull_request.draft &&
+            github.actor != 'vapor-ui' &&
+            !(
+                github.event_name == 'pull_request' &&
+                contains(fromJSON('["labeled","unlabeled"]'), github.event.action) &&
+                !startsWith(github.event.label.name, 'risk: ')
+            )
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Fail if classification failed
+              if: needs.classify.result == 'failure'
+              run: |
+                  echo "::error::Risk classification failed; blocking Approval Policy Gate."
+                  exit 1
+
+            - name: Checkout repository
+              uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+
+            - name: Install
+              uses: ./.github/composite/install
+
+            - name: Evaluate approval gate
+              run: >-
+                  pnpm --silent --filter @repo/risk-classifier gate
+                  --repo "${{ github.repository }}"
+                  --pr "${{ github.event.pull_request.number }}"
+                  --summary "$GITHUB_STEP_SUMMARY"
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
