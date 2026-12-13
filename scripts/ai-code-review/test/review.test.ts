@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { ANGLES, type Angle, GUIDES_INTRO, budgetUsd, systemPrompt } from '../src/angles';
+import { CODE_PROFILE, SECURITY_PROFILE, parseProfile } from '../src/profiles';
 import {
     changedFiles,
     chunkPrompt,
@@ -28,6 +29,7 @@ import {
     verifyGitRef,
 } from '../src/review';
 import type { Existing, Finding, Located } from '../src/review';
+import { SECURITY_ANGLES } from '../src/security-angles';
 
 const finding = (overrides: Partial<Finding>): Finding => ({
     category: '버그',
@@ -864,5 +866,175 @@ describe('guide loading from git ref & disk', () => {
         expect(systemPrompt(ANGLES[0], '<file path="REVIEW.md">\nx\n</file>')).toContain(
             GUIDES_INTRO,
         );
+    });
+});
+
+describe('profiles & security profile', () => {
+    it('parseProfile은 undefined·code·security를 반환하고 알 수 없는 값은 에러를 던진다', () => {
+        expect(parseProfile(undefined)).toBe(CODE_PROFILE);
+        expect(parseProfile('code')).toBe(CODE_PROFILE);
+        expect(parseProfile('security')).toBe(SECURITY_PROFILE);
+        expect(() => parseProfile('unknown')).toThrow(/code.*security/);
+        expect(() => parseProfile('toString')).toThrow(/Unknown profile/);
+    });
+
+    it('mergeFindings는 보안 프로필에서 critical > high > medium 순으로 정렬하고 심각도별 상한 없이 max까지 남긴다', () => {
+        const mediums = Array.from({ length: 7 }, (_, i) =>
+            finding({
+                category: '입력검증/경계',
+                severity: 'medium',
+                file: `m${i}.ts`,
+                line: 10,
+            }),
+        );
+        const highs = [finding({ category: 'XSS/주입', severity: 'high', file: 'h.ts', line: 5 })];
+        const criticals = [
+            finding({ category: 'CI/공급망', severity: 'critical', file: 'c.yml', line: 1 }),
+        ];
+
+        const merged = mergeFindings(
+            [mediums, highs, criticals],
+            SECURITY_PROFILE.maxFindings,
+            undefined,
+            {
+                severities: SECURITY_PROFILE.severities,
+                severityCaps: SECURITY_PROFILE.severityCaps,
+            },
+        );
+
+        expect(merged.map(({ severity }) => severity)).toEqual([
+            'critical',
+            'high',
+            'medium',
+            'medium',
+            'medium',
+            'medium',
+            'medium',
+            'medium',
+            'medium',
+        ]);
+    });
+
+    it('splitDiffChunks는 보안 fileRank로 .github 워크플로·package.json·.npmrc를 소스와 같은 0순위로 둔다', () => {
+        const diff = [
+            fileDiff('README.md'),
+            fileDiff('src/a.test.ts'),
+            fileDiff('.github/workflows/deploy.yml'),
+            fileDiff('package.json'),
+            fileDiff('packages/core/.npmrc'),
+            fileDiff('src/app.ts'),
+        ].join('');
+
+        const { chunks, skipped } = splitDiffChunks(diff, {
+            maxChars: 10_000,
+            maxChunks: 4,
+            fileRank: SECURITY_PROFILE.fileRank,
+        });
+
+        expect(skipped).toEqual([]);
+        expect(changedFiles(chunks[0])).toEqual([
+            '.github/workflows/deploy.yml',
+            'package.json',
+            'packages/core/.npmrc',
+            'src/app.ts',
+            'src/a.test.ts',
+            'README.md',
+        ]);
+    });
+
+    it('guideFiles는 보안 가이드 파일명(SECURITY_REVIEW.md)을 사용한다', () => {
+        expect(
+            guideFiles(['packages/core/src/a.ts', 'packages/__tests__/x.ts'], 'SECURITY_REVIEW.md'),
+        ).toEqual([
+            'CLAUDE.md',
+            'SECURITY_REVIEW.md',
+            'packages/CLAUDE.md',
+            'packages/SECURITY_REVIEW.md',
+            'packages/core/CLAUDE.md',
+            'packages/core/SECURITY_REVIEW.md',
+            'packages/core/src/CLAUDE.md',
+            'packages/core/src/SECURITY_REVIEW.md',
+            'packages/__tests__/CLAUDE.md',
+        ]);
+    });
+
+    it('code-security 관점은 문서·텍스트만 바뀐 diff를 건너뛰고 코드 파일이 있으면 실행한다', () => {
+        const codeAngle = SECURITY_ANGLES.find(({ id }) => id === 'code-security');
+        const infraAngle = SECURITY_ANGLES.find(({ id }) => id === 'infra-secrets');
+        expect(codeAngle?.skip).toBeDefined();
+        expect(infraAngle?.skip).toBeUndefined();
+
+        const docsOnly = numberDiff(fileDiff('README.md') + fileDiff('notes.txt')).text;
+        const withTs = numberDiff(fileDiff('README.md') + fileDiff('src/app.ts')).text;
+        const withTsx = numberDiff(fileDiff('components/Link.tsx')).text;
+        const withMdx = numberDiff(fileDiff('apps/website/content/page.mdx')).text;
+
+        expect(codeAngle?.skip?.(docsOnly)).toBe(true);
+        expect(codeAngle?.skip?.(withTs)).toBe(false);
+        expect(codeAngle?.skip?.(withTsx)).toBe(false);
+        expect(codeAngle?.skip?.(withMdx)).toBe(false);
+    });
+
+    it('threadBody와 planReview는 보안 프로필 포맷(헤더·심각도·공격 시나리오·v1 마커)으로 렌더링한다', () => {
+        const critical = located({
+            category: 'CI/공급망',
+            severity: 'critical',
+            file: '.github/workflows/ci.yml',
+            line: 14,
+            failure_scenario: 'PR 제목에 `$(id)`를 넣으면 러너에서 실행됨',
+            message: '표현식을 환경변수로 전달하세요.',
+        });
+        const high = located({
+            tier: 'file',
+            category: 'XSS/주입',
+            severity: 'high',
+            file: 'src/render.tsx',
+            line: 20,
+            failure_scenario: 'javascript:alert(1) URL 전달 시 스크립트 실행',
+            message: '허용된 프로토콜만 통과시키세요.',
+        });
+        const medium = located({
+            tier: 'summary',
+            category: '입력검증/경계',
+            severity: 'medium',
+            file: 'src/re.ts',
+            line: 5,
+            failure_scenario: '긴 반복 문자열 입력 시 ReDoS',
+            message: '선형 시간 정규식으로 바꾸세요.',
+        });
+
+        const body = threadBody(critical, SECURITY_PROFILE);
+        expect(body).toContain('🔴 **Critical · CI/공급망**');
+        expect(body).toContain('<details><summary>공격 시나리오</summary>');
+        expect(body).toContain('<!-- ai-security-review:v1 ');
+        expect(parseMarkers(body, SECURITY_PROFILE.marker)).toEqual([
+            {
+                fp: fingerprint(critical),
+                path: '.github/workflows/ci.yml',
+                line: 14,
+                category: 'CI/공급망',
+                severity: 'critical',
+            },
+        ]);
+        expect(parseMarkers(body)).toEqual([]);
+
+        const payload = planReview(
+            { findings: [critical, high, medium], notes: ['일부 파일 생략'] },
+            existing(),
+            target,
+            SECURITY_PROFILE,
+        );
+
+        expect(payload?.comments).toHaveLength(1);
+        expect(payload?.comments[0].body).toBe(body);
+        expect(payload?.body).toContain('## AI 보안 리뷰\n\nhead abc');
+        expect(payload?.body).toContain('🟠 **High · XSS/주입**');
+        expect(payload?.body).toContain('🟡 **Medium · 입력검증/경계**');
+        expect(payload?.body).toContain('ai-security-review:v1-notes');
+        expect(parseMarkers(payload?.body ?? '', SECURITY_PROFILE.marker)).toHaveLength(2);
+        expect(parseNotesHash(payload?.body ?? '', SECURITY_PROFILE.notesMarker)).toBe(
+            notesHashOf(['일부 파일 생략']),
+        );
+        expect(parseNotesHash(payload?.body ?? '')).toBeNull();
     });
 });

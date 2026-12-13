@@ -15,11 +15,33 @@ export const CATEGORIES = [
 
 export const SEVERITIES = ['important', 'nit'] as const;
 
-const SEVERITY_MARK: Record<(typeof SEVERITIES)[number], string> = { important: '🔴', nit: '🟡' };
+export interface SeverityMeta {
+    mark: string;
+    label: string;
+}
+
+export interface ReviewFormat {
+    header: string;
+    marker: string;
+    notesMarker: string;
+    scenarioLabel: string;
+    severityMeta: Record<string, SeverityMeta>;
+}
+
+export const DEFAULT_FORMAT: ReviewFormat = {
+    header: '## AI 코드 리뷰',
+    marker: 'ai-code-review:v2',
+    notesMarker: 'ai-code-review:v2-notes',
+    scenarioLabel: '실패 시나리오',
+    severityMeta: {
+        important: { mark: '🔴', label: 'Important' },
+        nit: { mark: '🟡', label: 'Nit' },
+    },
+};
 
 export interface Finding {
-    category: (typeof CATEGORIES)[number];
-    severity: (typeof SEVERITIES)[number];
+    category: string;
+    severity: string;
     file: string;
     line: number;
     failure_scenario: string;
@@ -30,8 +52,6 @@ export interface Finding {
 export type Tier = 'inline' | 'file' | 'summary' | 'dropped';
 
 export type Located = Finding & { tier: Tier };
-
-const COMMENT_HEADER = '## AI 코드 리뷰';
 
 /** The path on a `--- `/`+++ ` header line, undefined for `/dev/null`. Git appends a tab to paths with spaces. */
 function headerPath(line: string): string | undefined {
@@ -91,8 +111,7 @@ export function numberDiff(diff: string): { text: string; locations: Set<string>
 }
 
 /** Review order when the diff must be cut: source, then tests and stories, then docs and config, deleted files last. */
-function fileRank(block: string): number {
-    const path = blockPath(block, '+++');
+export function defaultFileRank(path: string | undefined): number {
     if (path === undefined) return 3;
     if (/(^|\/)(__tests__|tests?)\/|\.(test|spec|stories)\.[^/]+$/.test(path)) return 1;
     if (/\.(md|mdx|json|jsonc|ya?ml|toml|txt)$|(^|\/)\.|\.config\.[^/]+$/i.test(path)) return 2;
@@ -192,13 +211,21 @@ function splitBlock(
  */
 export function splitDiffChunks(
     diff: string,
-    { maxChars, maxChunks }: { maxChars: number; maxChunks: number },
+    {
+        maxChars,
+        maxChunks,
+        fileRank = defaultFileRank,
+    }: {
+        maxChars: number;
+        maxChunks: number;
+        fileRank?: (path: string | undefined) => number;
+    },
 ): { chunks: string[]; skipped: string[] } {
     const skipped = new Set<string>();
     const pieces = fileBlocks(diff)
         .filter((block) => /^@@ /m.test(block))
         .map((block) => (block.endsWith('\n') ? block : `${block}\n`))
-        .map((block) => ({ block, rank: fileRank(block) }))
+        .map((block) => ({ block, rank: fileRank(blockPath(block, '+++')) }))
         .sort((a, b) => a.rank - b.rank)
         .flatMap(({ block, rank }) => {
             const path = blockPath(block, '+++') ?? blockPath(block, '---') ?? '';
@@ -293,8 +320,18 @@ export async function mapLimit<T, R>(
  * and the longer failure scenario survive. Different categories on one line stay apart.
  * Keeps at most `max` findings and `maxNits` nits (REVIEW.md), important and earlier angles first.
  */
-export function mergeFindings<T extends Finding>(groups: T[][], max = 10, maxNits = 5): T[] {
-    const rank = (finding: Finding) => SEVERITIES.indexOf(finding.severity);
+export function mergeFindings<T extends Finding>(
+    groups: T[][],
+    max = 10,
+    maxNits = 5,
+    options?: { severities?: readonly string[]; severityCaps?: Record<string, number> },
+): T[] {
+    const severities = options?.severities ?? SEVERITIES;
+    const severityCaps = options?.severityCaps ?? { nit: maxNits };
+    const rank = (finding: Finding) => {
+        const index = severities.indexOf(finding.severity);
+        return index === -1 ? severities.length : index;
+    };
     const merged: { finding: T; priority: number }[] = [];
     groups.forEach((findings, priority) => {
         for (const finding of findings) {
@@ -309,9 +346,9 @@ export function mergeFindings<T extends Finding>(groups: T[][], max = 10, maxNit
                 continue;
             }
             const kept = same.finding;
+            const winner = rank(finding) < rank(kept) ? finding : kept;
             same.finding = {
-                ...(rank(finding) < rank(kept) ? finding : kept),
-                severity: SEVERITIES[Math.min(rank(finding), rank(kept))],
+                ...winner,
                 failure_scenario:
                     finding.failure_scenario.length > kept.failure_scenario.length
                         ? finding.failure_scenario
@@ -320,10 +357,16 @@ export function mergeFindings<T extends Finding>(groups: T[][], max = 10, maxNit
         }
     });
     merged.sort((a, b) => rank(a.finding) - rank(b.finding) || a.priority - b.priority);
-    let nits = 0;
+    const counts = new Map<string, number>();
     return merged
         .map(({ finding }) => finding)
-        .filter((finding) => finding.severity !== 'nit' || nits++ < maxNits)
+        .filter((finding) => {
+            if (!Object.hasOwn(severityCaps, finding.severity)) return true;
+            const seen = counts.get(finding.severity) ?? 0;
+            if (seen >= severityCaps[finding.severity]) return false;
+            counts.set(finding.severity, seen + 1);
+            return true;
+        })
         .slice(0, max);
 }
 
@@ -373,28 +416,25 @@ export interface ReviewPayload {
     comments: { path: string; line: number; side: 'RIGHT'; body: string }[];
 }
 
-const MARKER = 'ai-code-review:v2';
-const SEVERITY_LABEL: Record<(typeof SEVERITIES)[number], string> = {
-    important: 'Important',
-    nit: 'Nit',
-};
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const fingerprint = ({ file, category, line }: Finding) =>
     createHash('sha1').update(`${file}\n${category}\n${line}`).digest('hex').slice(0, 12);
 
-function marker(finding: Finding): string {
+function marker(finding: Finding, markerName: string): string {
     const { file: path, line, category, severity } = finding;
     // `>` escaped so a path holding `-->` cannot close the HTML comment.
     const json = JSON.stringify({ fp: fingerprint(finding), path, line, category, severity });
-    return `<!-- ${MARKER} ${json.replace(/>/g, '\\u003e')} -->`;
+    return `<!-- ${markerName} ${json.replace(/>/g, '\\u003e')} -->`;
 }
 
 /**
  * Markers on lines of their own. Model text never starts a line with `<!--` (sanitize escapes `<`
  * outside code spans), so a marker quoted in a finding is not read back.
  */
-export function parseMarkers(text: string): Marker[] {
-    return [...text.matchAll(/^\s*<!-- ai-code-review:v2 (\{.*\}) -->$/gm)].flatMap(([, json]) => {
+export function parseMarkers(text: string, markerName = DEFAULT_FORMAT.marker): Marker[] {
+    const pattern = new RegExp(`^\\s*<!-- ${escapeRegExp(markerName)} (\\{.*\\}) -->$`, 'gm');
+    return [...text.matchAll(pattern)].flatMap(([, json]) => {
         try {
             const { fp, path, line, category, severity } = JSON.parse(json);
             const valid =
@@ -412,14 +452,16 @@ export function parseMarkers(text: string): Marker[] {
     });
 }
 
-const NOTES_MARKER = 'ai-code-review:v2-notes';
-
 const notesHash = (notes: string[]) =>
     createHash('sha1').update(notes.join('\n')).digest('hex').slice(0, 12);
 
 /** The hash in a review body's notes marker, on a line of its own; null when there is none. */
-export function parseNotesHash(text: string): string | null {
-    const [, json] = /^\s*<!-- ai-code-review:v2-notes (\{.*\}) -->$/m.exec(text) ?? [];
+export function parseNotesHash(
+    text: string,
+    notesMarkerName = DEFAULT_FORMAT.notesMarker,
+): string | null {
+    const pattern = new RegExp(`^\\s*<!-- ${escapeRegExp(notesMarkerName)} (\\{.*\\}) -->$`, 'm');
+    const [, json] = pattern.exec(text) ?? [];
     if (json === undefined) return null;
     try {
         const { hash } = JSON.parse(json);
@@ -440,13 +482,17 @@ export function isDuplicate({ file, category, line }: Finding, existing: Existin
     );
 }
 
-const heading = ({ severity, category }: Finding) =>
-    `${SEVERITY_MARK[severity]} **${SEVERITY_LABEL[severity]} · ${category}**`;
+function heading({ severity, category }: Finding, format: ReviewFormat): string {
+    const meta = Object.hasOwn(format.severityMeta, severity)
+        ? format.severityMeta[severity]
+        : { mark: '⚪', label: severity };
+    return `${meta.mark} **${meta.label} · ${category}**`;
+}
 
 // Blank lines around the details body, or GitHub leaves its markdown (code spans) unparsed.
-const details = ({ failure_scenario }: Finding, indent = '') =>
+const details = ({ failure_scenario }: Finding, scenarioLabel: string, indent = '') =>
     [
-        '<details><summary>실패 시나리오</summary>',
+        `<details><summary>${scenarioLabel}</summary>`,
         '',
         sanitize(failure_scenario, 1000),
         '',
@@ -456,24 +502,28 @@ const details = ({ failure_scenario }: Finding, indent = '') =>
         .join('\n');
 
 /** The first comment of the review thread opened for an inline finding. */
-export function threadBody(finding: Finding): string {
+export function threadBody(finding: Finding, format: ReviewFormat = DEFAULT_FORMAT): string {
     return [
-        heading(finding),
+        heading(finding, format),
         sanitize(finding.message, 500),
-        details(finding),
-        marker(finding),
+        details(finding, format.scenarioLabel),
+        marker(finding, format.marker),
     ].join('\n\n');
 }
 
 /** A finding listed in the review body, its `file:line` linked to the head commit. */
-function bodyItem(finding: Located, { repo, sha }: { repo: string; sha: string }): string {
+function bodyItem(
+    finding: Located,
+    { repo, sha }: { repo: string; sha: string },
+    format: ReviewFormat,
+): string {
     const { file, line } = finding;
     const path = file.split('/').map(encodeURIComponent).join('/');
     const link = `[\`${file}:${line}\`](https://github.com/${repo}/blob/${sha}/${path}#L${line})`;
     return [
-        `- ${heading(finding)} ${link} ${sanitize(finding.message, 500)}`,
-        details(finding, '  '),
-        `  ${marker(finding)}`,
+        `- ${heading(finding, format)} ${link} ${sanitize(finding.message, 500)}`,
+        details(finding, format.scenarioLabel, '  '),
+        `  ${marker(finding, format.marker)}`,
     ].join('\n');
 }
 
@@ -486,16 +536,17 @@ export function planReview(
     { findings, notes }: ReviewResult,
     existing: Existing,
     target: { repo: string; sha: string },
+    format: ReviewFormat = DEFAULT_FORMAT,
 ): ReviewPayload | null {
     const fresh = findings.filter((finding) => !isDuplicate(finding, existing));
     const hash = notes.length ? notesHash(notes) : null;
     if (fresh.length === 0 && (hash === null || hash === existing.lastNotesHash)) return null;
     const outside = fresh.filter(({ tier }) => tier !== 'inline');
 
-    const parts = [COMMENT_HEADER, `head ${target.sha}`];
+    const parts = [format.header, `head ${target.sha}`];
     if (hash !== null) {
         parts.push(
-            `${notes.map((note) => `> ${note}`).join('\n')}\n\n<!-- ${NOTES_MARKER} ${JSON.stringify({ hash })} -->`,
+            `${notes.map((note) => `> ${note}`).join('\n')}\n\n<!-- ${format.notesMarker} ${JSON.stringify({ hash })} -->`,
         );
     }
     if (outside.length) {
@@ -503,7 +554,7 @@ export function planReview(
         let size = Buffer.byteLength(parts.join('\n\n')) + 1024;
         const items: string[] = [];
         for (const finding of outside) {
-            const item = bodyItem(finding, target);
+            const item = bodyItem(finding, target, format);
             size += Buffer.byteLength(item) + 1;
             if (size >= 65_536) break;
             items.push(item);
@@ -520,7 +571,7 @@ export function planReview(
                 path: finding.file,
                 line: finding.line,
                 side: 'RIGHT' as const,
-                body: threadBody(finding),
+                body: threadBody(finding, format),
             })),
     };
 }
@@ -540,10 +591,10 @@ const IGNORED_DIRS = new Set(
 );
 
 /**
- * CLAUDE.md (project context) and REVIEW.md (what counts as a finding) at the root and in every
- * folder above a changed file, root first. Callers skip paths that don't exist.
+ * CLAUDE.md (project context) and the profile's guide file (default REVIEW.md) at the root and in
+ * every folder above a changed file, root first. Callers skip paths that don't exist.
  */
-export function guideFiles(paths: string[]): string[] {
+export function guideFiles(paths: string[], guideFilename = 'REVIEW.md'): string[] {
     const guides = new Set<string>();
     for (const path of paths) {
         const dirs = path.split('/').slice(0, -1);
@@ -554,7 +605,7 @@ export function guideFiles(paths: string[]): string[] {
                 .join('');
             guides.add(`${prefix}CLAUDE.md`);
             if (!dirs.slice(0, depth).some((dir) => IGNORED_DIRS.has(dir.toLowerCase()))) {
-                guides.add(`${prefix}REVIEW.md`);
+                guides.add(`${prefix}${guideFilename}`);
             }
         }
     }

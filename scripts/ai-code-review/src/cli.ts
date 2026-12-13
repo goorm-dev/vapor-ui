@@ -4,13 +4,12 @@ import { basename, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { ANGLES, type Angle, budgetUsd, systemPrompt } from './angles';
+import { type Angle, budgetUsd } from './angles';
 import { post } from './github';
+import { type ReviewProfile, parseProfile } from './profiles';
 import {
-    CATEGORIES,
     type Finding,
     type ReviewResult,
-    SEVERITIES,
     changedFiles,
     chunkPrompt,
     classifyLocations,
@@ -36,7 +35,7 @@ const CHUNK_CONCURRENCY = 2;
 const TIMEOUT_MS = 14 * 60_000;
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
-const SCHEMA = {
+const buildSchema = (profile: ReviewProfile) => ({
     type: 'object',
     properties: {
         findings: {
@@ -44,8 +43,8 @@ const SCHEMA = {
             items: {
                 type: 'object',
                 properties: {
-                    category: { type: 'string', enum: [...CATEGORIES] },
-                    severity: { type: 'string', enum: [...SEVERITIES] },
+                    category: { type: 'string', enum: [...profile.categories] },
+                    severity: { type: 'string', enum: [...profile.severities] },
                     file: { type: 'string' },
                     line: { type: 'integer' },
                     failure_scenario: { type: 'string' },
@@ -58,7 +57,7 @@ const SCHEMA = {
     },
     required: ['findings'],
     additionalProperties: false,
-};
+});
 
 function timeoutController(ms: number): AbortController {
     const controller = new AbortController();
@@ -74,6 +73,8 @@ async function review(
     numbered: string,
     guides: string,
     abortController: AbortController,
+    profile: ReviewProfile,
+    schema: Record<string, unknown>,
 ): Promise<{ findings: Finding[]; cost: number }> {
     for await (const message of query({
         prompt: numbered,
@@ -82,7 +83,7 @@ async function review(
             effort: angle.effort,
             maxBudgetUsd: angle.maxBudgetUsd,
             abortController,
-            systemPrompt: systemPrompt(angle, guides),
+            systemPrompt: profile.systemPrompt(angle, guides),
             cwd: ROOT,
             tools: angle.tools,
             // The PR text can steer the agent, so every read stays inside the checkout:
@@ -119,7 +120,7 @@ async function review(
             // tool list rewrites the cached prefix on every turn (~250k cache-write tokens per turn).
             strictMcpConfig: true,
             settings: { disableClaudeAiConnectors: true },
-            outputFormat: { type: 'json_schema', schema: SCHEMA },
+            outputFormat: { type: 'json_schema', schema },
         },
     })) {
         if (message.type !== 'result') continue;
@@ -141,17 +142,23 @@ async function review(
 }
 
 /** Reviews the diff at `diffPath`: findings that passed the location check, merged, plus run notes. */
-async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewResult> {
+async function reviewDiff(
+    diffPath: string,
+    profile: ReviewProfile,
+    guideRef?: string,
+): Promise<ReviewResult> {
     const full = readFileSync(diffPath, 'utf8');
     const { chunks, skipped } = splitDiffChunks(full, {
         maxChars: MAX_CHUNK_CHARS,
         maxChunks: MAX_CHUNKS,
+        fileRank: profile.fileRank,
     });
     // Nothing to review posts nothing: a note here would add a review to the PR on every push.
     if (chunks.length === 0) return { findings: [], notes: [] };
     if (guideRef !== undefined) verifyGitRef(guideRef, ROOT);
     // One deadline for the whole run, shared by every call.
     const abortController = timeoutController(TIMEOUT_MS);
+    const schema = buildSchema(profile);
     const guideCache = new Map<string, string | null>();
     const readGuide = (file: string): string | null => {
         if (!guideCache.has(file)) {
@@ -166,12 +173,14 @@ async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewRe
     };
     const guideText = (chunk: string, name?: string) =>
         formatGuides(
-            guideFiles(changedFiles(chunk)).filter((file) => !name || basename(file) === name),
+            guideFiles(changedFiles(chunk), profile.guideFilename).filter(
+                (file) => !name || basename(file) === name,
+            ),
             readGuide,
         );
 
     const guidesFor = (diff: string) => ({
-        review: guideText(diff, 'REVIEW.md'),
+        review: guideText(diff, profile.guideFilename),
         all: guideText(diff),
     });
     const run = async (angle: Angle, tag: string, prompt: string, guides: string) => {
@@ -181,6 +190,8 @@ async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewRe
             prompt,
             guides,
             abortController,
+            profile,
+            schema,
         );
         console.error(
             `[${tag}] ${result.findings.length} findings, $${result.cost.toFixed(4)}, ${Math.round((Date.now() - start) / 1000)}s`,
@@ -194,7 +205,9 @@ async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewRe
     const chunkRuns = mapLimit(numbered, CHUNK_CONCURRENCY, async ({ text }, index) => {
         const prompt = chunkPrompt(text, { index, total: chunks.length, files });
         const guides = guidesFor(chunks[index]);
-        const angles = ANGLES.filter((angle) => angle.scope === 'chunk' && !angle.skip?.(text));
+        const angles = profile.angles.filter(
+            (angle) => angle.scope === 'chunk' && !angle.skip?.(text),
+        );
         const tag = (angle: Angle) => `chunk ${index + 1}/${chunks.length} ${angle.id}`;
         const results = await Promise.allSettled(
             angles.map((angle) => run(angle, tag(angle), prompt, guides[angle.guides])),
@@ -209,7 +222,9 @@ async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewRe
     // A `pr` angle sees every chunk at once, so a change in one chunk meets its callers in another.
     const joined = numbered.map(({ text }) => text).join('\n');
     const prGuides = guidesFor(full);
-    const prAngles = ANGLES.filter((angle) => angle.scope === 'pr' && !angle.skip?.(joined));
+    const prAngles = profile.angles.filter(
+        (angle) => angle.scope === 'pr' && !angle.skip?.(joined),
+    );
     const prRuns = Promise.allSettled(
         prAngles.map((angle) => run(angle, `pr ${angle.id}`, joined, prGuides[angle.guides])),
     ).then((results) =>
@@ -228,7 +243,7 @@ async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewRe
         console.error(`[${tag}] failed:`, result.reason);
         return true;
     });
-    if (failed.length === all.length) throw new Error('Every review run failed');
+    if (all.length > 0 && failed.length === all.length) throw new Error('Every review run failed');
 
     const lineCount = (file: string) => {
         const path = resolve(ROOT, file);
@@ -240,8 +255,7 @@ async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewRe
     const context = { locations, diffFiles: new Set(changedFiles(full)), lineCount };
     let dropped = 0;
     let cost = 0;
-    // Per angle in ANGLES order (the merge priority), its findings from every chunk.
-    const groups = ANGLES.map((angle) => {
+    const groups = profile.angles.map((angle) => {
         const findings = all.flatMap(({ angle: ran, result }) => {
             if (ran !== angle || result.status !== 'fulfilled') return [];
             cost += result.value.cost;
@@ -252,7 +266,10 @@ async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewRe
         dropped += located.length - kept.length;
         return kept;
     });
-    const findings = mergeFindings(groups);
+    const findings = mergeFindings(groups, profile.maxFindings, undefined, {
+        severities: profile.severities,
+        severityCaps: profile.severityCaps,
+    });
     console.error(
         `${chunks.length} chunks, ${findings.length} merged findings, ${dropped} dropped, $${cost.toFixed(4)}`,
     );
@@ -268,13 +285,14 @@ async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewRe
 }
 
 const USAGE = `Usage:
-  ai-code-review review <diff-file> [--guide-ref <ref>] [--out <json>]
-  ai-code-review post <review-json> --repo <owner/repo> --pr <n> --sha <head-sha> [--dry-run]`;
+  ai-code-review review <diff-file> [--profile code|security] [--guide-ref <ref>] [--out <json>]
+  ai-code-review post <review-json> [--profile code|security] --repo <owner/repo> --pr <n> --sha <head-sha> [--dry-run]`;
 
 async function main() {
     const { positionals, values } = parseArgs({
         allowPositionals: true,
         options: {
+            profile: { type: 'string' },
             'guide-ref': { type: 'string' },
             out: { type: 'string' },
             repo: { type: 'string' },
@@ -285,9 +303,14 @@ async function main() {
     });
     const [command, input] = positionals;
     if (!input) throw new Error(USAGE);
+    const profile = parseProfile(values.profile);
 
     if (command === 'review') {
-        const json = JSON.stringify(await reviewDiff(input, values['guide-ref']), null, 2);
+        const json = JSON.stringify(
+            await reviewDiff(input, profile, values['guide-ref']),
+            null,
+            2,
+        );
         if (values.out) writeFileSync(values.out, json);
         else process.stdout.write(json);
         return;
@@ -300,7 +323,9 @@ async function main() {
         const result = JSON.parse(readFileSync(input, 'utf8')) as ReviewResult;
         if (values['dry-run']) {
             const empty = { viewer: '', threads: [], bodyItems: [], lastNotesHash: null };
-            process.stdout.write(JSON.stringify(planReview(result, empty, { repo, sha }), null, 2));
+            process.stdout.write(
+                JSON.stringify(planReview(result, empty, { repo, sha }, profile), null, 2),
+            );
             return;
         }
         const { GITHUB_TOKEN: token, GITHUB_API_URL, GITHUB_GRAPHQL_URL } = process.env;
@@ -313,6 +338,7 @@ async function main() {
                 apiUrl: GITHUB_API_URL ?? 'https://api.github.com',
                 graphqlUrl: GITHUB_GRAPHQL_URL ?? 'https://api.github.com/graphql',
             },
+            profile,
         );
         return;
     }

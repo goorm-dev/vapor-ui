@@ -1,5 +1,7 @@
 import {
+    DEFAULT_FORMAT,
     type Existing,
+    type ReviewFormat,
     type ReviewPayload,
     type ReviewResult,
     parseMarkers,
@@ -71,8 +73,14 @@ const send = (url: string, token: string, body: unknown) =>
         body: JSON.stringify(body),
     });
 
+const belongsToProfile = (body: string, format: ReviewFormat) => body.startsWith(format.header);
+
 /** Every review thread and bot review body on the PR, read back through their markers. */
-export async function fetchExisting({ repo, pr }: Target, api: Api): Promise<Existing> {
+export async function fetchExisting(
+    { repo, pr }: Target,
+    api: Api,
+    format: ReviewFormat = DEFAULT_FORMAT,
+): Promise<Existing> {
     const [owner, name] = repo.split('/');
     const existing: Existing = { viewer: '', threads: [], bodyItems: [], lastNotesHash: null };
     const cursor = { threads: null as string | null, reviews: null as string | null };
@@ -102,7 +110,7 @@ export async function fetchExisting({ repo, pr }: Target, api: Api): Promise<Exi
                 const [first] = comments.nodes;
                 const at = line ?? originalLine;
                 if (!first?.author || at === null) continue;
-                for (const { category } of parseMarkers(first.body)) {
+                for (const { category } of parseMarkers(first.body, format.marker)) {
                     existing.threads.push({ path, line: at, category, author: first.author.login });
                 }
             }
@@ -112,11 +120,12 @@ export async function fetchExisting({ repo, pr }: Target, api: Api): Promise<Exi
         if (withReviews && reviews) {
             for (const { author, body } of reviews.nodes) {
                 if (author?.login !== existing.viewer) continue;
-                for (const { path, line, category } of parseMarkers(body)) {
+                for (const { path, line, category } of parseMarkers(body, format.marker)) {
                     existing.bodyItems.push({ path, line, category });
                 }
-                // Reviews come oldest first, so the last bot review read is the latest one.
-                existing.lastNotesHash = parseNotesHash(body);
+                if (belongsToProfile(body, format)) {
+                    existing.lastNotesHash = parseNotesHash(body, format.notesMarker);
+                }
             }
             withReviews = reviews.pageInfo.hasNextPage;
             cursor.reviews = reviews.pageInfo.endCursor;
@@ -137,9 +146,14 @@ const createReview = ({ repo, pr, sha }: Target, api: Api, { body, comments }: R
  * Posts the findings not yet on the PR as one review, a thread per inline finding. When GitHub
  * rejects an inline position (422), posts once more with every finding in the review body.
  */
-export async function post(result: ReviewResult, target: Target, api: Api): Promise<void> {
-    const existing = await fetchExisting(target, api);
-    const payload = planReview(result, existing, target);
+export async function post(
+    result: ReviewResult,
+    target: Target,
+    api: Api,
+    format: ReviewFormat = DEFAULT_FORMAT,
+): Promise<void> {
+    const existing = await fetchExisting(target, api, format);
+    const payload = planReview(result, existing, target, format);
     if (!payload) {
         console.error('Nothing new to post.');
         return;
@@ -152,7 +166,7 @@ export async function post(result: ReviewResult, target: Target, api: Api): Prom
         const demoted = result.findings.map((finding) =>
             finding.tier === 'inline' ? { ...finding, tier: 'file' as const } : finding,
         );
-        const retry = planReview({ ...result, findings: demoted }, existing, target);
+        const retry = planReview({ ...result, findings: demoted }, existing, target, format);
         // Same fresh findings as `payload`, so never null here.
         response = await createReview(target, api, retry ?? payload);
         threads = 0;
