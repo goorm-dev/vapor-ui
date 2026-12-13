@@ -42,7 +42,7 @@
         "next": "16.4.6",
         "react": "catalog:",
         "react-dom": "catalog:",
-        "react-error-boundary": "^6.1.6",
+        "react-error-boundary": "^6.1.7",
         "react-live": "^4.1.8",
         "react-markdown": "^10.1.0",
         "remark": "^15.0.1",
