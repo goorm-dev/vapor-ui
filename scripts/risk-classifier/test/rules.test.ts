@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+    evaluatePaths,
+    isBotActor,
+    normalizePath,
+    parseCodeowners,
+    parseGitNameStatusZ,
+} from '../src/rules';
+
+describe('isBotActor', () => {
+    it('identifies configured bot handles case-insensitively', () => {
+        expect(isBotActor('vapor-ui')).toBe(true);
+        expect(isBotActor('Vapor-UI')).toBe(true);
+        expect(isBotActor('VAPOR-UI')).toBe(true);
+    });
+
+    it('identifies GitHub bot accounts via flag or [bot] suffix', () => {
+        expect(isBotActor('renovate[bot]', true)).toBe(true);
+        expect(isBotActor('renovate[bot]')).toBe(true);
+        expect(isBotActor('custom-app', true)).toBe(true);
+    });
+
+    it('returns false for regular human accounts', () => {
+        expect(isBotActor('ZeroChoi2781')).toBe(false);
+        expect(isBotActor('MaxLee-dev', false)).toBe(false);
+    });
+});
+
+describe('normalizePath', () => {
+    it('strips leading ./ prefixes', () => {
+        expect(normalizePath('./docs/guide.md')).toBe('docs/guide.md');
+        expect(normalizePath('././README.md')).toBe('README.md');
+    });
+
+    it('rejects empty, traversal, absolute, and backslash paths', () => {
+        expect(normalizePath('')).toBeNull();
+        expect(normalizePath('   ')).toBeNull();
+        expect(normalizePath('docs/../packages/core/src/index.ts')).toBeNull();
+        expect(normalizePath('../README.md')).toBeNull();
+        expect(normalizePath('/etc/passwd')).toBeNull();
+        expect(normalizePath('docs\\guide.md')).toBeNull();
+        expect(normalizePath('docs//guide.md')).toBeNull();
+    });
+});
+
+describe('evaluatePaths', () => {
+    it('fails closed to Tier 1 on empty file list', () => {
+        const result = evaluatePaths([]);
+        expect(result.floor).toBe(1);
+        if (result.floor === 1) {
+            expect(result.escalatedFiles).toEqual([]);
+            expect(result.reason).toContain('No changed files');
+        }
+    });
+
+    it('allows Tier 0 documentation and website content paths', () => {
+        const result = evaluatePaths([
+            { filename: 'docs/architecture.md' },
+            { filename: 'README.md' },
+            { filename: 'README.ko.md' },
+            { filename: 'packages/core/README.md' },
+            { filename: 'CONTRIBUTING.md' },
+            { filename: 'CONTRIBUTING.ko.md' },
+            { filename: 'CODE_OF_CONDUCT.md' },
+            { filename: 'apps/website/content/docs/components/button.mdx' },
+        ]);
+        expect(result.floor).toBe(0);
+    });
+
+    it('allows Tier 0 package tests, stories, snapshots, storybook screenshots, and Figma plugin src', () => {
+        const result = evaluatePaths([
+            { filename: 'packages/core/src/components/button/button.test.tsx' },
+            { filename: 'packages/core/src/components/button/button.browser.test.tsx' },
+            { filename: 'packages/core/src/components/button/button.stories.tsx' },
+            { filename: 'packages/hooks/src/__tests__/use-toggle.ts' },
+            { filename: 'packages/core/src/components/dialog/__snapshots__/dialog.snap' },
+            { filename: 'apps/storybook/__tests__/screenshots/button-default.png' },
+            { filename: 'apps/figma-plugin/src/ui/App.tsx' },
+            { filename: 'apps/figma-codegen-plugin/src/generator.ts' },
+        ]);
+        expect(result.floor).toBe(0);
+    });
+
+    it('enforces explicit Tier 1 deny rules even inside Tier 0 allowed directories', () => {
+        const deniedPaths = [
+            'REVIEW.md',
+            'docs/REVIEW.md',
+            'SECURITY_REVIEW.md',
+            'packages/core/SECURITY_REVIEW.md',
+            'CLAUDE.md',
+            'apps/website/content/CLAUDE.md',
+            '.claude/settings.json',
+            '.gemini/config.json',
+            'skills/my-skill/SKILL.md',
+            '.changeset/cool-dogs-jump.md',
+            'package.json',
+            'apps/figma-plugin/src/package.json',
+            'tsconfig.json',
+            'apps/figma-plugin/src/tsconfig.build.json',
+            'packages/core/vitest.config.ts',
+            'apps/figma-plugin/src/vite.config.ts',
+            'apps/storybook/playwright.config.ts',
+            'apps/website/next.config.mjs',
+            'apps/website/postcss.config.js',
+            'packages/core/eslint.config.mjs',
+            'apps/figma-plugin/src/manifest.json',
+            'apps/figma-plugin/src/build.mjs',
+            'apps/website/content/vercel.json',
+            'packages/test-utils/src/render.test.tsx',
+            'packages/test-utils/__tests__/helper.ts',
+        ];
+
+        for (const filename of deniedPaths) {
+            const result = evaluatePaths([{ filename }]);
+            expect(result.floor, `expected ${filename} to be Tier 1`).toBe(1);
+        }
+    });
+
+    it('defaults to Tier 1 for paths outside the allowlist', () => {
+        const unmatchedPaths = [
+            'packages/core/src/components/button/button.tsx',
+            'apps/website/src/app/page.tsx',
+            'apps/storybook/.storybook/main.ts',
+            'apps/storybook/__tests__/regressions.test.ts',
+            'apps/figma-plugin/manifest.json',
+            '.github/workflows/risk-policy.yml',
+            'pnpm-lock.yaml',
+        ];
+
+        for (const filename of unmatchedPaths) {
+            const result = evaluatePaths([{ filename }]);
+            expect(result.floor, `expected ${filename} to be Tier 1`).toBe(1);
+        }
+    });
+
+    it('inspects both filename and previousFilename for renames', () => {
+        const escalated = evaluatePaths([
+            {
+                filename: 'docs/button.md',
+                previousFilename: 'packages/core/src/components/button/button.tsx',
+            },
+        ]);
+        expect(escalated.floor).toBe(1);
+        if (escalated.floor === 1) {
+            expect(escalated.escalatedFiles).toEqual([
+                'packages/core/src/components/button/button.tsx',
+            ]);
+        }
+
+        const safeRename = evaluatePaths([
+            {
+                filename: 'docs/new-guide.md',
+                previousFilename: 'docs/old-guide.md',
+            },
+        ]);
+        expect(safeRename.floor).toBe(0);
+    });
+
+    it('escalates invalid or traversal paths to Tier 1', () => {
+        const result = evaluatePaths([{ filename: 'docs/../packages/core/src/index.ts' }]);
+        expect(result.floor).toBe(1);
+    });
+});
+
+describe('parseCodeowners', () => {
+    it('extracts lowercased individual @handles and ignores comments, blanks, and @org/teams', () => {
+        const content = `
+# Global owners
+* @ZeroChoi2781 @MaxLee-dev @noahchoii @goorm-dev/vapor-team
+
+/docs/ @DocOwner # inline comment @IgnoredUser
+/apps/ owner@example.com @Another-User
+`;
+        expect(parseCodeowners(content)).toEqual(
+            new Set(['zerochoi2781', 'maxlee-dev', 'noahchoii', 'docowner', 'another-user']),
+        );
+    });
+});
+
+describe('parseGitNameStatusZ', () => {
+    it('parses modified, added, deleted, copied, and renamed entries including spaces', () => {
+        const raw = [
+            'M',
+            'docs/guide with spaces.md',
+            'A',
+            'packages/core/src/button.test.tsx',
+            'R100',
+            'packages/core/src/old.tsx',
+            'docs/new.md',
+            'C090',
+            'docs/a.md',
+            'docs/b.md',
+            '',
+        ].join('\0');
+
+        expect(parseGitNameStatusZ(raw)).toEqual([
+            { filename: 'docs/guide with spaces.md' },
+            { filename: 'packages/core/src/button.test.tsx' },
+            { filename: 'docs/new.md', previousFilename: 'packages/core/src/old.tsx' },
+            { filename: 'docs/b.md' },
+        ]);
+    });
+});
