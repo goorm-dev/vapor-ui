@@ -1,0 +1,164 @@
+import {
+    type Existing,
+    type ReviewPayload,
+    type ReviewResult,
+    parseMarkers,
+    parseNotesHash,
+    planReview,
+} from './review';
+
+export interface Target {
+    repo: string;
+    pr: number;
+    sha: string;
+}
+
+export interface Api {
+    token: string;
+    apiUrl: string;
+    graphqlUrl: string;
+}
+
+interface Page<T> {
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    nodes: T[];
+}
+
+type Author = { login: string } | null;
+
+interface ExistingData {
+    viewer: { login: string };
+    repository: {
+        pullRequest: {
+            reviewThreads?: Page<{
+                path: string;
+                line: number | null;
+                originalLine: number | null;
+                comments: { nodes: { author: Author; body: string }[] };
+            }>;
+            reviews?: Page<{ author: Author; body: string }>;
+        } | null;
+    };
+}
+
+// Both connections page in one query; a connection drops out (@include) once it has no next page.
+const EXISTING_QUERY = `
+query ($owner: String!, $name: String!, $pr: Int!, $threads: String, $reviews: String, $withThreads: Boolean!, $withReviews: Boolean!) {
+  viewer { login }
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $pr) {
+      reviewThreads(first: 100, after: $threads) @include(if: $withThreads) {
+        pageInfo { hasNextPage endCursor }
+        nodes { path line originalLine comments(first: 1) { nodes { author { login } body } } }
+      }
+      reviews(first: 100, after: $reviews) @include(if: $withReviews) {
+        pageInfo { hasNextPage endCursor }
+        nodes { author { login } body }
+      }
+    }
+  }
+}`;
+
+const send = (url: string, token: string, body: unknown) =>
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            accept: 'application/vnd.github+json',
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+            'x-github-api-version': '2022-11-28',
+        },
+        body: JSON.stringify(body),
+    });
+
+/** Every review thread and bot review body on the PR, read back through their markers. */
+export async function fetchExisting({ repo, pr }: Target, api: Api): Promise<Existing> {
+    const [owner, name] = repo.split('/');
+    const existing: Existing = { viewer: '', threads: [], bodyItems: [], lastNotesHash: null };
+    const cursor = { threads: null as string | null, reviews: null as string | null };
+    let withThreads = true;
+    let withReviews = true;
+    while (withThreads || withReviews) {
+        const response = await send(api.graphqlUrl, api.token, {
+            query: EXISTING_QUERY,
+            variables: { owner, name, pr, ...cursor, withThreads, withReviews },
+        });
+        if (!response.ok) {
+            throw new Error(`GitHub GraphQL failed (${response.status}): ${await response.text()}`);
+        }
+        const { data, errors } = (await response.json()) as {
+            data?: ExistingData;
+            errors?: unknown[];
+        };
+        const pullRequest = data?.repository.pullRequest;
+        if (errors?.length || !data || !pullRequest) {
+            throw new Error(`GitHub GraphQL failed: ${JSON.stringify(errors ?? data)}`);
+        }
+        existing.viewer = data.viewer.login;
+
+        const { reviewThreads, reviews } = pullRequest;
+        if (withThreads && reviewThreads) {
+            for (const { path, line, originalLine, comments } of reviewThreads.nodes) {
+                const [first] = comments.nodes;
+                const at = line ?? originalLine;
+                if (!first?.author || at === null) continue;
+                for (const { category } of parseMarkers(first.body)) {
+                    existing.threads.push({ path, line: at, category, author: first.author.login });
+                }
+            }
+            withThreads = reviewThreads.pageInfo.hasNextPage;
+            cursor.threads = reviewThreads.pageInfo.endCursor;
+        } else withThreads = false;
+        if (withReviews && reviews) {
+            for (const { author, body } of reviews.nodes) {
+                if (author?.login !== existing.viewer) continue;
+                for (const { path, line, category } of parseMarkers(body)) {
+                    existing.bodyItems.push({ path, line, category });
+                }
+                // Reviews come oldest first, so the last bot review read is the latest one.
+                existing.lastNotesHash = parseNotesHash(body);
+            }
+            withReviews = reviews.pageInfo.hasNextPage;
+            cursor.reviews = reviews.pageInfo.endCursor;
+        } else withReviews = false;
+    }
+    return existing;
+}
+
+const createReview = ({ repo, pr, sha }: Target, api: Api, { body, comments }: ReviewPayload) =>
+    send(`${api.apiUrl}/repos/${repo}/pulls/${pr}/reviews`, api.token, {
+        commit_id: sha,
+        event: 'COMMENT',
+        body,
+        comments,
+    });
+
+/**
+ * Posts the findings not yet on the PR as one review, a thread per inline finding. When GitHub
+ * rejects an inline position (422), posts once more with every finding in the review body.
+ */
+export async function post(result: ReviewResult, target: Target, api: Api): Promise<void> {
+    const existing = await fetchExisting(target, api);
+    const payload = planReview(result, existing, target);
+    if (!payload) {
+        console.error('Nothing new to post.');
+        return;
+    }
+    let response = await createReview(target, api, payload);
+    let threads = payload.comments.length;
+    if (response.status === 422) {
+        const { errors } = (await response.json().catch(() => ({}))) as { errors?: unknown };
+        console.error('GitHub rejected the review (422):', JSON.stringify(errors));
+        const demoted = result.findings.map((finding) =>
+            finding.tier === 'inline' ? { ...finding, tier: 'file' as const } : finding,
+        );
+        const retry = planReview({ ...result, findings: demoted }, existing, target);
+        // Same fresh findings as `payload`, so never null here.
+        response = await createReview(target, api, retry ?? payload);
+        threads = 0;
+    }
+    if (!response.ok) {
+        throw new Error(`GitHub review POST failed (${response.status}): ${await response.text()}`);
+    }
+    console.error(`Posted a review with ${threads} threads.`);
+}

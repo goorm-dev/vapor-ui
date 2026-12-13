@@ -1,0 +1,68 @@
+name: 'AI Code Review'
+
+# L2 of the auto-merge pipeline (VAPOR-467): Claude agents review the PR diff, then one PR
+# review lands with a thread per finding on its diff line. Findings outside the diff go in the
+# review body. A rerun skips findings the bot already posted, resolved or not. A failed
+# review shows only as a failed check, with no PR comment.
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+
+# Bot pushes get their own group: their run is skipped, and in the shared group it would
+# still cancel the review in progress.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.actor == 'vapor-ui' && 'bot' || 'review' }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    review:
+        name: AI Code Review
+        # Skips: drafts; bot-authored PRs (Renovate, the Figma icon sync); fork PRs, which get
+        # no secrets; and pushes made with VAPOR_BOT_TOKEN (actor `vapor-ui`), because a PAT
+        # event triggers workflows again and the bot must not review its own changes.
+        if: >-
+            !github.event.pull_request.draft &&
+            github.event.pull_request.user.type != 'Bot' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'vapor-ui'
+        runs-on: ubuntu-latest
+        # Above the review's own 14-minute deadline, so a slow review fails the check instead of being cancelled.
+        timeout-minutes: 20
+        steps:
+            - name: Checkout branch
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+                  # The reviewer can read files in the checkout; keep the token out of .git/config.
+                  persist-credentials: false
+
+            - name: Install
+              uses: ./.github/composite/install
+
+            # Lockfile, changelogs and generated files (synced icons, API JSON) say nothing the reviewer can act on.
+            - name: Collect diff
+              run: >-
+                  git -c core.quotePath=false diff
+                  "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+                  -- . ':!pnpm-lock.yaml' ':!**/CHANGELOG.md' ':!packages/icons/src/**'
+                  ':!apps/website/content/docs/**/api/**/*.json'
+                  > "$RUNNER_TEMP/pr.diff"
+
+            # No GitHub token here: the review agent can read its environment.
+            - name: Review
+              run: pnpm --silent --filter @repo/ai-code-review review "$RUNNER_TEMP/pr.diff" > "$RUNNER_TEMP/review.json"
+              env:
+                  CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+            - name: Post review
+              run: >-
+                  pnpm --silent --filter @repo/ai-code-review post "$RUNNER_TEMP/review.json"
+                  --repo "${{ github.repository }}"
+                  --pr "${{ github.event.pull_request.number }}"
+                  --sha "${{ github.event.pull_request.head.sha }}"
+              env:
+                  GITHUB_TOKEN: ${{ secrets.VAPOR_BOT_TOKEN }}

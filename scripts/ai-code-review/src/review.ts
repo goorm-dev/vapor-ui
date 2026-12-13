@@ -1,0 +1,597 @@
+import { createHash } from 'node:crypto';
+import { realpathSync } from 'node:fs';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
+
+export const CATEGORIES = [
+    '버그',
+    '타입',
+    '성능',
+    '접근성',
+    '테스트',
+    '컨벤션',
+    '유지보수성',
+] as const;
+
+export const SEVERITIES = ['important', 'nit'] as const;
+
+const SEVERITY_MARK: Record<(typeof SEVERITIES)[number], string> = { important: '🔴', nit: '🟡' };
+
+export interface Finding {
+    category: (typeof CATEGORIES)[number];
+    severity: (typeof SEVERITIES)[number];
+    file: string;
+    line: number;
+    failure_scenario: string;
+    message: string;
+}
+
+/** Where a finding points: a diff line, another line of a diff file, a file outside the diff, or nowhere real. */
+export type Tier = 'inline' | 'file' | 'summary' | 'dropped';
+
+export type Located = Finding & { tier: Tier };
+
+const COMMENT_HEADER = '## AI 코드 리뷰';
+
+/** The path on a `--- `/`+++ ` header line, undefined for `/dev/null`. Git appends a tab to paths with spaces. */
+function headerPath(line: string): string | undefined {
+    const path = line.slice(4).replace(/\t.*$/, '');
+    return path === '/dev/null' ? undefined : path.replace(/^[ab]\//, '');
+}
+
+/** The diff split before each `diff --git` line; hunk lines never start with it. */
+const fileBlocks = (diff: string) => diff.split(/(?=^diff --git )/m).filter(Boolean);
+
+/** The `marker` (`---` or `+++`) path in a file block's header, the part before its first hunk. */
+function blockPath(block: string, marker: '---' | '+++'): string | undefined {
+    const line = block
+        .split(/^@@ /m)[0]
+        .split('\n')
+        .find((text) => text.startsWith(`${marker} `));
+    return line && headerPath(line);
+}
+
+/**
+ * Prefixes every line the PR leaves in the new file with its line number (`L12 `),
+ * so the model can cite `file:line` without counting hunk offsets itself.
+ * Removed lines get blank padding: they have no line in the new file.
+ * `locations` holds every `file:line` the model saw, so findings can be checked against it.
+ */
+export function numberDiff(diff: string): { text: string; locations: Set<string> } {
+    const locations = new Set<string>();
+    let file: string | undefined;
+    let line = 0;
+    let inHunk = false;
+    const text = diff
+        .split('\n')
+        .map((text) => {
+            const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
+            if (hunk) {
+                line = Number(hunk[1]);
+                inHunk = true;
+                return text;
+            }
+            if (!inHunk) {
+                if (text.startsWith('+++ ')) file = headerPath(text);
+                return text;
+            }
+            if (text.startsWith('\\')) return text;
+            if (text.startsWith('-')) return `      ${text}`;
+            if (text.startsWith('+') || text.startsWith(' ')) {
+                if (file !== undefined) locations.add(`${file}:${line}`);
+                // At least one space after the number, so `L100000` never runs into the diff marker.
+                return `${`L${line++}`.padEnd(5)} ${text}`;
+            }
+            // A line that is none of the above ends the hunk (next file header).
+            inHunk = false;
+            return text;
+        })
+        .join('\n');
+    return { text, locations };
+}
+
+/** Review order when the diff must be cut: source, then tests and stories, then docs and config, deleted files last. */
+function fileRank(block: string): number {
+    const path = blockPath(block, '+++');
+    if (path === undefined) return 3;
+    if (/(^|\/)(__tests__|tests?)\/|\.(test|spec|stories)\.[^/]+$/.test(path)) return 1;
+    if (/\.(md|mdx|json|jsonc|ya?ml|toml|txt)$|(^|\/)\.|\.config\.[^/]+$/i.test(path)) return 2;
+    return 0;
+}
+
+/**
+ * A hunk cut at line boundaries into hunks of at most `maxChars`. Each gets a recomputed `@@` header,
+ * so `numberDiff` numbers every line as it would in the whole hunk. A `\ No newline` line stays with
+ * the line before it. A line too long to fit alone (minified code) is left out, and `partial` is set.
+ */
+function splitHunk(hunk: string, maxChars: number): { parts: string[]; partial: boolean } {
+    const [head, ...lines] = hunk.replace(/\n$/, '').split('\n');
+    const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/.exec(head);
+    if (!match) return { parts: [], partial: true };
+    const context = match[3];
+    const units: string[] = [];
+    for (const line of lines) {
+        if (line.startsWith('\\') && units.length) units[units.length - 1] += `\n${line}`;
+        else units.push(line);
+    }
+    let oldStart = Number(match[1]);
+    let newStart = Number(match[2]);
+    let oldCount = 0;
+    let newCount = 0;
+    let body = '';
+    let partial = false;
+    const parts: string[] = [];
+    const headOf = (o: number, n: number) =>
+        `@@ -${oldStart},${o} +${newStart},${n} @@${context}\n`;
+    const flush = () => {
+        if (body) parts.push(headOf(oldCount, newCount) + body);
+        oldStart += oldCount;
+        newStart += newCount;
+        oldCount = 0;
+        newCount = 0;
+        body = '';
+    };
+    for (const unit of units) {
+        const text = `${unit}\n`;
+        const o = unit.startsWith('+') ? 0 : 1;
+        const n = unit.startsWith('-') ? 0 : 1;
+        if (headOf(oldCount + o, newCount + n).length + body.length + text.length > maxChars) {
+            flush();
+        }
+        // Checked again after the flush: a line too long for an empty piece is left out.
+        if (headOf(oldCount + o, newCount + n).length + body.length + text.length <= maxChars) {
+            body += text;
+            oldCount += o;
+            newCount += n;
+        } else {
+            oldStart += o;
+            newStart += n;
+            partial = true;
+        }
+    }
+    flush();
+    return { parts, partial };
+}
+
+/**
+ * A file block cut into pieces of at most `maxChars`, each with the file header. A hunk bigger than
+ * `maxChars` is cut at line boundaries in source and test files (rank 0 and 1) and left out elsewhere:
+ * generated JSON or docs are not worth a review budget. `partial` is set when anything was left out.
+ */
+function splitBlock(
+    block: string,
+    rank: number,
+    maxChars: number,
+): { pieces: string[]; partial: boolean } {
+    if (block.length <= maxChars) return { pieces: [block], partial: false };
+    const [header, ...hunks] = block.split(/(?=^@@ )/m);
+    const pieces: string[] = [];
+    let partial = false;
+    for (const hunk of hunks) {
+        let parts = [hunk];
+        if (header.length + hunk.length > maxChars) {
+            const split =
+                rank < 2 ? splitHunk(hunk, maxChars - header.length) : { parts: [], partial: true };
+            parts = split.parts;
+            partial ||= split.partial;
+        }
+        for (const part of parts) {
+            const last = pieces.length - 1;
+            if (last >= 0 && pieces[last].length + part.length <= maxChars) pieces[last] += part;
+            else pieces.push(header + part);
+        }
+    }
+    return { pieces, partial };
+}
+
+/**
+ * Packs the diff into at most `maxChunks` chunks of at most `maxChars`, cutting between files or
+ * hunks, or inside an over-long hunk per `splitBlock`, highest-ranked files first.
+ * `skipped` lists the files left out, whole or in part.
+ * Blocks without a hunk (binary, pure rename, mode change) have no line to review and are left out.
+ */
+export function splitDiffChunks(
+    diff: string,
+    { maxChars, maxChunks }: { maxChars: number; maxChunks: number },
+): { chunks: string[]; skipped: string[] } {
+    const skipped = new Set<string>();
+    const pieces = fileBlocks(diff)
+        .filter((block) => /^@@ /m.test(block))
+        .map((block) => (block.endsWith('\n') ? block : `${block}\n`))
+        .map((block) => ({ block, rank: fileRank(block) }))
+        .sort((a, b) => a.rank - b.rank)
+        .flatMap(({ block, rank }) => {
+            const path = blockPath(block, '+++') ?? blockPath(block, '---') ?? '';
+            const { pieces, partial } = splitBlock(block, rank, maxChars);
+            if (partial) skipped.add(path);
+            return pieces.map((text) => ({ text, path }));
+        });
+    const chunks: string[] = [];
+    for (const { text, path } of pieces) {
+        const last = chunks.length - 1;
+        if (last >= 0 && chunks[last].length + text.length <= maxChars) chunks[last] += text;
+        else if (chunks.length < maxChunks) chunks.push(text);
+        else skipped.add(path);
+    }
+    return { chunks, skipped: [...skipped] };
+}
+
+/**
+ * The prompt for one chunk. A chunk sees only part of the PR, so it is told every file the PR
+ * changes: otherwise a file in another chunk (a `.changeset/*.md`, a caller) looks missing.
+ */
+export function chunkPrompt(
+    numbered: string,
+    { index, total, files }: { index: number; total: number; files: string[] },
+): string {
+    if (total <= 1) return numbered;
+    return [
+        `이 diff는 PR을 나눈 ${total}개 청크 중 ${index + 1}번째다. PR 전체가 바꾼 파일은 아래와 같다.`,
+        '이 청크에 없는 파일을 PR이 빠뜨렸다고 판단하지 않는다. 내용이 필요하면 Read로 읽는다.',
+        files.map((file) => `- ${file}`).join('\n'),
+        numbered,
+    ].join('\n\n');
+}
+
+/** The note for files `splitDiffChunks` left out: the count and the first 10 paths. */
+export function skippedNote(skipped: string[]): string {
+    if (skipped.length === 0) return '';
+    const shown = skipped
+        .slice(0, 10)
+        .map((path) => `\`${path}\``)
+        .join(', ');
+    const rest = skipped.length > 10 ? ` 외 ${skipped.length - 10}개` : '';
+    return `diff가 길어 파일 ${skipped.length}개 미리뷰: ${shown}${rest}.`;
+}
+
+/**
+ * Sorts each finding by where it points (see `Tier`). A wrong file:line misleads more than a
+ * missing one, so only `dropped` findings stay off the PR.
+ */
+export function classifyLocations(
+    findings: Finding[],
+    {
+        locations,
+        diffFiles,
+        lineCount,
+    }: {
+        locations: Set<string>;
+        diffFiles: Set<string>;
+        lineCount: (file: string) => number | undefined;
+    },
+): Located[] {
+    return findings.map((finding) => {
+        const { file, line } = finding;
+        if (locations.has(`${file}:${line}`)) return { ...finding, tier: 'inline' };
+        const count = lineCount(file);
+        if (count === undefined || line < 1 || line > count) return { ...finding, tier: 'dropped' };
+        return { ...finding, tier: diffFiles.has(file) ? 'file' : 'summary' };
+    });
+}
+
+/** Runs `run` over `items` with at most `limit` in flight; results keep the input order. */
+export async function mapLimit<T, R>(
+    items: T[],
+    limit: number,
+    run: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+    const results: R[] = [];
+    let next = 0;
+    const worker = async () => {
+        while (next < items.length) {
+            const index = next++;
+            results[index] = await run(items[index], index);
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return results;
+}
+
+/**
+ * Joins the findings of parallel review angles, given in priority order (earlier wins ties).
+ * Findings on the same file, line (±1) and category are one finding: the higher severity
+ * and the longer failure scenario survive. Different categories on one line stay apart.
+ * Keeps at most `max` findings and `maxNits` nits (REVIEW.md), important and earlier angles first.
+ */
+export function mergeFindings<T extends Finding>(groups: T[][], max = 10, maxNits = 5): T[] {
+    const rank = (finding: Finding) => SEVERITIES.indexOf(finding.severity);
+    const merged: { finding: T; priority: number }[] = [];
+    groups.forEach((findings, priority) => {
+        for (const finding of findings) {
+            const same = merged.find(
+                ({ finding: other }) =>
+                    other.file === finding.file &&
+                    other.category === finding.category &&
+                    Math.abs(other.line - finding.line) <= 1,
+            );
+            if (!same) {
+                merged.push({ finding, priority });
+                continue;
+            }
+            const kept = same.finding;
+            same.finding = {
+                ...(rank(finding) < rank(kept) ? finding : kept),
+                severity: SEVERITIES[Math.min(rank(finding), rank(kept))],
+                failure_scenario:
+                    finding.failure_scenario.length > kept.failure_scenario.length
+                        ? finding.failure_scenario
+                        : kept.failure_scenario,
+            };
+        }
+    });
+    merged.sort((a, b) => rank(a.finding) - rank(b.finding) || a.priority - b.priority);
+    let nits = 0;
+    return merged
+        .map(({ finding }) => finding)
+        .filter((finding) => finding.severity !== 'nit' || nits++ < maxNits)
+        .slice(0, max);
+}
+
+/**
+ * Model text made safe for a PR comment: one line, at most `max` code points (a cut never splits
+ * a surrogate pair), and outside code spans `<` escaped (GitHub renders raw HTML, so `<Button>`
+ * would vanish) and `@` broken with a zero-width space (no mention pings).
+ */
+function sanitize(text: string, max: number): string {
+    const chars = Array.from(text.replace(/\s*\n\s*/g, ' '));
+    const cut = chars.length > max ? `${chars.slice(0, max).join('')}…` : chars.join('');
+    return cut
+        .split(/(`[^`]*`)/)
+        .map((part, index) =>
+            index % 2 ? part : part.replace(/</g, '&lt;').replace(/@(?=[\w-])/g, '@​'),
+        )
+        .join('');
+}
+
+/** What `review` hands to `post`: findings left after the location check and merge, plus run notes. */
+export interface ReviewResult {
+    findings: Located[];
+    notes: string[];
+}
+
+/** One finding the bot posted, read back from the marker at the end of its comment. */
+export interface Marker {
+    fp: string;
+    path: string;
+    line: number;
+    category: string;
+}
+
+/** Findings already on the PR: first comments of review threads, and items in the bot's review bodies. */
+export interface Existing {
+    viewer: string;
+    threads: { path: string; line: number; category: string; author: string }[];
+    bodyItems: { path: string; line: number; category: string }[];
+    /** The notes hash in the bot's latest review, null when it had no notes. */
+    lastNotesHash: string | null;
+}
+
+/** The body and inline comments of one `POST /pulls/{pr}/reviews` call. */
+export interface ReviewPayload {
+    body: string;
+    comments: { path: string; line: number; side: 'RIGHT'; body: string }[];
+}
+
+const MARKER = 'ai-code-review:v2';
+const SEVERITY_LABEL: Record<(typeof SEVERITIES)[number], string> = {
+    important: 'Important',
+    nit: 'Nit',
+};
+
+export const fingerprint = ({ file, category, line }: Finding) =>
+    createHash('sha1').update(`${file}\n${category}\n${line}`).digest('hex').slice(0, 12);
+
+function marker(finding: Finding): string {
+    const { file: path, line, category } = finding;
+    // `>` escaped so a path holding `-->` cannot close the HTML comment.
+    const json = JSON.stringify({ fp: fingerprint(finding), path, line, category });
+    return `<!-- ${MARKER} ${json.replace(/>/g, '\\u003e')} -->`;
+}
+
+/**
+ * Markers on lines of their own. Model text never starts a line with `<!--` (sanitize escapes `<`
+ * outside code spans), so a marker quoted in a finding is not read back.
+ */
+export function parseMarkers(text: string): Marker[] {
+    return [...text.matchAll(/^\s*<!-- ai-code-review:v2 (\{.*\}) -->$/gm)].flatMap(([, json]) => {
+        try {
+            const { fp, path, line, category } = JSON.parse(json);
+            const valid =
+                typeof fp === 'string' &&
+                typeof path === 'string' &&
+                Number.isInteger(line) &&
+                typeof category === 'string';
+            return valid ? [{ fp, path, line, category }] : [];
+        } catch {
+            return [];
+        }
+    });
+}
+
+const NOTES_MARKER = 'ai-code-review:v2-notes';
+
+const notesHash = (notes: string[]) =>
+    createHash('sha1').update(notes.join('\n')).digest('hex').slice(0, 12);
+
+/** The hash in a review body's notes marker, on a line of its own; null when there is none. */
+export function parseNotesHash(text: string): string | null {
+    const [, json] = /^\s*<!-- ai-code-review:v2-notes (\{.*\}) -->$/m.exec(text) ?? [];
+    if (json === undefined) return null;
+    try {
+        const { hash } = JSON.parse(json);
+        return typeof hash === 'string' ? hash : null;
+    } catch {
+        return null;
+    }
+}
+
+/** A bot thread or bot review item in the same file and category, within 3 lines, resolved or not. */
+export function isDuplicate({ file, category, line }: Finding, existing: Existing): boolean {
+    return [
+        ...existing.threads.filter(({ author }) => author === existing.viewer),
+        ...existing.bodyItems,
+    ].some(
+        (item) =>
+            item.path === file && item.category === category && Math.abs(item.line - line) <= 3,
+    );
+}
+
+const heading = ({ severity, category }: Finding) =>
+    `${SEVERITY_MARK[severity]} **${SEVERITY_LABEL[severity]} · ${category}**`;
+
+// Blank lines around the details body, or GitHub leaves its markdown (code spans) unparsed.
+const details = ({ failure_scenario }: Finding, indent = '') =>
+    [
+        '<details><summary>실패 시나리오</summary>',
+        '',
+        sanitize(failure_scenario, 1000),
+        '',
+        '</details>',
+    ]
+        .map((line) => line && indent + line)
+        .join('\n');
+
+/** The first comment of the review thread opened for an inline finding. */
+export function threadBody(finding: Finding): string {
+    return [
+        heading(finding),
+        sanitize(finding.message, 500),
+        details(finding),
+        marker(finding),
+    ].join('\n\n');
+}
+
+/** A finding listed in the review body, its `file:line` linked to the head commit. */
+function bodyItem(finding: Located, { repo, sha }: { repo: string; sha: string }): string {
+    const { file, line } = finding;
+    const path = file.split('/').map(encodeURIComponent).join('/');
+    const link = `[\`${file}:${line}\`](https://github.com/${repo}/blob/${sha}/${path}#L${line})`;
+    return [
+        `- ${heading(finding)} ${link} ${sanitize(finding.message, 500)}`,
+        details(finding, '  '),
+        `  ${marker(finding)}`,
+    ].join('\n');
+}
+
+/**
+ * The review to post: findings not already on the PR, inline ones as threads and the rest
+ * (diff 밖·hunk 밖) in the body. Null when there is nothing new to say: no new finding, and
+ * no notes or the same notes as the bot's latest review.
+ */
+export function planReview(
+    { findings, notes }: ReviewResult,
+    existing: Existing,
+    target: { repo: string; sha: string },
+): ReviewPayload | null {
+    const fresh = findings.filter((finding) => !isDuplicate(finding, existing));
+    const hash = notes.length ? notesHash(notes) : null;
+    if (fresh.length === 0 && (hash === null || hash === existing.lastNotesHash)) return null;
+    const outside = fresh.filter(({ tier }) => tier !== 'inline');
+
+    const parts = [COMMENT_HEADER, `head ${target.sha}`];
+    if (hash !== null) {
+        parts.push(
+            `${notes.map((note) => `> ${note}`).join('\n')}\n\n<!-- ${NOTES_MARKER} ${JSON.stringify({ hash })} -->`,
+        );
+    }
+    if (outside.length) {
+        // GitHub rejects a body over 65,536 bytes; 1 KB of slack covers the heading and the omission line.
+        let size = Buffer.byteLength(parts.join('\n\n')) + 1024;
+        const items: string[] = [];
+        for (const finding of outside) {
+            const item = bodyItem(finding, target);
+            size += Buffer.byteLength(item) + 1;
+            if (size >= 65_536) break;
+            items.push(item);
+        }
+        const omitted = outside.length - items.length;
+        parts.push(`### diff 밖·hunk 밖 지적 (${items.length})\n\n${items.join('\n')}`);
+        if (omitted) parts.push(`> 본문 길이 한도로 지적 ${omitted}건을 싣지 못했습니다.`);
+    }
+    return {
+        body: parts.join('\n\n'),
+        comments: fresh
+            .filter(({ tier }) => tier === 'inline')
+            .map((finding) => ({
+                path: finding.file,
+                line: finding.line,
+                side: 'RIGHT' as const,
+                body: threadBody(finding),
+            })),
+    };
+}
+
+/** Paths the PR leaves in the new tree, read from `+++` headers (the new path for renames, deleted files left out). */
+export function changedFiles(diff: string): string[] {
+    return fileBlocks(diff).flatMap((block) => blockPath(block, '+++') ?? []);
+}
+
+// Code Review skips a subdirectory REVIEW.md under these names (whole segment, any case).
+// https://code.claude.com/docs/en/code-review-customize
+const IGNORED_DIRS = new Set(
+    `test tests __tests__ testdata fixtures __fixtures__ golden corpus snapshots __snapshots__
+    example examples sample samples demo demos generated
+    vendor third_party third-party thirdparty node_modules bower_components external extern deps
+    godeps pods carthage site-packages contrib`.split(/\s+/),
+);
+
+/**
+ * CLAUDE.md (project context) and REVIEW.md (what counts as a finding) at the root and in every
+ * folder above a changed file, root first. Callers skip paths that don't exist.
+ */
+export function guideFiles(paths: string[]): string[] {
+    const guides = new Set<string>();
+    for (const path of paths) {
+        const dirs = path.split('/').slice(0, -1);
+        for (let depth = 0; depth <= dirs.length; depth++) {
+            const prefix = dirs
+                .slice(0, depth)
+                .map((dir) => `${dir}/`)
+                .join('');
+            guides.add(`${prefix}CLAUDE.md`);
+            if (!dirs.slice(0, depth).some((dir) => IGNORED_DIRS.has(dir.toLowerCase()))) {
+                guides.add(`${prefix}REVIEW.md`);
+            }
+        }
+    }
+    return [...guides];
+}
+
+// Path-bearing inputs of the reviewer's tools. Grep's `pattern` is a regex, not a path.
+const PATH_FIELDS: Record<string, string[]> = {
+    Read: ['file_path'],
+    Grep: ['path', 'glob'],
+    Glob: ['path', 'pattern'],
+};
+
+/** Resolves symlinks on the longest part of the path that exists, so a link can't point the read outside. */
+function realish(path: string): string {
+    let head = path;
+    while (true) {
+        try {
+            return resolve(realpathSync(head), relative(head, path));
+        } catch {
+            if (dirname(head) === head) return path;
+            head = dirname(head);
+        }
+    }
+}
+
+/**
+ * The first path in a tool call that leaves `root`, or undefined when the call stays inside.
+ * Glob patterns are judged by their part before the first wildcard.
+ */
+export function pathOutside(
+    tool: string,
+    input: Record<string, unknown>,
+    root: string,
+): string | undefined {
+    const realRoot = realpathSync(root);
+    for (const field of PATH_FIELDS[tool] ?? []) {
+        const value = input[field];
+        if (typeof value !== 'string') continue;
+        const target = realish(resolve(root, value.split(/[*?[{]/)[0]));
+        const rel = relative(realRoot, target);
+        if (rel.startsWith('..') || isAbsolute(rel)) return value;
+    }
+    return undefined;
+}

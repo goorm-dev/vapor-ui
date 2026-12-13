@@ -5,6 +5,7 @@ packages:
     - scripts/docs-translator
     - scripts/icon-extractor
     - scripts/extract-composites
+    - scripts/ai-code-review
 
 engineStrict: true
 
