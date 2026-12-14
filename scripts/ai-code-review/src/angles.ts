@@ -123,5 +123,5 @@ export function budgetUsd(angle: Angle, chunks: number): number {
 }
 
 export function systemPrompt(angle: Angle, guides: string): string {
-    return [BASE, angle.focus, OUTPUT, GUIDES_INTRO, guides].join('\n\n');
+    return [BASE, angle.focus, OUTPUT, ...(guides ? [GUIDES_INTRO, guides] : [])].join('\n\n');
 }

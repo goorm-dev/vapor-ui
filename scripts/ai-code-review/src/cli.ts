@@ -1,6 +1,6 @@
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { isAbsolute, resolve } from 'node:path';
+import { basename, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -14,14 +14,18 @@ import {
     changedFiles,
     chunkPrompt,
     classifyLocations,
+    formatGuides,
     guideFiles,
     mapLimit,
     mergeFindings,
     numberDiff,
     pathOutside,
     planReview,
+    readGuideAtRef,
+    readGuideFromDisk,
     skippedNote,
     splitDiffChunks,
+    verifyGitRef,
 } from './review';
 
 // One review call sees at most MAX_CHUNK_CHARS of diff; files past MAX_CHUNKS chunks are listed as unreviewed.
@@ -137,7 +141,7 @@ async function review(
 }
 
 /** Reviews the diff at `diffPath`: findings that passed the location check, merged, plus run notes. */
-async function reviewDiff(diffPath: string): Promise<ReviewResult> {
+async function reviewDiff(diffPath: string, guideRef?: string): Promise<ReviewResult> {
     const full = readFileSync(diffPath, 'utf8');
     const { chunks, skipped } = splitDiffChunks(full, {
         maxChars: MAX_CHUNK_CHARS,
@@ -145,16 +149,26 @@ async function reviewDiff(diffPath: string): Promise<ReviewResult> {
     });
     // Nothing to review posts nothing: a note here would add a review to the PR on every push.
     if (chunks.length === 0) return { findings: [], notes: [] };
+    if (guideRef !== undefined) verifyGitRef(guideRef, ROOT);
     // One deadline for the whole run, shared by every call.
     const abortController = timeoutController(TIMEOUT_MS);
+    const guideCache = new Map<string, string | null>();
+    const readGuide = (file: string): string | null => {
+        if (!guideCache.has(file)) {
+            guideCache.set(
+                file,
+                guideRef !== undefined
+                    ? readGuideAtRef(guideRef, file, ROOT)
+                    : readGuideFromDisk(file, ROOT),
+            );
+        }
+        return guideCache.get(file) ?? null;
+    };
     const guideText = (chunk: string, name?: string) =>
-        guideFiles(changedFiles(chunk))
-            .map((file) => ({ file, path: resolve(ROOT, file) }))
-            .filter(({ file, path }) => existsSync(path) && (!name || file.endsWith(name)))
-            .map(
-                ({ file, path }) => `<file path="${file}">\n${readFileSync(path, 'utf8')}\n</file>`,
-            )
-            .join('\n\n');
+        formatGuides(
+            guideFiles(changedFiles(chunk)).filter((file) => !name || basename(file) === name),
+            readGuide,
+        );
 
     const guidesFor = (diff: string) => ({
         review: guideText(diff, 'REVIEW.md'),
@@ -254,13 +268,14 @@ async function reviewDiff(diffPath: string): Promise<ReviewResult> {
 }
 
 const USAGE = `Usage:
-  ai-code-review review <diff-file> [--out <json>]
+  ai-code-review review <diff-file> [--guide-ref <ref>] [--out <json>]
   ai-code-review post <review-json> --repo <owner/repo> --pr <n> --sha <head-sha> [--dry-run]`;
 
 async function main() {
     const { positionals, values } = parseArgs({
         allowPositionals: true,
         options: {
+            'guide-ref': { type: 'string' },
             out: { type: 'string' },
             repo: { type: 'string' },
             pr: { type: 'string' },
@@ -272,7 +287,7 @@ async function main() {
     if (!input) throw new Error(USAGE);
 
     if (command === 'review') {
-        const json = JSON.stringify(await reviewDiff(input), null, 2);
+        const json = JSON.stringify(await reviewDiff(input, values['guide-ref']), null, 2);
         if (values.out) writeFileSync(values.out, json);
         else process.stdout.write(json);
         return;

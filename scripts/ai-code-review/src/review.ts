@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { realpathSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 
 export const CATEGORIES = [
@@ -354,6 +355,7 @@ export interface Marker {
     path: string;
     line: number;
     category: string;
+    severity?: string;
 }
 
 /** Findings already on the PR: first comments of review threads, and items in the bot's review bodies. */
@@ -381,9 +383,9 @@ export const fingerprint = ({ file, category, line }: Finding) =>
     createHash('sha1').update(`${file}\n${category}\n${line}`).digest('hex').slice(0, 12);
 
 function marker(finding: Finding): string {
-    const { file: path, line, category } = finding;
+    const { file: path, line, category, severity } = finding;
     // `>` escaped so a path holding `-->` cannot close the HTML comment.
-    const json = JSON.stringify({ fp: fingerprint(finding), path, line, category });
+    const json = JSON.stringify({ fp: fingerprint(finding), path, line, category, severity });
     return `<!-- ${MARKER} ${json.replace(/>/g, '\\u003e')} -->`;
 }
 
@@ -394,13 +396,16 @@ function marker(finding: Finding): string {
 export function parseMarkers(text: string): Marker[] {
     return [...text.matchAll(/^\s*<!-- ai-code-review:v2 (\{.*\}) -->$/gm)].flatMap(([, json]) => {
         try {
-            const { fp, path, line, category } = JSON.parse(json);
+            const { fp, path, line, category, severity } = JSON.parse(json);
             const valid =
                 typeof fp === 'string' &&
                 typeof path === 'string' &&
                 Number.isInteger(line) &&
-                typeof category === 'string';
-            return valid ? [{ fp, path, line, category }] : [];
+                typeof category === 'string' &&
+                (severity === undefined || typeof severity === 'string');
+            return valid
+                ? [{ fp, path, line, category, ...(severity !== undefined ? { severity } : {}) }]
+                : [];
         } catch {
             return [];
         }
@@ -554,6 +559,78 @@ export function guideFiles(paths: string[]): string[] {
         }
     }
     return [...guides];
+}
+
+function assertValidGitRef(ref: string): void {
+    const trimmed = ref.trim();
+    if (!trimmed || trimmed !== ref || trimmed.startsWith('-') || /[\0\r\n]/.test(trimmed)) {
+        throw new Error(`Invalid git ref for guide lookup: ${JSON.stringify(ref)}`);
+    }
+}
+
+/** Fails fast when `--guide-ref` does not resolve to a commit in `cwd`. */
+export function verifyGitRef(ref: string, cwd: string): void {
+    assertValidGitRef(ref);
+    try {
+        execFileSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
+            cwd,
+            stdio: ['ignore', 'pipe', 'pipe'],
+        });
+    } catch {
+        throw new Error(`Guide ref does not resolve to a commit: ${ref}`);
+    }
+}
+
+const REGULAR_BLOB_MODES = new Set(['100644', '100755']);
+
+/**
+ * Reads a regular file at `file` from commit `ref`, or returns null when absent or not a regular
+ * file (symlinks, trees, submodules). Never falls back to the PR working tree.
+ */
+export function readGuideAtRef(ref: string, file: string, cwd: string): string | null {
+    assertValidGitRef(ref);
+    const entry = execFileSync('git', ['--literal-pathspecs', 'ls-tree', '-z', ref, '--', file], {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const record = entry.split('\0').find(Boolean);
+    if (!record) return null;
+    const tab = record.indexOf('\t');
+    if (tab === -1) return null;
+    const [mode, type, oid] = record.slice(0, tab).split(' ');
+    const path = record.slice(tab + 1);
+    if (path !== file || type !== 'blob' || !REGULAR_BLOB_MODES.has(mode) || !oid) return null;
+    return execFileSync('git', ['cat-file', 'blob', oid], {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+    });
+}
+
+/** Reads a regular guide file inside `root` for local runs without `--guide-ref`. */
+export function readGuideFromDisk(file: string, root: string): string | null {
+    if (isAbsolute(file) || pathOutside('Read', { file_path: file }, root)) return null;
+    const fullPath = resolve(root, file);
+    try {
+        const stat = lstatSync(fullPath);
+        if (stat.isSymbolicLink() || !stat.isFile()) return null;
+        return readFileSync(fullPath, 'utf8');
+    } catch {
+        return null;
+    }
+}
+
+export function formatGuides(
+    files: readonly string[],
+    readFile: (file: string) => string | null,
+): string {
+    return files
+        .flatMap((file) => {
+            const content = readFile(file);
+            return content !== null ? [`<file path="${file}">\n${content}\n</file>`] : [];
+        })
+        .join('\n\n');
 }
 
 // Path-bearing inputs of the reviewer's tools. Grep's `pattern` is a regex, not a path.

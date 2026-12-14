@@ -53,8 +53,12 @@ jobs:
                   > "$RUNNER_TEMP/pr.diff"
 
             # No GitHub token here: the review agent can read its environment.
+            # Read REVIEW.md and CLAUDE.md from the base commit so a PR cannot weaken its own review.
             - name: Review
-              run: pnpm --silent --filter @repo/ai-code-review review "$RUNNER_TEMP/pr.diff" > "$RUNNER_TEMP/review.json"
+              run: >-
+                  pnpm --silent --filter @repo/ai-code-review review "$RUNNER_TEMP/pr.diff"
+                  --guide-ref "${{ github.event.pull_request.base.sha }}"
+                  > "$RUNNER_TEMP/review.json"
               env:
                   CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
