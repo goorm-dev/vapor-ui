@@ -133,14 +133,14 @@ describe('evaluateGate', () => {
         const decision = evaluateGate(
             baseInput({
                 labels: ['risk: tier-0'],
-                changedFiles: [{ filename: 'packages/core/src/button.tsx' }],
+                changedFiles: [{ filename: 'packages/core/src/index.ts' }],
             }),
         );
         expect(decision.passed).toBe(false);
         expect(decision.status).toBe('blocked');
         expect(decision.tier).toBe(1);
         expect(decision.tierSource).toBe('path-floor-override');
-        expect(decision.escalatedFiles).toEqual(['packages/core/src/button.tsx']);
+        expect(decision.escalatedFiles).toEqual(['packages/core/src/index.ts']);
     });
 
     it('fails closed to Tier 1 when risk label is missing or conflicting', () => {

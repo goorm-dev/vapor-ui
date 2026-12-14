@@ -74,19 +74,23 @@ describe('evaluatePaths', () => {
         }
     });
 
-    it('deterministically classifies Tier 0 package tests, stories, snapshots, and storybook screenshots', () => {
+    it('deterministically classifies Tier 0 package tests, stories, snapshots, fixtures, and storybook screenshots', () => {
         const result = evaluatePaths([
             { filename: 'packages/core/src/components/button/button.test.tsx' },
             { filename: 'packages/core/src/components/button/button.browser.test.tsx' },
             { filename: 'packages/core/src/components/button/button.stories.tsx' },
             { filename: 'packages/hooks/src/__tests__/use-toggle.ts' },
             { filename: 'packages/core/src/components/dialog/__snapshots__/dialog.snap' },
+            {
+                filename:
+                    'packages/codemod/src/transforms/v1/migrate/__testfixtures__/basic.input.tsx',
+            },
             { filename: 'apps/storybook/__tests__/screenshots/button-default.png' },
         ]);
         expect(result.decision).toBe('tier-0');
     });
 
-    it('enforces explicit Tier 1 rules for policy, supply-chain, CI, scripts, API routes, and published package source', () => {
+    it('enforces explicit Tier 1 rules for policy, supply-chain, CI, gate/release scripts, API routes, and public API entrypoints', () => {
         const tier1Paths = [
             'RISK_POLICY.md',
             'REVIEW.md',
@@ -96,13 +100,18 @@ describe('evaluatePaths', () => {
             'CLAUDE.md',
             'apps/website/content/CLAUDE.md',
             'skills/my-skill/SKILL.md',
-            '.changeset/cool-dogs-jump.md',
+            '.changeset/config.json',
             'package.json',
             'apps/figma-plugin/src/package.json',
             'packages/core/rolldown.config.ts',
+            'packages/rolldown-config/src/index.ts',
             'apps/website/next.config.mjs',
-            'packages/core/src/components/button/button.tsx',
-            'scripts/docs-extractor/src/index.ts',
+            'packages/core/src/index.ts',
+            'packages/core/src/components/button/index.ts',
+            'packages/core/src/components/button/index.parts.ts',
+            'scripts/ai-code-review/src/review.ts',
+            'scripts/risk-classifier/src/rules.ts',
+            'scripts/changelog/index.js',
             'apps/website/src/app/api/search/route.ts',
             '.github/workflows/risk-policy.yml',
             '.github/composite/install/action.yml',
@@ -122,18 +131,25 @@ describe('evaluatePaths', () => {
         }
     });
 
-    it('routes developer configs, internal test-utils, storybook infra, figma plugins, and general website UI to LLM judgment', () => {
+    it('routes internal package source, changeset notes, extraction scripts, developer configs, figma plugins, and general website UI to LLM judgment', () => {
         const result = evaluatePaths([
             { filename: 'docs/guide.md' },
             { filename: '.github/PULL_REQUEST_TEMPLATE.md' },
             { filename: '.claude/rules/testing.md' },
             { filename: '.gemini/config.json' },
+            { filename: '.changeset/fix-textarea.md' },
             { filename: 'tsconfig.json' },
             { filename: 'packages/core/tsconfig.json' },
             { filename: 'packages/core/vitest.config.ts' },
             { filename: 'packages/core/eslint.config.mjs' },
             { filename: 'packages/codemod/vitest.setup.ts' },
+            { filename: 'packages/core/src/components/button/button.tsx' },
+            { filename: 'packages/core/src/test-utils/console.ts' },
             { filename: 'packages/test-utils/src/console.ts' },
+            { filename: 'packages/eslint-config/react-package.js' },
+            { filename: 'scripts/docs-extractor/src/index.ts' },
+            { filename: 'scripts/docs-translator/glossary.json' },
+            { filename: 'scripts/icon-extractor/src/index.ts' },
             { filename: 'apps/storybook/.storybook/main.ts' },
             { filename: 'apps/storybook/__tests__/regressions.test.ts' },
             { filename: 'apps/storybook/playwright.config.ts' },
@@ -148,6 +164,12 @@ describe('evaluatePaths', () => {
         expect(result.decision).toBe('llm');
         if (result.decision === 'llm') {
             expect(result.matchedFiles).toEqual(['docs/guide.md']);
+            expect(result.ambiguousFiles).toContain('.changeset/fix-textarea.md');
+            expect(result.ambiguousFiles).toContain(
+                'packages/core/src/components/button/button.tsx',
+            );
+            expect(result.ambiguousFiles).toContain('packages/core/src/test-utils/console.ts');
+            expect(result.ambiguousFiles).toContain('scripts/docs-extractor/src/index.ts');
             expect(result.ambiguousFiles).toContain('.claude/rules/testing.md');
             expect(result.ambiguousFiles).toContain('packages/test-utils/src/console.ts');
             expect(result.ambiguousFiles).toContain('apps/website/src/app/page.tsx');
@@ -171,13 +193,13 @@ describe('evaluatePaths', () => {
         const escalated = evaluatePaths([
             {
                 filename: 'docs/button.md',
-                previousFilename: 'packages/core/src/components/button/button.tsx',
+                previousFilename: 'packages/core/src/components/button/index.ts',
             },
         ]);
         expect(escalated.decision).toBe('tier-1');
         if (escalated.decision === 'tier-1') {
             expect(escalated.escalatedFiles).toEqual([
-                'packages/core/src/components/button/button.tsx',
+                'packages/core/src/components/button/index.ts',
             ]);
         }
 
@@ -198,17 +220,17 @@ describe('evaluatePaths', () => {
     it('includes triggering file paths grouped by rule in the escalation reason', () => {
         const result = evaluatePaths([
             { filename: '.github/workflows/labeler.yml' },
-            { filename: 'packages/core/src/a.ts' },
-            { filename: 'packages/core/src/b.ts' },
-            { filename: 'packages/core/src/c.ts' },
-            { filename: 'packages/core/src/d.ts' },
+            { filename: 'packages/core/src/index.ts' },
+            { filename: 'packages/core/src/components/a/index.ts' },
+            { filename: 'packages/core/src/components/b/index.ts' },
+            { filename: 'packages/core/src/components/c/index.ts' },
             { filename: 'CLAUDE.md' },
         ]);
         expect(result.decision).toBe('tier-1');
         if (result.decision === 'tier-1') {
             expect(result.reason).toContain('github-ci [.github/workflows/labeler.yml]');
             expect(result.reason).toContain(
-                'package-source [packages/core/src/a.ts, packages/core/src/b.ts, packages/core/src/c.ts, +1 more]',
+                'public-api-entry [packages/core/src/index.ts, packages/core/src/components/a/index.ts, packages/core/src/components/b/index.ts, +1 more]',
             );
             expect(result.reason).toContain('review-guide [CLAUDE.md]');
         }
@@ -232,9 +254,13 @@ describe('evaluatePaths', () => {
         }
     });
 
-    it('matches dotfiles inside package subtrees as Tier 1', () => {
-        const result = evaluatePaths([{ filename: 'packages/core/.env' }]);
-        expect(result.decision).toBe('tier-1');
+    it('matches dotfiles inside Tier 1 wildcard subtrees as Tier 1', () => {
+        expect(evaluatePaths([{ filename: 'scripts/risk-classifier/.env' }]).decision).toBe(
+            'tier-1',
+        );
+        expect(evaluatePaths([{ filename: 'packages/rolldown-config/.env' }]).decision).toBe(
+            'tier-1',
+        );
     });
 });
 

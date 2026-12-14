@@ -169,8 +169,8 @@ describe('classifyPr', () => {
     it('returns Tier 1 immediately via path-rule WITHOUT invoking the LLM for Tier 1 paths', async () => {
         const judge = vi.fn<LlmJudge>();
         const result = await classifyPr(
-            [{ filename: 'packages/core/src/components/button/button.tsx' }],
-            'diff --git a/packages/core/src/components/button/button.tsx',
+            [{ filename: 'packages/core/src/components/button/index.ts' }],
+            'diff --git a/packages/core/src/components/button/index.ts',
             { judge },
         );
 
@@ -179,7 +179,7 @@ describe('classifyPr', () => {
             tier: 1,
             label: 'risk: tier-1',
             source: 'path-rule',
-            escalatedFiles: ['packages/core/src/components/button/button.tsx'],
+            escalatedFiles: ['packages/core/src/components/button/index.ts'],
             ambiguousFiles: [],
         });
     });
