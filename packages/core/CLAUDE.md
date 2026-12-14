@@ -14,6 +14,7 @@ Full rule files live in `.claude/rules/` at the repo root. Load them when you ne
 
 - `@.claude/rules/component-api.md` — component API, file structure, compound pattern, props typing
 - `@.claude/rules/styling.md` — Vanilla Extract styling, tokens, layer cascade, sprinkles
+- `@.claude/rules/tokens.md` — design token layers, naming grammar, `createVar` vs `createGlobalVar`
 - `@.claude/rules/typescript.md` — TypeScript conventions, naming, coding style
 - `@.claude/rules/testing.md` — testing stack, coverage expectations, fake timers
 - `@.claude/rules/docs.md` — Storybook story structure, `TestBed` story convention
@@ -100,6 +101,19 @@ const [variantsProps, otherProps] = createSplitProps<ButtonVariants>()(component
 
 For compound components where the Root owns variants that style multiple sub-parts, store them in Context and read in sub-parts via `useXxxContext()`.
 
+### Props & State Design
+
+- **Props boundaries**: Never expose transient interaction states (`hovered`, `focused`, `pressed`) or content-control booleans (`hasLeadingIcon`, `hasAvatar`, `showBadge`) as React props. Pass content via `children`/slots and handle interaction feedback with `interaction()`.
+- **Logical states**: Use standard boolean prop names (`disabled`, `checked` — not `selected`, `readOnly`, `invalid`, `current`, `indeterminate`). When multiple states overlap, visual precedence is `disabled > readOnly > invalid`. Logical state transitions must only change color, never font weight or size (prevents layout shift).
+- **Visual option vocabulary**: Pick camelCase axes and values from the standard vocabulary; never collide with HTML reserved attributes (`type`, etc.) or mix two concepts in one axis:
+    - `size`: `sm | md | lg | xl`
+    - `colorPalette`: `primary | secondary | success | warning | danger | contrast | hint`
+    - `shape`: `square | circle | pill | rounded`
+    - `variant`: `fill | outline | ghost | line`
+    - `align`: `start | center | end` · `side`: `top | bottom | left | right` · `orientation`: `horizontal | vertical`
+- **Accessibility props**: Keep standard `aria-*` names; never inject `aria-hidden` unconditionally onto children; enforce required accessibility attributes via `eslint-plugin-vapor` (`a11yRecommended`) rather than TypeScript required props.
+- **Stateful callbacks**: Pass function `className`/`style`/`render` props to Base UI primitives unresolved. When part state extends or renames Base state, wrap them with `adaptStatefulCallbacks` (`~/utils/stateful-props`) instead of resolving early through `useRenderElement`.
+
 ## Styling (Vanilla Extract)
 
 All styles live in `*.css.ts` files. No inline styles, no CSS modules.
@@ -133,7 +147,11 @@ selectors: { [when.disabled()]: { opacity: 0.32 } }
 
 ### Design tokens
 
-Always use the `vars` object from `~/styles/themes.css`. Never use hard-coded values.
+Always use the `vars` object from `~/styles/themes.css`. Never use hard-coded values (except 1px border widths), undocumented `primitive/color-*` references, or `box-shadow-sm`.
+
+- **Typography**: Always use `typography({ style })` from `~/styles/mixins/typography.css` — never set `fontSize`/`fontWeight`/`lineHeight`/`letterSpacing` directly or spread `typographyVariants`.
+- **Borders & Surfaces**: Draw 1px borders without affecting layout dimensions (e.g. `inset box-shadow`) so `outline ↔ fill` and state transitions never change width or height. Use `canvas-*` for surfaces that contain other UI and `background-*` for a component's own surface — never mix them.
+- **Component tokens**: Use `createVar` for private recipe plumbing; use `createGlobalVar` only for public overridable tokens, following `--vapor-{type}-[component]-[part]-{property}-[specialty]-[variant]-[modifier]-[scale]` (see `.claude/rules/tokens.md`).
 
 ### `$css` prop
 
