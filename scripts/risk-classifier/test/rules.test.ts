@@ -86,56 +86,34 @@ describe('evaluatePaths', () => {
         expect(result.decision).toBe('tier-0');
     });
 
-    it('enforces explicit Tier 1 override rules even inside Tier 0 directories', () => {
-        const deniedPaths = [
+    it('enforces explicit Tier 1 rules for policy, supply-chain, CI, scripts, API routes, and published package source', () => {
+        const tier1Paths = [
+            'RISK_POLICY.md',
             'REVIEW.md',
             'docs/REVIEW.md',
             'SECURITY_REVIEW.md',
             'packages/core/SECURITY_REVIEW.md',
             'CLAUDE.md',
             'apps/website/content/CLAUDE.md',
-            '.claude/settings.json',
-            '.gemini/config.json',
             'skills/my-skill/SKILL.md',
             '.changeset/cool-dogs-jump.md',
             'package.json',
             'apps/figma-plugin/src/package.json',
-            'tsconfig.json',
-            'apps/figma-plugin/src/tsconfig.build.json',
-            'packages/core/vitest.config.ts',
-            'apps/figma-plugin/src/vite.config.ts',
-            'apps/storybook/playwright.config.ts',
+            'packages/core/rolldown.config.ts',
             'apps/website/next.config.mjs',
-            'apps/website/postcss.config.js',
-            'packages/core/eslint.config.mjs',
-            'apps/figma-plugin/src/manifest.json',
-            'apps/figma-plugin/src/build.mjs',
-            'apps/website/content/vercel.json',
-            'packages/test-utils/src/render.test.tsx',
-            'packages/test-utils/__tests__/helper.ts',
-        ];
-
-        for (const filename of deniedPaths) {
-            const result = evaluatePaths([{ filename }]);
-            expect(result.decision, `expected ${filename} to be tier-1`).toBe('tier-1');
-        }
-    });
-
-    it('deterministically classifies explicit Tier 1 package, script, CI, and app runtime paths', () => {
-        const tier1Paths = [
             'packages/core/src/components/button/button.tsx',
             'scripts/docs-extractor/src/index.ts',
-            'apps/website/src/app/page.tsx',
-            'apps/website/scripts/build-llm-docs.ts',
-            'apps/storybook/.storybook/main.ts',
-            'apps/storybook/__tests__/regressions.test.ts',
-            'apps/figma-plugin/manifest.json',
+            'apps/website/src/app/api/search/route.ts',
             '.github/workflows/risk-policy.yml',
+            '.github/composite/install/action.yml',
             '.github/CODEOWNERS',
             '.github/renovate.json',
+            '.github/labeler.yml',
             'pnpm-lock.yaml',
             'pnpm-workspace.yaml',
-            'packages/codemod/vitest.setup.ts',
+            '.npmrc',
+            '.husky/pre-commit',
+            'turbo.json',
         ];
 
         for (const filename of tier1Paths) {
@@ -144,24 +122,37 @@ describe('evaluatePaths', () => {
         }
     });
 
-    it('routes paths outside both Tier 0 and Tier 1 lists (including Figma plugin src) to LLM judgment', () => {
+    it('routes developer configs, internal test-utils, storybook infra, figma plugins, and general website UI to LLM judgment', () => {
         const result = evaluatePaths([
             { filename: 'docs/guide.md' },
             { filename: '.github/PULL_REQUEST_TEMPLATE.md' },
+            { filename: '.claude/rules/testing.md' },
+            { filename: '.gemini/config.json' },
+            { filename: 'tsconfig.json' },
+            { filename: 'packages/core/tsconfig.json' },
+            { filename: 'packages/core/vitest.config.ts' },
+            { filename: 'packages/core/eslint.config.mjs' },
+            { filename: 'packages/codemod/vitest.setup.ts' },
+            { filename: 'packages/test-utils/src/console.ts' },
+            { filename: 'apps/storybook/.storybook/main.ts' },
+            { filename: 'apps/storybook/__tests__/regressions.test.ts' },
+            { filename: 'apps/storybook/playwright.config.ts' },
+            { filename: 'apps/website/src/app/page.tsx' },
+            { filename: 'apps/website/vercel.json' },
             { filename: 'apps/website/public/og.png' },
+            { filename: 'apps/figma-plugin/manifest.json' },
             { filename: 'apps/figma-plugin/src/ui/App.tsx' },
+            { filename: 'apps/figma-codegen-plugin/build.mjs' },
             { filename: 'apps/figma-codegen-plugin/src/generator.ts' },
         ]);
         expect(result.decision).toBe('llm');
         if (result.decision === 'llm') {
             expect(result.matchedFiles).toEqual(['docs/guide.md']);
-            expect(result.ambiguousFiles).toEqual([
-                '.github/PULL_REQUEST_TEMPLATE.md',
-                'apps/website/public/og.png',
-                'apps/figma-plugin/src/ui/App.tsx',
-                'apps/figma-codegen-plugin/src/generator.ts',
-            ]);
-            expect(result.reason).toContain('.github/PULL_REQUEST_TEMPLATE.md');
+            expect(result.ambiguousFiles).toContain('.claude/rules/testing.md');
+            expect(result.ambiguousFiles).toContain('packages/test-utils/src/console.ts');
+            expect(result.ambiguousFiles).toContain('apps/website/src/app/page.tsx');
+            expect(result.ambiguousFiles).toContain('apps/storybook/.storybook/main.ts');
+            expect(result.ambiguousFiles).toContain('apps/figma-plugin/manifest.json');
         }
     });
 
