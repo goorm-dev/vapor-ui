@@ -11,7 +11,9 @@ import {
 } from './rules';
 
 export const DEFAULT_CLASSIFIER_MODEL = 'claude-haiku-5-5';
-export const MAX_DIFF_CHARS = 50_000;
+export const MAX_CHUNK_CHARS = 50_000;
+export const MAX_CHUNKS = 6;
+const CHUNK_CONCURRENCY = 2;
 const LLM_TIMEOUT_MS = 2 * 60_000;
 const MAX_BUDGET_USD = 0.1;
 
@@ -25,7 +27,8 @@ export interface ClassificationResult {
     escalatedFiles: string[];
     matchedFiles: string[];
     ambiguousFiles: string[];
-    truncated?: boolean;
+    chunks?: number;
+    skippedFiles?: string[];
     model?: string;
     costUsd?: number;
 }
@@ -34,7 +37,8 @@ export interface LlmJudgeInput {
     files: readonly ChangedFile[];
     ambiguousFiles: readonly string[];
     diff: string;
-    truncated: boolean;
+    chunkIndex: number;
+    totalChunks: number;
     model: string;
     llmGuide: string;
 }
@@ -49,7 +53,8 @@ export type LlmJudge = (input: LlmJudgeInput) => Promise<LlmJudgeOutput>;
 
 export interface ClassifyOptions {
     model?: string;
-    maxDiffChars?: number;
+    maxChunkChars?: number;
+    maxChunks?: number;
     policy?: RiskPolicy;
     judge?: LlmJudge;
 }
@@ -64,18 +69,155 @@ export const CLASSIFICATION_SCHEMA = {
     additionalProperties: false,
 } as const;
 
-export function truncateDiff(
-    diff: string,
-    maxChars = MAX_DIFF_CHARS,
-): { text: string; truncated: boolean } {
-    if (diff.length <= maxChars) {
-        return { text: diff, truncated: false };
+function parseHeaderPath(line: string): string | undefined {
+    const raw = line.slice(4).replace(/\t.*$/, '').trim();
+    if (!raw || raw === '/dev/null') return undefined;
+    const unquoted = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
+    return unquoted.replace(/^[ab]\//, '');
+}
+
+function extractBlockPath(block: string): string {
+    const header = block.split(/^@@ /m)[0];
+    const lines = header.split('\n');
+
+    const plusLine = lines.find((line) => line.startsWith('+++ '));
+    if (plusLine) {
+        const parsed = parseHeaderPath(plusLine);
+        if (parsed) return parsed;
     }
 
-    const slice = diff.slice(0, maxChars);
-    const lastNewline = slice.lastIndexOf('\n');
-    const text = lastNewline > Math.max(0, maxChars - 1000) ? slice.slice(0, lastNewline) : slice;
-    return { text, truncated: true };
+    const minusLine = lines.find((line) => line.startsWith('--- '));
+    if (minusLine) {
+        const parsed = parseHeaderPath(minusLine);
+        if (parsed) return parsed;
+    }
+
+    const renameTo = lines.find((line) => line.startsWith('rename to '));
+    if (renameTo) {
+        return renameTo.slice('rename to '.length).trim();
+    }
+
+    const diffGitLine = lines.find((line) => line.startsWith('diff --git '));
+    if (diffGitLine) {
+        const match = /^diff --git (?:"?a\/(.+?)"?) (?:"?b\/(.+?)"?)$/.exec(diffGitLine);
+        if (match) return match[2];
+    }
+
+    return '(unknown)';
+}
+
+function splitByLines(text: string, budget: number): string[] {
+    const lines = text.match(/[^\n]*\n|[^\n]+/g) ?? [];
+    const parts: string[] = [];
+    let current = '';
+
+    for (const line of lines) {
+        if (line.length > budget) {
+            if (current.length > 0) {
+                parts.push(current);
+                current = '';
+            }
+            for (let i = 0; i < line.length; i += budget) {
+                parts.push(line.slice(i, i + budget));
+            }
+            continue;
+        }
+        if (current.length + line.length > budget) {
+            if (current.length > 0) parts.push(current);
+            current = line;
+        } else {
+            current += line;
+        }
+    }
+
+    if (current.length > 0) parts.push(current);
+    return parts;
+}
+
+function splitBlock(block: string, maxChars: number): { pieces: string[]; partial: boolean } {
+    if (block.length <= maxChars) {
+        return { pieces: [block], partial: false };
+    }
+
+    const hasHeader = !block.startsWith('@@ ');
+    const split = block.split(/(?=^@@ )/m);
+    const header = hasHeader ? split[0] : '';
+    const hunks = hasHeader ? split.slice(1) : split;
+
+    if (hunks.length === 0) {
+        return { pieces: splitByLines(block, maxChars), partial: false };
+    }
+
+    const budget = maxChars - header.length;
+    if (budget <= 0) {
+        return { pieces: [], partial: true };
+    }
+
+    const pieces: string[] = [];
+    for (const hunk of hunks) {
+        const parts = header.length + hunk.length <= maxChars ? [hunk] : splitByLines(hunk, budget);
+        for (const part of parts) {
+            const last = pieces.length - 1;
+            if (last >= 0 && pieces[last].length + part.length <= maxChars) {
+                pieces[last] += part;
+            } else {
+                pieces.push(header + part);
+            }
+        }
+    }
+
+    return { pieces, partial: false };
+}
+
+export function splitDiffChunks(
+    diff: string,
+    options: { maxChars?: number; maxChunks?: number } = {},
+): { chunks: string[]; skippedFiles: string[] } {
+    const maxChars = options.maxChars ?? MAX_CHUNK_CHARS;
+    const maxChunks = options.maxChunks ?? MAX_CHUNKS;
+
+    if (maxChars <= 0) {
+        throw new RangeError(`maxChars must be positive, received ${maxChars}`);
+    }
+    if (maxChunks <= 0) {
+        throw new RangeError(`maxChunks must be positive, received ${maxChunks}`);
+    }
+
+    if (diff.trim().length === 0) {
+        return { chunks: [''], skippedFiles: [] };
+    }
+
+    const skipped = new Set<string>();
+    const blocks = diff.split(/(?=^diff --git )/m).filter(Boolean);
+    const allPieces: Array<{ text: string; path: string }> = [];
+
+    for (const block of blocks) {
+        const path = extractBlockPath(block);
+        const { pieces, partial } = splitBlock(block, maxChars);
+        if (partial) skipped.add(path);
+        for (const text of pieces) {
+            allPieces.push({ text, path });
+        }
+    }
+
+    const chunks: string[] = [];
+    for (const { text, path } of allPieces) {
+        const last = chunks.length - 1;
+        if (last >= 0) {
+            const sep = chunks[last].endsWith('\n') ? '' : '\n';
+            if (chunks[last].length + sep.length + text.length <= maxChars) {
+                chunks[last] += sep + text;
+                continue;
+            }
+        }
+        if (chunks.length < maxChunks) {
+            chunks.push(text);
+        } else {
+            skipped.add(path);
+        }
+    }
+
+    return { chunks, skippedFiles: [...skipped] };
 }
 
 export function buildClassifierSystemPrompt(llmGuide: string): string {
@@ -98,7 +240,7 @@ export function buildClassifierSystemPrompt(llmGuide: string): string {
 }
 
 export function buildClassifierUserPrompt(
-    input: Pick<LlmJudgeInput, 'files' | 'ambiguousFiles' | 'diff' | 'truncated'>,
+    input: Pick<LlmJudgeInput, 'files' | 'ambiguousFiles' | 'diff' | 'chunkIndex' | 'totalChunks'>,
 ): string {
     const fileLines = input.files.map((file) =>
         file.previousFilename
@@ -107,11 +249,7 @@ export function buildClassifierUserPrompt(
     );
     const unclassifiedLines = input.ambiguousFiles.map((file) => `- ${file}`);
 
-    const truncationNotice = input.truncated
-        ? `주의: diff가 ${MAX_DIFF_CHARS}자 제한을 초과하여 잘렸습니다 (truncated: true). 잘린 diff는 전체 변경을 안전하게 검증할 수 없으므로 보수적으로 tier: 1 판정을 검토하세요.`
-        : 'diff 전체가 잘림 없이 포함되었습니다 (truncated: false).';
-
-    return [
+    const sections = [
         '<unclassified_files>',
         ...unclassifiedLines,
         '</unclassified_files>',
@@ -119,13 +257,18 @@ export function buildClassifierUserPrompt(
         '<changed_files>',
         ...fileLines,
         '</changed_files>',
-        '',
-        `<truncation_status truncated="${input.truncated}">${truncationNotice}</truncation_status>`,
-        '',
-        '<untrusted_diff>',
-        input.diff,
-        '</untrusted_diff>',
-    ].join('\n');
+    ];
+
+    if (input.totalChunks > 1) {
+        sections.push(
+            '',
+            `<chunk index="${input.chunkIndex + 1}" total="${input.totalChunks}">이 diff는 PR을 나눈 ${input.totalChunks}개 청크 중 ${input.chunkIndex + 1}번째입니다. 이 청크에 포함된 변경만 기준으로 평가하세요.</chunk>`,
+        );
+    }
+
+    sections.push('', '<untrusted_diff>', input.diff, '</untrusted_diff>');
+
+    return sections.join('\n');
 }
 
 function parseStructuredOutput(raw: unknown): { tier: RiskTier; reason: string } {
@@ -142,6 +285,26 @@ function parseStructuredOutput(raw: unknown): { tier: RiskTier; reason: string }
     }
 
     return { tier, reason: reason.trim() };
+}
+
+async function mapWithConcurrency<T, R>(
+    items: readonly T[],
+    concurrency: number,
+    worker: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+    const results = new Array<R>(items.length);
+    let nextIndex = 0;
+
+    const run = async () => {
+        while (nextIndex < items.length) {
+            const current = nextIndex++;
+            results[current] = await worker(items[current], current);
+        }
+    };
+
+    const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => run());
+    await Promise.all(workers);
+    return results;
 }
 
 export async function callLlmJudge(input: LlmJudgeInput): Promise<LlmJudgeOutput> {
@@ -231,29 +394,67 @@ export async function classifyPr(
     }
 
     const model = options.model ?? process.env.RISK_CLASSIFIER_MODEL ?? DEFAULT_CLASSIFIER_MODEL;
-    const { text, truncated } = truncateDiff(diff, options.maxDiffChars ?? MAX_DIFF_CHARS);
+    const maxChunkChars = options.maxChunkChars ?? MAX_CHUNK_CHARS;
+    const maxChunks = options.maxChunks ?? MAX_CHUNKS;
+    const { chunks, skippedFiles } = splitDiffChunks(diff, { maxChars: maxChunkChars, maxChunks });
     const judge = options.judge ?? callLlmJudge;
 
-    const llmResult = await judge({
-        files,
-        ambiguousFiles: pathEval.ambiguousFiles,
-        diff: text,
-        truncated,
-        model,
-        llmGuide: policy.llmGuide,
-    });
+    const chunkOutputs = await mapWithConcurrency(
+        chunks,
+        CHUNK_CONCURRENCY,
+        async (chunk, index) => {
+            const raw = await judge({
+                files,
+                ambiguousFiles: pathEval.ambiguousFiles,
+                diff: chunk,
+                chunkIndex: index,
+                totalChunks: chunks.length,
+                model,
+                llmGuide: policy.llmGuide,
+            });
+            const validated = parseStructuredOutput(raw);
+            return {
+                ...validated,
+                costUsd: raw.costUsd,
+            };
+        },
+    );
 
-    const validated = parseStructuredOutput(llmResult);
+    let totalCostUsd: number | undefined;
+    for (const output of chunkOutputs) {
+        if (output.costUsd !== undefined) {
+            totalCostUsd = (totalCostUsd ?? 0) + output.costUsd;
+        }
+    }
+
+    const tier1Verdicts = chunkOutputs.filter((output) => output.tier === 1);
+    let tier: RiskTier;
+    let reason: string;
+
+    if (tier1Verdicts.length > 0) {
+        tier = 1;
+        reason = [...new Set(tier1Verdicts.map((output) => output.reason))].join(' / ');
+    } else if (skippedFiles.length > 0) {
+        tier = 1;
+        const preview = skippedFiles.slice(0, 5).join(', ');
+        const suffix = skippedFiles.length > 5 ? ` 외 ${skippedFiles.length - 5}건` : '';
+        reason = `diff가 최대 청크 한도(${maxChunks}청크)를 초과해 미검토 파일 ${skippedFiles.length}건이 남아 Tier 1로 판정했습니다: ${preview}${suffix}`;
+    } else {
+        tier = 0;
+        reason = [...new Set(chunkOutputs.map((output) => output.reason))].join(' / ');
+    }
+
     return {
-        tier: validated.tier,
-        label: RISK_LABELS[validated.tier],
+        tier,
+        label: RISK_LABELS[tier],
         source: 'llm',
-        reason: validated.reason,
+        reason,
         escalatedFiles: [],
         matchedFiles: pathEval.matchedFiles,
         ambiguousFiles: pathEval.ambiguousFiles,
-        truncated,
+        chunks: chunks.length,
+        skippedFiles,
         model,
-        ...(llmResult.costUsd !== undefined ? { costUsd: llmResult.costUsd } : {}),
+        ...(totalCostUsd !== undefined ? { costUsd: totalCostUsd } : {}),
     };
 }

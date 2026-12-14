@@ -87,8 +87,17 @@ function formatClassificationSummary(
     if (result.model) {
         lines.push(`| Model | \`${result.model}\` |`);
     }
-    if (result.truncated !== undefined) {
-        lines.push(`| Diff truncated | \`${result.truncated}\` |`);
+    if (result.chunks !== undefined) {
+        lines.push(`| Chunks | \`${result.chunks}\` |`);
+    }
+    if (result.skippedFiles && result.skippedFiles.length > 0) {
+        const preview = result.skippedFiles
+            .slice(0, 10)
+            .map((file) => `\`${file}\``)
+            .join(', ');
+        const suffix =
+            result.skippedFiles.length > 10 ? ` (+${result.skippedFiles.length - 10} more)` : '';
+        lines.push(`| Skipped files | ${preview}${suffix} |`);
     }
     if (result.ambiguousFiles.length > 0) {
         const preview = result.ambiguousFiles
