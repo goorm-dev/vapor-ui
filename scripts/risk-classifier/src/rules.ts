@@ -93,8 +93,6 @@ export const TIER_0_RULES: readonly PathRule[] = [
         name: 'storybook-vrt-screenshots',
         pattern: /^apps\/storybook\/__tests__\/screenshots\//,
     },
-    { name: 'figma-plugin-src', pattern: /^apps\/figma-plugin\/src\// },
-    { name: 'figma-codegen-plugin-src', pattern: /^apps\/figma-codegen-plugin\/src\// },
 ];
 
 export const TIER_1_PATH_RULES: readonly PathRule[] = [

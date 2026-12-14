@@ -71,7 +71,7 @@ describe('evaluatePaths', () => {
         }
     });
 
-    it('deterministically classifies Tier 0 package tests, stories, snapshots, storybook screenshots, and Figma plugin src', () => {
+    it('deterministically classifies Tier 0 package tests, stories, snapshots, and storybook screenshots', () => {
         const result = evaluatePaths([
             { filename: 'packages/core/src/components/button/button.test.tsx' },
             { filename: 'packages/core/src/components/button/button.browser.test.tsx' },
@@ -79,8 +79,6 @@ describe('evaluatePaths', () => {
             { filename: 'packages/hooks/src/__tests__/use-toggle.ts' },
             { filename: 'packages/core/src/components/dialog/__snapshots__/dialog.snap' },
             { filename: 'apps/storybook/__tests__/screenshots/button-default.png' },
-            { filename: 'apps/figma-plugin/src/ui/App.tsx' },
-            { filename: 'apps/figma-codegen-plugin/src/generator.ts' },
         ]);
         expect(result.decision).toBe('tier-0');
     });
@@ -143,11 +141,13 @@ describe('evaluatePaths', () => {
         }
     });
 
-    it('routes paths outside both Tier 0 and Tier 1 lists to LLM judgment', () => {
+    it('routes paths outside both Tier 0 and Tier 1 lists (including Figma plugin src) to LLM judgment', () => {
         const result = evaluatePaths([
             { filename: 'docs/guide.md' },
             { filename: '.github/PULL_REQUEST_TEMPLATE.md' },
             { filename: 'apps/website/public/og.png' },
+            { filename: 'apps/figma-plugin/src/ui/App.tsx' },
+            { filename: 'apps/figma-codegen-plugin/src/generator.ts' },
         ]);
         expect(result.decision).toBe('llm');
         if (result.decision === 'llm') {
@@ -155,6 +155,8 @@ describe('evaluatePaths', () => {
             expect(result.ambiguousFiles).toEqual([
                 '.github/PULL_REQUEST_TEMPLATE.md',
                 'apps/website/public/og.png',
+                'apps/figma-plugin/src/ui/App.tsx',
+                'apps/figma-codegen-plugin/src/generator.ts',
             ]);
             expect(result.reason).toContain('.github/PULL_REQUEST_TEMPLATE.md');
         }
