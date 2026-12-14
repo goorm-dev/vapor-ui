@@ -3,11 +3,17 @@ import { describe, expect, it } from 'vitest';
 import {
     APPROVAL_GATE_STATUS_CONTEXT,
     type AiReviewStatus,
+    type CheckRunSummary,
     type GateInput,
+    REQUIRED_AI_REVIEW_CHECKS,
+    REQUIRED_VISUAL_REGRESSION_CHECKS,
     evaluateAiReviewChecks,
     evaluateGate,
     getLatestDecisiveReviews,
-    hasPendingAiReviewChecks,
+    getRequiredTier0Checks,
+    isRecheckCommand,
+    requiresVisualRegression,
+    shouldKeepWaitingForRequiredChecks,
     toGateCommitStatus,
 } from '../src/gate';
 
@@ -24,6 +30,14 @@ function cleanAiReview(overrides: Partial<AiReviewStatus> = {}): AiReviewStatus 
         unresolvedBlockingFindings: [],
         ...overrides,
     };
+}
+
+function cleanVisualRegressionChecks(): CheckRunSummary[] {
+    return REQUIRED_VISUAL_REGRESSION_CHECKS.map((name) => ({
+        name,
+        status: 'completed',
+        conclusion: 'success',
+    }));
 }
 
 function baseInput(overrides: Partial<GateInput> = {}): GateInput {
@@ -401,6 +415,84 @@ describe('evaluateGate', () => {
         expect(decision.tier).toBe(0);
         expect(decision.blockingAiFindings).toHaveLength(2);
         expect(decision.reason).toContain('2 unresolved blocking AI finding(s)');
+        expect(decision.reason).toContain('/recheck');
+    });
+
+    it('blocks Tier 0 on verification failure findings and formats findings without a file path cleanly', () => {
+        const decision = evaluateGate(
+            baseInput({
+                aiReview: cleanAiReview({
+                    unresolvedBlockingFindings: [
+                        {
+                            profile: 'verification',
+                            severity: 'important',
+                            path: '',
+                            line: 0,
+                            category: 'typecheck',
+                            source: 'body',
+                        },
+                    ],
+                }),
+            }),
+        );
+        expect(decision.passed).toBe(false);
+        expect(decision.reason).toContain('verification:important:typecheck');
+        expect(decision.reason).toContain('/recheck');
+    });
+
+    it('requires all 5 Visual Regression checks for Tier 0 PRs touching Storybook or package src paths', () => {
+        const docsOnly = evaluateGate(
+            baseInput({
+                changedFiles: [{ filename: 'docs/guide.md' }],
+                aiReview: cleanAiReview(),
+            }),
+        );
+        expect(docsOnly.passed).toBe(true);
+
+        const missingVrt = evaluateGate(
+            baseInput({
+                changedFiles: [{ filename: 'apps/storybook/__tests__/screenshots/button.png' }],
+                aiReview: cleanAiReview(),
+            }),
+        );
+        expect(missingVrt.passed).toBe(false);
+        expect(missingVrt.failedAiChecks).toEqual([
+            'build-storybook (missing)',
+            'test (firefox, firefox) (missing)',
+            'test (safari, webkit) (missing)',
+            'test (chrome, chromium) (missing)',
+            'test (edge, chromium) (missing)',
+        ]);
+
+        const failedShard = evaluateGate(
+            baseInput({
+                changedFiles: [{ filename: 'apps/storybook/src/foo.ts' }],
+                aiReview: cleanAiReview({
+                    checks: [
+                        ...cleanAiReview().checks,
+                        ...cleanVisualRegressionChecks().map((check) =>
+                            check.name === 'test (safari, webkit)'
+                                ? { ...check, conclusion: 'failure' }
+                                : check,
+                        ),
+                    ],
+                }),
+            }),
+        );
+        expect(failedShard.passed).toBe(false);
+        expect(failedShard.failedAiChecks).toEqual(['test (safari, webkit) (failure)']);
+
+        const allPassed = evaluateGate(
+            baseInput({
+                changedFiles: [{ filename: 'apps/storybook/__tests__/screenshots/button.png' }],
+                aiReview: cleanAiReview({
+                    checks: [...cleanAiReview().checks, ...cleanVisualRegressionChecks()],
+                }),
+            }),
+        );
+        expect(allPassed.passed).toBe(true);
+        expect(allPassed.status).toBe('approved');
+        expect(allPassed.reason).toContain('Visual Regression');
     });
 
     it('allows Tier 0 with CODEOWNERS approval on HEAD even when AI review checks or findings block auto-approval', () => {
@@ -449,10 +541,10 @@ describe('AI review check helpers', () => {
     });
 
     it('tracks pending AI review checks with startup grace and fail-fast on non-success', () => {
-        expect(hasPendingAiReviewChecks([], 10_000, 60_000)).toBe(true);
-        expect(hasPendingAiReviewChecks([], 60_000, 60_000)).toBe(false);
+        expect(shouldKeepWaitingForRequiredChecks([], 10_000, 60_000)).toBe(true);
+        expect(shouldKeepWaitingForRequiredChecks([], 60_000, 60_000)).toBe(false);
         expect(
-            hasPendingAiReviewChecks(
+            shouldKeepWaitingForRequiredChecks(
                 [
                     { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
                     { name: 'AI Security Review', status: 'in_progress', conclusion: null },
@@ -462,7 +554,7 @@ describe('AI review check helpers', () => {
             ),
         ).toBe(true);
         expect(
-            hasPendingAiReviewChecks(
+            shouldKeepWaitingForRequiredChecks(
                 [
                     { name: 'AI Code Review', status: 'completed', conclusion: 'failure' },
                     { name: 'AI Security Review', status: 'in_progress', conclusion: null },
@@ -472,7 +564,7 @@ describe('AI review check helpers', () => {
             ),
         ).toBe(false);
         expect(
-            hasPendingAiReviewChecks(
+            shouldKeepWaitingForRequiredChecks(
                 [
                     { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
                     { name: 'AI Security Review', status: 'completed', conclusion: 'success' },
@@ -481,6 +573,90 @@ describe('AI review check helpers', () => {
                 60_000,
             ),
         ).toBe(false);
+    });
+
+    it('tracks pending Visual Regression checks and fails fast when a shard fails', () => {
+        const required = getRequiredTier0Checks([{ filename: 'apps/storybook/src/foo.ts' }]);
+
+        expect(
+            shouldKeepWaitingForRequiredChecks(
+                [
+                    { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
+                    { name: 'AI Security Review', status: 'completed', conclusion: 'success' },
+                    { name: 'build-storybook', status: 'completed', conclusion: 'success' },
+                    { name: 'test (firefox, firefox)', status: 'completed', conclusion: 'success' },
+                    { name: 'test (safari, webkit)', status: 'in_progress', conclusion: null },
+                    { name: 'test (chrome, chromium)', status: 'queued', conclusion: null },
+                    { name: 'test (edge, chromium)', status: 'completed', conclusion: 'success' },
+                ],
+                120_000,
+                60_000,
+                required,
+            ),
+        ).toBe(true);
+
+        expect(
+            shouldKeepWaitingForRequiredChecks(
+                [
+                    { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
+                    { name: 'AI Security Review', status: 'completed', conclusion: 'success' },
+                    { name: 'build-storybook', status: 'completed', conclusion: 'success' },
+                    { name: 'test (firefox, firefox)', status: 'completed', conclusion: 'failure' },
+                    { name: 'test (safari, webkit)', status: 'in_progress', conclusion: null },
+                ],
+                10_000,
+                60_000,
+                required,
+            ),
+        ).toBe(false);
+    });
+});
+
+describe('requiresVisualRegression and getRequiredTier0Checks', () => {
+    it('matches test-regressions.yml path rules including renames and ignores non-matching paths', () => {
+        expect(requiresVisualRegression([{ filename: 'docs/guide.md' }])).toBe(false);
+        expect(requiresVisualRegression([{ filename: 'packages/core/package.json' }])).toBe(false);
+        expect(requiresVisualRegression([{ filename: 'apps/storybook-other/a.ts' }])).toBe(false);
+        expect(requiresVisualRegression([{ filename: '../apps/storybook/a.ts' }])).toBe(false);
+        expect(requiresVisualRegression([])).toBe(false);
+
+        expect(requiresVisualRegression([{ filename: 'packages/core/src/button.tsx' }])).toBe(true);
+        expect(
+            requiresVisualRegression([{ filename: 'packages/composites/src/dialog/index.tsx' }]),
+        ).toBe(true);
+        expect(requiresVisualRegression([{ filename: './apps/storybook/__tests__/a.png' }])).toBe(
+            true,
+        );
+        expect(
+            requiresVisualRegression([
+                { filename: 'docs/moved.md', previousFilename: 'apps/storybook/old.md' },
+            ]),
+        ).toBe(true);
+
+        expect(getRequiredTier0Checks([{ filename: 'docs/guide.md' }])).toEqual([
+            ...REQUIRED_AI_REVIEW_CHECKS,
+        ]);
+        expect(getRequiredTier0Checks([{ filename: 'apps/storybook/src/foo.ts' }])).toEqual([
+            ...REQUIRED_AI_REVIEW_CHECKS,
+            ...REQUIRED_VISUAL_REGRESSION_CHECKS,
+        ]);
+    });
+});
+
+describe('isRecheckCommand', () => {
+    it('accepts /recheck with optional trailing whitespace or arguments and rejects non-command inputs', () => {
+        expect(isRecheckCommand('/recheck')).toBe(true);
+        expect(isRecheckCommand('/recheck please')).toBe(true);
+        expect(isRecheckCommand('/recheck\nreason')).toBe(true);
+        expect(isRecheckCommand('  /recheck\r\nmore  ')).toBe(true);
+
+        expect(isRecheckCommand('/recheck-all')).toBe(false);
+        expect(isRecheckCommand('/recheck2')).toBe(false);
+        expect(isRecheckCommand('/recheck한글')).toBe(false);
+        expect(isRecheckCommand('please /recheck')).toBe(false);
+        expect(isRecheckCommand('/RECHECK')).toBe(false);
+        expect(isRecheckCommand('')).toBe(false);
+        expect(isRecheckCommand('   \n\t  ')).toBe(false);
     });
 });
 
