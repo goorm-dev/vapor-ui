@@ -306,11 +306,7 @@ async function main() {
     const profile = parseProfile(values.profile);
 
     if (command === 'review') {
-        const json = JSON.stringify(
-            await reviewDiff(input, profile, values['guide-ref']),
-            null,
-            2,
-        );
+        const json = JSON.stringify(await reviewDiff(input, profile, values['guide-ref']), null, 2);
         if (values.out) writeFileSync(values.out, json);
         else process.stdout.write(json);
         return;
