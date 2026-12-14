@@ -1,0 +1,13 @@
+# Checks run on the checked-out tree, so only HEAD may be pushed.
+head=$(git rev-parse HEAD)
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac # branch deletion
+  if [ "$(git rev-parse "$local_sha^{commit}")" != "$head" ]; then
+    echo "husky: $local_ref is not HEAD. Check it out before pushing so pre-push checks the pushed commit." >&2
+    exit 1
+  fi
+done
+
+. .husky/hide-unstaged.sh
+
+pnpm turbo run test build typecheck --affected

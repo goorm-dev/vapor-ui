@@ -1,1 +1,5 @@
-pnpm lint
+. .husky/hide-unstaged.sh
+
+pnpm turbo run lint --affected
+git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 -r pnpm exec prettier --check --ignore-unknown
+git diff --cached --name-only --diff-filter=ACMR -z -- ':(glob)**/package.json' | xargs -0 -r npx sort-package-json -c
