@@ -6,6 +6,7 @@ packages:
     - scripts/icon-extractor
     - scripts/extract-composites
     - scripts/ai-code-review
+    - scripts/ai-review-fixer
     - scripts/risk-classifier
 
 engineStrict: true
