@@ -9,10 +9,8 @@ on:
     pull_request:
         types: [opened, synchronize, reopened, ready_for_review]
 
-# Bot pushes get their own group: their run is skipped, and in the shared group it would
-# still cancel the review in progress.
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.actor == 'vapor-ui' && 'bot' || 'review' }}
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
     cancel-in-progress: true
 
 permissions:
@@ -21,14 +19,11 @@ permissions:
 jobs:
     review:
         name: AI Code Review
-        # Skips: drafts; bot-authored PRs (Renovate, the Figma icon sync); fork PRs, which get
-        # no secrets; and pushes made with VAPOR_BOT_TOKEN (actor `vapor-ui`), because a PAT
-        # event triggers workflows again and the bot must not review its own changes.
         if: >-
             !github.event.pull_request.draft &&
             github.event.pull_request.user.type != 'Bot' &&
-            github.event.pull_request.head.repo.full_name == github.repository &&
-            github.actor != 'vapor-ui'
+            github.event.pull_request.user.login != 'vapor-ui' &&
+            github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-latest
         # Above the review's own 14-minute deadline, so a slow review fails the check instead of being cancelled.
         timeout-minutes: 20
