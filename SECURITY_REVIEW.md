@@ -13,8 +13,6 @@
 
 구체적인 공격 입력·경로와 실제 보안 영향(공격 시나리오), 그리고 저장소에서 실제로 읽은 소스의 `file:line` 근거를 댈 수 있는 취약점만 낸다. 방어 강화 제안이나 Nit은 내지 않는다.
 
-Important/Nit 2단계 체계에서 이 파일을 포함(`@SECURITY_REVIEW.md`)해 사용할 때는 아래 모든 보안 취약점을 **Important**로 보고한다.
-
 - **Critical**: 원격 코드 실행(RCE), CI 워크플로 스크립트 주입·토큰 탈취, 실제 시크릿·프라이빗 키 노출, 임의 파일 읽기/쓰기, 인증 우회
 - **High**: XSS(`dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `document.write`, `javascript:`/`data:`/`vbscript:` URL, SVG·스타일 주입), `eval`/`new Function`, SSRF, 오픈 리다이렉트, 권한 상승, 프로토타입 오염(`__proto__`, `constructor`, `prototype`), 공급망 악성 스크립트·의존성 변조, `postMessage` origin·메시지 스키마 미검증으로 인한 민감 동작 실행
 - **Medium**: 신뢰할 수 없는 입력에 대한 ReDoS, 클라이언트 번들로의 비공개 설정·내부 정보 유출, 경계 입력 검증 누락으로 보안 가드가 우회되는 경우
