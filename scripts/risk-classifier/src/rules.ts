@@ -61,7 +61,8 @@ export interface PolicyRule {
     tier: RiskTier;
     name: string;
     globs: readonly string[];
-    matchers: readonly RegExp[];
+    includes: readonly RegExp[];
+    excludes: readonly RegExp[];
 }
 
 export interface RiskPolicy {
@@ -220,11 +221,26 @@ export function parseRiskPolicy(markdown: string): RiskPolicy {
         }
 
         const globs = parseGlobListCell(globsCell, nameCell);
+        const includes: RegExp[] = [];
+        const excludes: RegExp[] = [];
+        for (const glob of globs) {
+            if (glob.startsWith('!')) {
+                excludes.push(globToRegExp(glob.slice(1)));
+            } else {
+                includes.push(globToRegExp(glob));
+            }
+        }
+        if (includes.length === 0) {
+            throw new Error(
+                `RISK_POLICY.md rule "${nameCell}" must have at least one positive glob pattern`,
+            );
+        }
         rules.push({
             tier: tierCell === '0' ? 0 : 1,
             name: nameCell,
             globs,
-            matchers: globs.map(globToRegExp),
+            includes,
+            excludes,
         });
     }
 
@@ -320,8 +336,10 @@ export function evaluatePaths(
             return;
         }
 
-        const matchedRule = policy.rules.find((rule) =>
-            rule.matchers.some((matcher) => matcher.test(normalized)),
+        const matchedRule = policy.rules.find(
+            (rule) =>
+                rule.includes.some((matcher) => matcher.test(normalized)) &&
+                !rule.excludes.some((matcher) => matcher.test(normalized)),
         );
         if (matchedRule) {
             if (matchedRule.tier === 1) {

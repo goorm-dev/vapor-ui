@@ -263,12 +263,28 @@ describe('globToRegExp & parseRiskPolicy', () => {
         expect(() => globToRegExp('packages/unmatched}')).toThrow();
     });
 
-    it('loads the repository RISK_POLICY.md and rejects malformed policy documents', () => {
+    it('loads the repository RISK_POLICY.md with contiguous Tier 1 then Tier 0 blocks and rejects malformed policies', () => {
         const policy = loadRiskPolicy();
         expect(policy.rules.length).toBeGreaterThan(10);
         expect(policy.llmGuide).toContain('Tier 1');
 
+        const firstTier0Index = policy.rules.findIndex((rule) => rule.tier === 0);
+        expect(firstTier0Index).toBeGreaterThan(0);
+        expect(policy.rules.slice(0, firstTier0Index).every((rule) => rule.tier === 1)).toBe(true);
+        expect(policy.rules.slice(firstTier0Index).every((rule) => rule.tier === 0)).toBe(true);
+
         expect(() => parseRiskPolicy('# Missing sections')).toThrow('## 경로 규칙');
+        expect(() =>
+            parseRiskPolicy(`
+## 경로 규칙
+| Tier | 규칙명 | 경로 패턴 (glob) |
+| --- | --- | --- |
+| 1 | exclude-only | \`!docs/**\` |
+
+## LLM 판정 기준
+guide
+`),
+        ).toThrow('positive glob');
         expect(() =>
             parseRiskPolicy(`
 ## 경로 규칙

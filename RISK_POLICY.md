@@ -11,34 +11,34 @@
 - Tier 1 파일이 없고 모든 변경 파일이 Tier 0 규칙에 일치하면 LLM 호출 없이 `risk: tier-0`로 확정한다.
 - Tier 1 파일이 없으면서 어느 규칙에도 일치하지 않는 파일이 1개 이상 있으면 LLM이 diff를 검토해 판정한다.
 
-| Tier | 규칙명                    | 경로 패턴 (glob)                                                                                            |
-| ---- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 1    | risk-policy               | `RISK_POLICY.md`                                                                                            |
-| 1    | review-guide              | `**/REVIEW.md`, `**/SECURITY_REVIEW.md`, `**/CLAUDE.md`                                                     |
-| 1    | agent-config              | `.claude/**`, `.gemini/**`, `skills/**`                                                                     |
-| 1    | changeset                 | `.changeset/**`                                                                                             |
-| 1    | package-manifest          | `**/package.json`                                                                                           |
-| 1    | tsconfig                  | `**/tsconfig.json`, `**/tsconfig.*.json`                                                                    |
-| 1    | tooling-config            | `**/{vitest,vite,playwright,next,postcss,eslint,rolldown,jest,source}.config.*`                             |
-| 1    | plugin-manifest           | `**/manifest.json`                                                                                          |
-| 1    | build-script              | `**/build.mjs`                                                                                              |
-| 1    | vercel-config             | `**/vercel.json`                                                                                            |
-| 1    | test-utils                | `packages/test-utils/**`                                                                                    |
-| 0    | docs                      | `docs/**`                                                                                                   |
-| 0    | readme                    | `**/README.md`, `**/README.*.md`                                                                            |
-| 0    | contributing              | `CONTRIBUTING.md`, `CONTRIBUTING.*.md`                                                                      |
-| 0    | code-of-conduct           | `CODE_OF_CONDUCT.md`                                                                                        |
-| 0    | website-content           | `apps/website/content/**`                                                                                   |
-| 0    | package-tests-and-stories | `packages/*/**/*.test.{ts,tsx,js,jsx,mjs,cjs}`, `packages/*/**/*.stories.{ts,tsx,js,jsx}`                   |
-| 0    | package-test-dirs         | `packages/*/**/__tests__/**`, `packages/*/**/__snapshots__/**`                                              |
-| 0    | storybook-vrt-screenshots | `apps/storybook/__tests__/screenshots/**`                                                                   |
-| 1    | package-source            | `packages/**`                                                                                               |
-| 1    | scripts                   | `scripts/**`                                                                                                |
-| 1    | github-ci                 | `.github/workflows/**`, `.github/composite/**`                                                              |
-| 1    | github-governance         | `.github/CODEOWNERS`, `.github/renovate.json`, `.github/labeler.yml`                                        |
-| 1    | website-app               | `apps/website/src/**`, `apps/website/scripts/**`                                                            |
-| 1    | storybook-infra           | `apps/storybook/.storybook/**`, `apps/storybook/__tests__/regressions.test.ts`                              |
-| 1    | workspace-infra           | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `.husky/**`, `**/turbo.json`, `**/{vitest,jest}.setup.*` |
+| Tier | 규칙명                    | 경로 패턴 (glob)                                                                                                                                                                                                                   |
+| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | risk-policy               | `RISK_POLICY.md`                                                                                                                                                                                                                   |
+| 1    | review-guide              | `**/REVIEW.md`, `**/SECURITY_REVIEW.md`, `**/CLAUDE.md`                                                                                                                                                                            |
+| 1    | agent-config              | `.claude/**`, `.gemini/**`, `skills/**`                                                                                                                                                                                            |
+| 1    | changeset                 | `.changeset/**`                                                                                                                                                                                                                    |
+| 1    | package-manifest          | `**/package.json`                                                                                                                                                                                                                  |
+| 1    | tsconfig                  | `**/tsconfig.json`, `**/tsconfig.*.json`                                                                                                                                                                                           |
+| 1    | tooling-config            | `**/{vitest,vite,playwright,next,postcss,eslint,rolldown,jest,source}.config.*`                                                                                                                                                    |
+| 1    | plugin-manifest           | `**/manifest.json`                                                                                                                                                                                                                 |
+| 1    | build-script              | `**/build.mjs`                                                                                                                                                                                                                     |
+| 1    | vercel-config             | `**/vercel.json`                                                                                                                                                                                                                   |
+| 1    | test-utils                | `packages/test-utils/**`                                                                                                                                                                                                           |
+| 1    | package-source            | `packages/**`, `!packages/*/**/*.test.{ts,tsx,js,jsx,mjs,cjs}`, `!packages/*/**/*.stories.{ts,tsx,js,jsx}`, `!packages/*/**/__tests__/**`, `!packages/*/**/__snapshots__/**`, `!packages/**/README.md`, `!packages/**/README.*.md` |
+| 1    | scripts                   | `scripts/**`                                                                                                                                                                                                                       |
+| 1    | github-ci                 | `.github/workflows/**`, `.github/composite/**`                                                                                                                                                                                     |
+| 1    | github-governance         | `.github/CODEOWNERS`, `.github/renovate.json`, `.github/labeler.yml`                                                                                                                                                               |
+| 1    | website-app               | `apps/website/src/**`, `apps/website/scripts/**`                                                                                                                                                                                   |
+| 1    | storybook-infra           | `apps/storybook/.storybook/**`, `apps/storybook/__tests__/regressions.test.ts`                                                                                                                                                     |
+| 1    | workspace-infra           | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `.husky/**`, `**/turbo.json`, `**/{vitest,jest}.setup.*`                                                                                                                        |
+| 0    | docs                      | `docs/**`                                                                                                                                                                                                                          |
+| 0    | readme                    | `**/README.md`, `**/README.*.md`                                                                                                                                                                                                   |
+| 0    | contributing              | `CONTRIBUTING.md`, `CONTRIBUTING.*.md`                                                                                                                                                                                             |
+| 0    | code-of-conduct           | `CODE_OF_CONDUCT.md`                                                                                                                                                                                                               |
+| 0    | website-content           | `apps/website/content/**`                                                                                                                                                                                                          |
+| 0    | package-tests-and-stories | `packages/*/**/*.test.{ts,tsx,js,jsx,mjs,cjs}`, `packages/*/**/*.stories.{ts,tsx,js,jsx}`                                                                                                                                          |
+| 0    | package-test-dirs         | `packages/*/**/__tests__/**`, `packages/*/**/__snapshots__/**`                                                                                                                                                                     |
+| 0    | storybook-vrt-screenshots | `apps/storybook/__tests__/screenshots/**`                                                                                                                                                                                          |
 
 ## LLM 판정 기준
 
