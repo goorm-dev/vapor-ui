@@ -13,8 +13,10 @@ import {
     changedFiles,
     chunkPrompt,
     classifyLocations,
+    createGuideReader,
     formatGuides,
     guideFiles,
+    includeSkippedNote,
     mapLimit,
     mergeFindings,
     numberDiff,
@@ -159,24 +161,17 @@ async function reviewDiff(
     // One deadline for the whole run, shared by every call.
     const abortController = timeoutController(TIMEOUT_MS);
     const schema = buildSchema(profile);
-    const guideCache = new Map<string, string | null>();
-    const readGuide = (file: string): string | null => {
-        if (!guideCache.has(file)) {
-            guideCache.set(
-                file,
-                guideRef !== undefined
-                    ? readGuideAtRef(guideRef, file, ROOT)
-                    : readGuideFromDisk(file, ROOT),
-            );
-        }
-        return guideCache.get(file) ?? null;
-    };
+    const guideReader = createGuideReader(profile.guideFilename, (file) =>
+        guideRef !== undefined
+            ? readGuideAtRef(guideRef, file, ROOT)
+            : readGuideFromDisk(file, ROOT),
+    );
     const guideText = (chunk: string, name?: string) =>
         formatGuides(
             guideFiles(changedFiles(chunk), profile.guideFilename).filter(
                 (file) => !name || basename(file) === name,
             ),
-            readGuide,
+            guideReader.read,
         );
 
     const guidesFor = (diff: string) => ({
@@ -276,6 +271,7 @@ async function reviewDiff(
     const failedNames = [...new Set(failed.map(({ name }) => name))];
     const notes = [
         skippedNote(skipped),
+        includeSkippedNote(guideReader.skipped()),
         failedNames.length
             ? `일부 관점(${failedNames.join(', ')})의 리뷰가 실패해 결과에서 빠졌습니다.`
             : '',

@@ -672,6 +672,306 @@ export function readGuideFromDisk(file: string, root: string): string | null {
     }
 }
 
+export const MAX_GUIDE_INCLUDES = 8;
+export const MAX_SKILL_BYTES = 30_000;
+export const MAX_GUIDE_TOTAL_BYTES = 150_000;
+
+export type IncludeSkipReason =
+    'missing-skill' | 'limit-count' | 'limit-bytes' | 'limit-skill-bytes';
+
+export interface SkippedInclude {
+    target: string;
+    reason: IncludeSkipReason;
+}
+
+export interface ExpandedGuide {
+    content: string;
+    included: string[];
+    skipped: SkippedInclude[];
+}
+
+type HtmlBlockTag = 'pre' | 'script' | 'style' | 'textarea';
+
+type BlockState =
+    | { kind: 'none' }
+    | { kind: 'fence'; char: '`' | '~'; length: number }
+    | { kind: 'comment' }
+    | { kind: 'html'; tag: HtmlBlockTag };
+
+const FENCE_OPEN_RE = /^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$/;
+const FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
+const HTML_OPEN_OR_CODE_RE = /(`+)|(<!--)|<(pre|script|style|textarea)(?=[\s/>]|$)/gi;
+const HTML_CLOSE_RE: Record<HtmlBlockTag, RegExp> = {
+    pre: /<\/pre\s*>/gi,
+    script: /<\/script\s*>/gi,
+    style: /<\/style\s*>/gi,
+    textarea: /<\/textarea\s*>/gi,
+};
+const STANDALONE_AT_RE = /^@([^\s\0]+)$/;
+const SKILL_PATH_RE = /^\.claude\/skills\/([^/\s\\]+)\/SKILL\.md$/;
+const FRONTMATTER_RE = /^---\r?\n(?:[\s\S]*?\r?\n)?---(?:\r?\n|$)/;
+
+function isClosingFence(line: string, char: '`' | '~', minLength: number): boolean {
+    const match = FENCE_CLOSE_RE.exec(line);
+    return match !== null && match[1][0] === char && match[1].length >= minLength;
+}
+
+function advanceHtmlState(line: string, initial: BlockState): BlockState {
+    let state = initial;
+    let pos = 0;
+
+    while (pos < line.length) {
+        if (state.kind === 'comment') {
+            const end = line.indexOf('-->', pos);
+            if (end === -1) return state;
+            pos = end + 3;
+            state = { kind: 'none' };
+            continue;
+        }
+
+        if (state.kind === 'html') {
+            const closeRe = HTML_CLOSE_RE[state.tag];
+            closeRe.lastIndex = pos;
+            const closeMatch = closeRe.exec(line);
+            if (!closeMatch) return state;
+            pos = closeMatch.index + closeMatch[0].length;
+            state = { kind: 'none' };
+            continue;
+        }
+
+        HTML_OPEN_OR_CODE_RE.lastIndex = pos;
+        const match = HTML_OPEN_OR_CODE_RE.exec(line);
+        if (!match) return state;
+
+        if (match[1]) {
+            const ticks = match[1];
+            const afterOpen = match.index + ticks.length;
+            let searchPos = afterOpen;
+            let closedAt = -1;
+            while (searchPos < line.length) {
+                const idx = line.indexOf(ticks, searchPos);
+                if (idx === -1) break;
+                const beforeOk = idx === afterOpen || line[idx - 1] !== '`';
+                const afterIdx = idx + ticks.length;
+                const afterOk = afterIdx === line.length || line[afterIdx] !== '`';
+                if (beforeOk && afterOk) {
+                    closedAt = afterIdx;
+                    break;
+                }
+                searchPos = idx + 1;
+            }
+            pos = closedAt !== -1 ? closedAt : afterOpen;
+            continue;
+        }
+
+        if (match[2]) {
+            state = { kind: 'comment' };
+            pos = match.index + 4;
+            continue;
+        }
+
+        const tag = match[3].toLowerCase() as HtmlBlockTag;
+        const gt = line.indexOf('>', match.index + match[0].length);
+        if (gt === -1) return { kind: 'html', tag };
+        if (line[gt - 1] === '/') {
+            pos = gt + 1;
+            continue;
+        }
+        state = { kind: 'html', tag };
+        pos = gt + 1;
+    }
+
+    return state;
+}
+
+function isSkillPath(target: string): boolean {
+    const match = SKILL_PATH_RE.exec(target);
+    return match !== null && match[1] !== '.' && match[1] !== '..';
+}
+
+function isRootAdjacentFile(target: string, rootFilename: string): boolean {
+    return (
+        !target.includes('/') &&
+        !target.includes('\\') &&
+        target !== '.' &&
+        target !== '..' &&
+        target !== rootFilename
+    );
+}
+
+/**
+ * Expands 1-level `@` includes in a root guide (`REVIEW.md` or `SECURITY_REVIEW.md`),
+ * following Claude Code Review's `code-review-customize` specification.
+ */
+export function expandRootGuide(
+    content: string,
+    rootFilename: string,
+    readFile: (file: string) => string | null,
+): ExpandedGuide {
+    const rawLines = content.split('\n');
+    const lineBytes = rawLines.map((rawLine) => Buffer.byteLength(rawLine, 'utf8'));
+    const suffixBytes = new Array<number>(rawLines.length).fill(0);
+    for (let i = rawLines.length - 2; i >= 0; i--) {
+        suffixBytes[i] =
+            lineBytes[i + 1] + (i + 1 < rawLines.length - 1 ? 1 + suffixBytes[i + 1] : 0);
+    }
+
+    const outputLines: string[] = [];
+    let emittedBytes = 0;
+    const emitLine = (text: string) => {
+        emittedBytes += (outputLines.length > 0 ? 1 : 0) + Buffer.byteLength(text, 'utf8');
+        outputLines.push(text);
+    };
+    const totalBytesWith = (inserted: string, index: number): number => {
+        const hasSuffix = index < rawLines.length - 1;
+        const withInserted =
+            emittedBytes + (outputLines.length > 0 ? 1 : 0) + Buffer.byteLength(inserted, 'utf8');
+        return withInserted + (hasSuffix ? 1 + suffixBytes[index] : 0);
+    };
+
+    let state: BlockState = { kind: 'none' };
+    const included: string[] = [];
+    const includedRootFiles = new Set<string>();
+    const skipped: SkippedInclude[] = [];
+    let slotsUsed = 0;
+
+    for (let i = 0; i < rawLines.length; i++) {
+        const rawLine = rawLines[i];
+        const line = rawLine.replace(/\r$/, '');
+
+        if (state.kind === 'fence') {
+            if (isClosingFence(line, state.char, state.length)) {
+                state = { kind: 'none' };
+            }
+            emitLine(rawLine);
+            continue;
+        }
+
+        if (state.kind !== 'none') {
+            state = advanceHtmlState(line, state);
+            emitLine(rawLine);
+            continue;
+        }
+
+        const fenceMatch = FENCE_OPEN_RE.exec(line);
+        if (fenceMatch) {
+            const marker = fenceMatch[1] ?? fenceMatch[2];
+            state = { kind: 'fence', char: marker[0] as '`' | '~', length: marker.length };
+            emitLine(rawLine);
+            continue;
+        }
+
+        const atMatch = STANDALONE_AT_RE.exec(line);
+        if (atMatch) {
+            const target = atMatch[1];
+
+            if (isSkillPath(target)) {
+                if (slotsUsed >= MAX_GUIDE_INCLUDES) {
+                    skipped.push({ target, reason: 'limit-count' });
+                    continue;
+                }
+                const raw = readFile(target);
+                if (raw === null) {
+                    skipped.push({ target, reason: 'missing-skill' });
+                    continue;
+                }
+                if (Buffer.byteLength(raw, 'utf8') > MAX_SKILL_BYTES) {
+                    skipped.push({ target, reason: 'limit-skill-bytes' });
+                    continue;
+                }
+                const body = raw.replace(FRONTMATTER_RE, '').replace(/\r?\n$/, '');
+                if (totalBytesWith(body, i) >= MAX_GUIDE_TOTAL_BYTES) {
+                    skipped.push({ target, reason: 'limit-bytes' });
+                    continue;
+                }
+                emitLine(body);
+                slotsUsed++;
+                included.push(target);
+                continue;
+            }
+
+            if (isRootAdjacentFile(target, rootFilename)) {
+                const raw = readFile(target);
+                if (raw !== null) {
+                    const alreadyIncluded = includedRootFiles.has(target);
+                    if (!alreadyIncluded && slotsUsed >= MAX_GUIDE_INCLUDES) {
+                        skipped.push({ target, reason: 'limit-count' });
+                        continue;
+                    }
+                    const body = raw.replace(/\r?\n$/, '');
+                    if (totalBytesWith(body, i) >= MAX_GUIDE_TOTAL_BYTES) {
+                        skipped.push({ target, reason: 'limit-bytes' });
+                        continue;
+                    }
+                    emitLine(body);
+                    if (!alreadyIncluded) {
+                        includedRootFiles.add(target);
+                        slotsUsed++;
+                        included.push(target);
+                    }
+                    continue;
+                }
+            }
+        }
+
+        state = advanceHtmlState(line, state);
+        emitLine(rawLine);
+    }
+
+    return { content: outputLines.join('\n'), included, skipped };
+}
+
+const INCLUDE_SKIP_REASON_LABEL: Record<IncludeSkipReason, string> = {
+    'missing-skill': '스킬 파일 없음',
+    'limit-count': '포함 개수 한도 초과',
+    'limit-bytes': '전체 크기 한도 초과',
+    'limit-skill-bytes': '스킬 크기 한도 초과',
+};
+
+/** The note for root guide `@` includes that `expandRootGuide` skipped. */
+export function includeSkippedNote(skipped: readonly SkippedInclude[]): string {
+    if (skipped.length === 0) return '';
+    const shown = skipped
+        .slice(0, 10)
+        .map(({ target, reason }) => `\`${target}\`(${INCLUDE_SKIP_REASON_LABEL[reason]})`)
+        .join(', ');
+    const rest = skipped.length > 10 ? ` 외 ${skipped.length - 10}개` : '';
+    return `가이드 \`@include\` ${skipped.length}건 생략: ${shown}${rest}.`;
+}
+
+/**
+ * Builds a cached guide reader for one review run: expands `@` includes once for the root
+ * `guideFilename` (`REVIEW.md` or `SECURITY_REVIEW.md`) and leaves `CLAUDE.md` and subdirectory
+ * guides untouched.
+ */
+export function createGuideReader(
+    guideFilename: string,
+    readRaw: (file: string) => string | null,
+): {
+    read: (file: string) => string | null;
+    skipped: () => readonly SkippedInclude[];
+} {
+    const rawCache = new Map<string, string | null>();
+    const readCached = (file: string): string | null => {
+        if (!rawCache.has(file)) rawCache.set(file, readRaw(file));
+        return rawCache.get(file) ?? null;
+    };
+    let expanded: ExpandedGuide | null | undefined;
+    return {
+        read: (file: string): string | null => {
+            if (file === guideFilename) {
+                if (expanded === undefined) {
+                    const raw = readCached(file);
+                    expanded = raw !== null ? expandRootGuide(raw, file, readCached) : null;
+                }
+                return expanded?.content ?? null;
+            }
+            return readCached(file);
+        },
+        skipped: () => expanded?.skipped ?? [],
+    };
+}
+
 export function formatGuides(
     files: readonly string[],
     readFile: (file: string) => string | null,
