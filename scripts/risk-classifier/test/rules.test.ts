@@ -161,6 +161,23 @@ describe('evaluatePaths', () => {
         const result = evaluatePaths([{ filename: 'docs/../packages/core/src/index.ts' }]);
         expect(result.floor).toBe(1);
     });
+
+    it('includes triggering file paths grouped by rule in the escalation reason', () => {
+        const result = evaluatePaths([
+            { filename: '.github/workflows/labeler.yml' },
+            { filename: 'packages/core/src/a.ts' },
+            { filename: 'packages/core/src/b.ts' },
+            { filename: 'packages/core/src/c.ts' },
+            { filename: 'CLAUDE.md' },
+        ]);
+        expect(result.floor).toBe(1);
+        if (result.floor === 1) {
+            expect(result.reason).toContain(
+                'outside Tier 0 allowlist [.github/workflows/labeler.yml, packages/core/src/a.ts, packages/core/src/b.ts, +1 more]',
+            );
+            expect(result.reason).toContain('explicit Tier 1 deny rule (claude-guide) [CLAUDE.md]');
+        }
+    });
 });
 
 describe('parseCodeowners', () => {

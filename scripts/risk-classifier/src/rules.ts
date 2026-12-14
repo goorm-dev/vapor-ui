@@ -104,6 +104,15 @@ export function normalizePath(raw: string): string | null {
     return stripped;
 }
 
+const MAX_FILES_PER_REASON = 3;
+
+function formatReasonFiles(files: readonly string[]): string {
+    const preview = files.slice(0, MAX_FILES_PER_REASON).join(', ');
+    return files.length > MAX_FILES_PER_REASON
+        ? `${preview}, +${files.length - MAX_FILES_PER_REASON} more`
+        : preview;
+}
+
 export function evaluatePaths(files: readonly ChangedFile[]): PathEvaluation {
     if (files.length === 0) {
         return {
@@ -115,27 +124,35 @@ export function evaluatePaths(files: readonly ChangedFile[]): PathEvaluation {
 
     const matchedSet = new Set<string>();
     const escalatedSet = new Set<string>();
-    const escalationReasons = new Set<string>();
+    const filesByReason = new Map<string, string[]>();
+
+    const recordEscalation = (path: string, reason: string) => {
+        if (escalatedSet.has(path)) return;
+        escalatedSet.add(path);
+        const bucket = filesByReason.get(reason);
+        if (bucket) {
+            bucket.push(path);
+        } else {
+            filesByReason.set(reason, [path]);
+        }
+    };
 
     const inspectPath = (rawPath: string) => {
         const normalized = normalizePath(rawPath);
         if (normalized === null) {
-            escalatedSet.add(rawPath);
-            escalationReasons.add('invalid or unsafe path');
+            recordEscalation(rawPath, 'invalid or unsafe path');
             return;
         }
 
         const denyRule = TIER_1_DENY_RULES.find((rule) => rule.pattern.test(normalized));
         if (denyRule) {
-            escalatedSet.add(normalized);
-            escalationReasons.add(`explicit Tier 1 deny rule (${denyRule.name})`);
+            recordEscalation(normalized, `explicit Tier 1 deny rule (${denyRule.name})`);
             return;
         }
 
         const allowRule = TIER_0_ALLOW_RULES.find((rule) => rule.pattern.test(normalized));
         if (!allowRule) {
-            escalatedSet.add(normalized);
-            escalationReasons.add('outside Tier 0 allowlist');
+            recordEscalation(normalized, 'outside Tier 0 allowlist');
             return;
         }
 
@@ -151,7 +168,9 @@ export function evaluatePaths(files: readonly ChangedFile[]): PathEvaluation {
 
     if (escalatedSet.size > 0) {
         const escalatedFiles = [...escalatedSet];
-        const details = [...escalationReasons].join(', ');
+        const details = [...filesByReason.entries()]
+            .map(([reason, paths]) => `${reason} [${formatReasonFiles(paths)}]`)
+            .join('; ');
         return {
             floor: 1,
             escalatedFiles,
