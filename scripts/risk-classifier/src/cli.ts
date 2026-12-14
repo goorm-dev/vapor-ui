@@ -2,11 +2,13 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import {
+    type CommitStatusPayload,
     type GateDecision,
     REQUIRED_AI_REVIEW_CHECKS,
     evaluateGate,
     getLatestDecisiveReviews,
     hasPendingAiReviewChecks,
+    toGateCommitStatus,
 } from './gate';
 import {
     createGitHubApi,
@@ -21,6 +23,7 @@ import {
     fetchPrReviews,
     hasWritePermission,
     listOpenPrs,
+    postCommitStatus,
     syncRiskLabel,
 } from './github';
 import { type ClassificationResult, classifyPr } from './llm';
@@ -43,7 +46,7 @@ const AI_CHECK_STARTUP_GRACE_MS = 60_000;
 const USAGE = `Usage:
   risk-classifier classify (--files <json-file> | --name-status-z <path>) --diff <diff-file> [--policy <path>] [--out <json-file>] [--model <model>]
   risk-classifier apply-label <classification-json> --repo <owner/repo> --pr <n> [--summary <path>] [--dry-run]
-  risk-classifier gate --repo <owner/repo> --pr <n> [--codeowners <path>] [--policy <path>] [--wait-ai-reviews-ms <ms>] [--poll-interval-ms <ms>] [--summary <path>]
+  risk-classifier gate --repo <owner/repo> --pr <n> [--codeowners <path>] [--policy <path>] [--wait-ai-reviews-ms <ms>] [--poll-interval-ms <ms>] [--status-context <name>] [--target-url <url>] [--summary <path>]
   risk-classifier audit --repo <owner/repo> [--policy <path>] [--apply] [--concurrency <n>] [--out <path>] [--model <model>]`;
 
 function requireRepo(repo: string | undefined): string {
@@ -136,8 +139,13 @@ function formatClassificationSummary(
     return lines.join('\n');
 }
 
-function formatGateSummary(pr: number, headSha: string, decision: GateDecision): string {
-    const badge = decision.passed ? 'PASS' : 'BLOCKED';
+function formatGateSummary(
+    pr: number,
+    headSha: string,
+    decision: GateDecision,
+    commitStatus?: CommitStatusPayload,
+): string {
+    const badge = decision.passed ? 'PASS' : 'PENDING';
     const tierText = decision.tier === null ? 'N/A (bot)' : `Tier ${decision.tier}`;
     const lines = [
         `### Approval Policy Gate (PR #${pr})`,
@@ -145,6 +153,11 @@ function formatGateSummary(pr: number, headSha: string, decision: GateDecision):
         '| Field | Value |',
         '| --- | --- |',
         `| Result | **${badge}** (\`${decision.status}\`) |`,
+        ...(commitStatus
+            ? [
+                  `| Commit Status | \`${escapeMarkdownCell(commitStatus.context)}\` → \`${commitStatus.state}\` |`,
+              ]
+            : []),
         `| Effective Tier | ${tierText}${decision.tierSource ? ` (\`${decision.tierSource}\`)` : ''} |`,
         `| Head SHA | \`${headSha.slice(0, 7)}\` |`,
         `| Approvers | ${decision.approvers.length ? decision.approvers.map((u) => `@${u}`).join(', ') : '-'} |`,
@@ -293,6 +306,8 @@ async function runGate(values: {
     policy?: string;
     'wait-ai-reviews-ms'?: string;
     'poll-interval-ms'?: string;
+    'status-context'?: string;
+    'target-url'?: string;
     summary?: string;
 }): Promise<void> {
     const repo = requireRepo(values.repo);
@@ -304,6 +319,8 @@ async function runGate(values: {
         DEFAULT_POLL_INTERVAL_MS,
         100,
     );
+    const statusContext = values['status-context']?.trim() || undefined;
+    const targetUrl = values['target-url']?.trim() || undefined;
     const api = createGitHubApi(requireGitHubToken());
 
     const prInfo = await fetchPr(repo, pr, api);
@@ -319,8 +336,17 @@ async function runGate(values: {
             codeowners: new Set(),
             writePermissionUsers: new Set(),
         });
+        const commitStatus = statusContext
+            ? toGateCommitStatus(decision, { context: statusContext, targetUrl })
+            : undefined;
+        if (commitStatus) {
+            await postCommitStatus(repo, prInfo.headSha, commitStatus, api);
+        }
         console.log(JSON.stringify(decision, null, 2));
-        appendSummary(values.summary, formatGateSummary(pr, prInfo.headSha, decision));
+        appendSummary(
+            values.summary,
+            formatGateSummary(pr, prInfo.headSha, decision, commitStatus),
+        );
         return;
     }
 
@@ -386,6 +412,7 @@ async function runGate(values: {
     ) {
         const startedAt = Date.now();
         let checks = await fetchCheckRuns(repo, prInfo.headSha, api);
+        let postedWaitingStatus = false;
 
         while (waitMs > 0) {
             const elapsed = Date.now() - startedAt;
@@ -399,6 +426,21 @@ async function runGate(values: {
                 )
             ) {
                 break;
+            }
+            if (statusContext && !postedWaitingStatus) {
+                await postCommitStatus(
+                    repo,
+                    prInfo.headSha,
+                    {
+                        state: 'pending',
+                        context: statusContext,
+                        description:
+                            'Waiting for AI Code Review and AI Security Review checks to complete.',
+                        ...(targetUrl ? { targetUrl } : {}),
+                    },
+                    api,
+                );
+                postedWaitingStatus = true;
             }
             const delay = Math.min(pollIntervalMs, waitMs - elapsed);
             console.error(
@@ -415,12 +457,18 @@ async function runGate(values: {
         });
     }
 
+    const commitStatus = statusContext
+        ? toGateCommitStatus(decision, { context: statusContext, targetUrl })
+        : undefined;
+    if (commitStatus) {
+        await postCommitStatus(repo, prInfo.headSha, commitStatus, api);
+    }
+
     console.log(JSON.stringify(decision, null, 2));
-    appendSummary(values.summary, formatGateSummary(pr, prInfo.headSha, decision));
+    appendSummary(values.summary, formatGateSummary(pr, prInfo.headSha, decision, commitStatus));
 
     if (!decision.passed) {
-        console.error(`Approval Policy Gate BLOCKED: ${decision.reason}`);
-        process.exitCode = 1;
+        console.error(`Approval Policy Gate PENDING: ${decision.reason}`);
     }
 }
 
@@ -560,6 +608,8 @@ async function main(): Promise<void> {
             policy: { type: 'string' },
             'wait-ai-reviews-ms': { type: 'string' },
             'poll-interval-ms': { type: 'string' },
+            'status-context': { type: 'string' },
+            'target-url': { type: 'string' },
             concurrency: { type: 'string' },
             'dry-run': { type: 'boolean' },
             apply: { type: 'boolean' },

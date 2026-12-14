@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    APPROVAL_GATE_STATUS_CONTEXT,
     type AiReviewStatus,
     type GateInput,
     evaluateAiReviewChecks,
     evaluateGate,
     getLatestDecisiveReviews,
     hasPendingAiReviewChecks,
+    toGateCommitStatus,
 } from '../src/gate';
 
 const HEAD_SHA = '1111111111111111111111111111111111111111';
@@ -479,5 +481,59 @@ describe('AI review check helpers', () => {
                 60_000,
             ),
         ).toBe(false);
+    });
+});
+
+describe('toGateCommitStatus', () => {
+    it('maps passed decisions (approved and skipped-bot) to commit status success', () => {
+        const approved = evaluateGate(baseInput());
+        expect(toGateCommitStatus(approved)).toEqual({
+            state: 'success',
+            context: APPROVAL_GATE_STATUS_CONTEXT,
+            description: approved.reason,
+        });
+
+        const skippedBot = evaluateGate(
+            baseInput({ author: 'renovate[bot]', authorIsBot: true, labels: [] }),
+        );
+        expect(
+            toGateCommitStatus(skippedBot, {
+                context: 'Custom Gate',
+                targetUrl: 'https://github.com/org/repo/actions/runs/123',
+            }),
+        ).toEqual({
+            state: 'success',
+            context: 'Custom Gate',
+            description: skippedBot.reason,
+            targetUrl: 'https://github.com/org/repo/actions/runs/123',
+        });
+    });
+
+    it('maps blocked decisions (Tier 1 awaiting approval, AI review findings, changes requested) to pending instead of failure', () => {
+        const tier1Waiting = evaluateGate(
+            baseInput({
+                labels: ['risk: tier-1'],
+                changedFiles: [{ filename: 'packages/core/src/button.tsx' }],
+            }),
+        );
+        expect(toGateCommitStatus(tier1Waiting)).toEqual({
+            state: 'pending',
+            context: APPROVAL_GATE_STATUS_CONTEXT,
+            description: tier1Waiting.reason,
+        });
+
+        const changesRequested = evaluateGate(
+            baseInput({
+                reviews: [
+                    {
+                        author: 'maintainer',
+                        state: 'CHANGES_REQUESTED',
+                        commitId: HEAD_SHA,
+                        submittedAt: '2026-01-01T10:00:00Z',
+                    },
+                ],
+            }),
+        );
+        expect(toGateCommitStatus(changesRequested).state).toBe('pending');
     });
 });

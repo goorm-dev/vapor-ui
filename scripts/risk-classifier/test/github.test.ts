@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+    MAX_COMMIT_STATUS_DESCRIPTION_LENGTH,
     createGitHubApi,
     ensureRiskLabels,
     extractBlockingAiFindings,
@@ -15,7 +16,9 @@ import {
     hasWritePermission,
     listOpenPrs,
     parseNextLink,
+    postCommitStatus,
     syncRiskLabel,
+    truncateCommitStatusDescription,
 } from '../src/github';
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -483,5 +486,95 @@ describe('GitHub API client', () => {
             },
         ]);
         expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+
+    it('truncates commit status descriptions cleanly across boundary lengths, whitespace, and non-ASCII characters', () => {
+        expect(truncateCommitStatusDescription('')).toBe('');
+        expect(truncateCommitStatusDescription('   \n\t  ')).toBe('');
+        expect(truncateCommitStatusDescription('Line 1\n\tLine   2')).toBe('Line 1 Line 2');
+
+        const exact = 'a'.repeat(MAX_COMMIT_STATUS_DESCRIPTION_LENGTH);
+        expect(truncateCommitStatusDescription(exact)).toBe(exact);
+
+        const overflow = 'a'.repeat(MAX_COMMIT_STATUS_DESCRIPTION_LENGTH + 1);
+        const truncated = truncateCommitStatusDescription(overflow);
+        expect(truncated).toBe(`${'a'.repeat(MAX_COMMIT_STATUS_DESCRIPTION_LENGTH - 3)}...`);
+        expect(Array.from(truncated)).toHaveLength(MAX_COMMIT_STATUS_DESCRIPTION_LENGTH);
+
+        const nonAscii = `${'가'.repeat(136)}🔴🟠🟡🟢🔵`;
+        const truncatedNonAscii = truncateCommitStatusDescription(nonAscii);
+        expect(truncatedNonAscii).toBe(`${'가'.repeat(136)}🔴...`);
+        expect(Array.from(truncatedNonAscii)).toHaveLength(MAX_COMMIT_STATUS_DESCRIPTION_LENGTH);
+    });
+
+    it('posts commit status with truncated description and optional target_url, and throws on failure', async () => {
+        const fetchFn = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(jsonResponse({ state: 'pending' }, 201))
+            .mockResolvedValueOnce(jsonResponse({ state: 'success' }, 201))
+            .mockResolvedValueOnce(new Response('Forbidden', { status: 403 }));
+        const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
+
+        const longDescription = `Tier 1 PR\n${'x'.repeat(200)}`;
+        await postCommitStatus(
+            'org/repo',
+            'abc1234',
+            {
+                state: 'pending',
+                context: 'Approval Policy Gate',
+                description: longDescription,
+                targetUrl: 'https://github.com/org/repo/actions/runs/99',
+            },
+            api,
+        );
+
+        expect(fetchFn.mock.calls[0][0]).toBe(
+            'https://api.github.com/repos/org/repo/statuses/abc1234',
+        );
+        expect(fetchFn.mock.calls[0][1]?.method).toBe('POST');
+        const firstBody = JSON.parse(String(fetchFn.mock.calls[0][1]?.body)) as Record<
+            string,
+            unknown
+        >;
+        expect(firstBody).toEqual({
+            state: 'pending',
+            context: 'Approval Policy Gate',
+            description: truncateCommitStatusDescription(longDescription),
+            target_url: 'https://github.com/org/repo/actions/runs/99',
+        });
+
+        await postCommitStatus(
+            'org/repo',
+            'abc1234',
+            {
+                state: 'success',
+                context: 'Approval Policy Gate',
+                description: 'Approved',
+            },
+            api,
+        );
+        const secondBody = JSON.parse(String(fetchFn.mock.calls[1][1]?.body)) as Record<
+            string,
+            unknown
+        >;
+        expect(secondBody).toEqual({
+            state: 'success',
+            context: 'Approval Policy Gate',
+            description: 'Approved',
+        });
+        expect('target_url' in secondBody).toBe(false);
+
+        await expect(
+            postCommitStatus(
+                'org/repo',
+                'abc1234',
+                {
+                    state: 'error',
+                    context: 'Approval Policy Gate',
+                    description: 'Failed',
+                },
+                api,
+            ),
+        ).rejects.toThrow('403');
     });
 });

@@ -19,6 +19,16 @@ export interface ReviewEntry {
 }
 
 export const REQUIRED_AI_REVIEW_CHECKS = ['AI Code Review', 'AI Security Review'] as const;
+export const APPROVAL_GATE_STATUS_CONTEXT = 'Approval Policy Gate';
+
+export type CommitStatusState = 'pending' | 'success' | 'failure' | 'error';
+
+export interface CommitStatusPayload {
+    state: CommitStatusState;
+    context: string;
+    description: string;
+    targetUrl?: string;
+}
 
 export interface CheckRunSummary {
     name: string;
@@ -364,5 +374,17 @@ export function evaluateGate(input: GateInput): GateDecision {
         failedAiChecks: [],
         blockingAiFindings: [],
         reason: `Tier 1 PR requires at least 1 CODEOWNERS approval on HEAD (${shortSha}). ${tierReason}`,
+    };
+}
+
+export function toGateCommitStatus(
+    decision: GateDecision,
+    options: { context?: string; targetUrl?: string } = {},
+): CommitStatusPayload {
+    return {
+        state: decision.passed ? 'success' : 'pending',
+        context: options.context ?? APPROVAL_GATE_STATUS_CONTEXT,
+        description: decision.reason,
+        ...(options.targetUrl ? { targetUrl: options.targetUrl } : {}),
     };
 }

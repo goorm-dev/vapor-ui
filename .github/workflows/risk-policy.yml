@@ -94,16 +94,21 @@ jobs:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     approval-gate:
-        name: Approval Policy Gate
+        # Keep job name distinct from the "Approval Policy Gate" commit status context
+        # so the workflow job only fails on execution errors while the commit status
+        # reports `pending` (waiting) or `success` for Ruleset merge gating.
+        name: Evaluate Approval Gate
         needs: [classify]
         permissions:
             checks: read
             contents: read
             pull-requests: read
+            statuses: write
         if: >-
             always() &&
             !cancelled() &&
             !github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
             github.actor != 'vapor-ui' &&
             !(
                 github.event_name == 'pull_request' &&
@@ -131,9 +136,31 @@ jobs:
             - name: Evaluate approval gate
               run: >-
                   pnpm --silent --filter @repo/risk-classifier gate
-                  --repo "${{ github.repository }}"
-                  --pr "${{ github.event.pull_request.number }}"
+                  --repo "$REPO"
+                  --pr "$PR_NUMBER"
                   --wait-ai-reviews-ms 1080000
+                  --status-context "Approval Policy Gate"
+                  --target-url "$TARGET_URL"
                   --summary "$GITHUB_STEP_SUMMARY"
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  REPO: ${{ github.repository }}
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+                  TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            - name: Report error status on failure
+              if: failure()
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  REPO: ${{ github.repository }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+                  TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+                  DESCRIPTION: ${{ needs.classify.result == 'failure' && 'Risk classification failed; re-run Risk Policy workflow.' || 'Approval Policy Gate failed to evaluate; check workflow logs.' }}
+              run: |
+                  gh api \
+                    --method POST \
+                    "repos/${REPO}/statuses/${HEAD_SHA}" \
+                    -f state=error \
+                    -f context="Approval Policy Gate" \
+                    -f description="${DESCRIPTION}" \
+                    -f target_url="${TARGET_URL}" || true

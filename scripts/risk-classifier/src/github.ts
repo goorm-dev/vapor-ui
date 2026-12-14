@@ -1,6 +1,7 @@
 import {
     type AiReviewFinding,
     type CheckRunSummary,
+    type CommitStatusPayload,
     type ReviewEntry,
     type ReviewState,
 } from './gate';
@@ -426,6 +427,40 @@ export async function listOpenPrs(repo: string, api: GitHubApi): Promise<PrInfo[
     const url = `${api.apiUrl}/repos/${repo}/pulls?state=open&per_page=100`;
     const rawPrs = await fetchPaginated<RawGitHubPr>(url, api);
     return rawPrs.map(mapPr);
+}
+
+export const MAX_COMMIT_STATUS_DESCRIPTION_LENGTH = 140;
+
+export function truncateCommitStatusDescription(description: string): string {
+    const normalized = description.replace(/\s+/g, ' ').trim();
+    const chars = Array.from(normalized);
+    if (chars.length <= MAX_COMMIT_STATUS_DESCRIPTION_LENGTH) {
+        return normalized;
+    }
+    return `${chars.slice(0, MAX_COMMIT_STATUS_DESCRIPTION_LENGTH - 3).join('')}...`;
+}
+
+export async function postCommitStatus(
+    repo: string,
+    sha: string,
+    status: CommitStatusPayload,
+    api: GitHubApi,
+): Promise<void> {
+    const url = `${api.apiUrl}/repos/${repo}/statuses/${encodeURIComponent(sha)}`;
+    const response = await request(url, api, {
+        method: 'POST',
+        body: {
+            state: status.state,
+            context: status.context,
+            description: truncateCommitStatusDescription(status.description),
+            ...(status.targetUrl ? { target_url: status.targetUrl } : {}),
+        },
+    });
+    if (!response.ok) {
+        throw new Error(
+            `GitHub postCommitStatus(${repo}@${sha}, ${status.context}=${status.state}) failed (${response.status}): ${await response.text()}`,
+        );
+    }
 }
 
 export async function fetchCheckRuns(
