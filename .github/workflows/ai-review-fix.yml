@@ -1,0 +1,103 @@
+name: 'AI Review Auto-Fix'
+
+on:
+    workflow_run:
+        workflows: ['AI Code Review', 'AI Security Review']
+        types: [completed]
+    workflow_dispatch:
+        inputs:
+            pr:
+                description: 'Pull request number to run auto-fix on'
+                required: true
+                type: string
+
+concurrency:
+    group: >-
+        ${{ github.workflow }}-${{
+            github.event_name == 'workflow_dispatch' && inputs.pr ||
+            (
+                github.event.workflow_run.event == 'pull_request' &&
+                github.event.workflow_run.head_repository.full_name == github.repository
+            ) && github.event.workflow_run.head_branch || 'ignored'
+        }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+jobs:
+    auto-fix:
+        name: AI Review Auto-Fix
+        if: >-
+            github.event_name == 'workflow_dispatch' ||
+            (
+                github.event.workflow_run.event == 'pull_request' &&
+                github.event.workflow_run.head_repository.full_name == github.repository
+            )
+        runs-on: ubuntu-latest
+        timeout-minutes: 25
+        permissions:
+            contents: read
+        steps:
+            - name: Checkout default branch
+              uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+
+            - name: Install
+              uses: ./.github/composite/install
+
+            - name: Collect unresolved AI findings
+              id: collect
+              env:
+                  GITHUB_TOKEN: ${{ secrets.VAPOR_BOT_TOKEN }}
+                  REPO: ${{ github.repository }}
+                  EVENT_NAME: ${{ github.event_name }}
+                  INPUT_PR: ${{ inputs.pr }}
+                  HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+                  HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+              run: |
+                  args=(
+                      --repo "$REPO"
+                      --out "$RUNNER_TEMP/collect.json"
+                      --github-output "$GITHUB_OUTPUT"
+                  )
+                  if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+                      args+=(--pr "$INPUT_PR")
+                  else
+                      args+=(--head-branch "$HEAD_BRANCH" --head-sha "$HEAD_SHA")
+                  fi
+                  pnpm --silent --filter @repo/ai-review-fixer collect "${args[@]}"
+
+            - name: Checkout PR head commit
+              if: steps.collect.outputs.should_run == 'true'
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ steps.collect.outputs.head_sha }}
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Install for PR head branch
+              if: steps.collect.outputs.should_run == 'true'
+              uses: ./.github/composite/install
+
+            # No GitHub token here: the fixer agent can read its environment and run shell tools.
+            - name: Fix and verify
+              if: steps.collect.outputs.should_run == 'true'
+              env:
+                  CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+              run: |
+                  pnpm --silent --filter @repo/ai-review-fixer fix \
+                      "$RUNNER_TEMP/collect.json" \
+                      --out "$RUNNER_TEMP/fix.json"
+
+            - name: Apply commits, replies, and resolves
+              if: steps.collect.outputs.should_run == 'true'
+              env:
+                  GITHUB_TOKEN: ${{ secrets.VAPOR_BOT_TOKEN }}
+              run: |
+                  pnpm --silent --filter @repo/ai-review-fixer apply \
+                      "$RUNNER_TEMP/collect.json" \
+                      "$RUNNER_TEMP/fix.json" \
+                      --git-user-name "vapor-ui" \
+                      --git-user-email "vapor-ui@users.noreply.github.com"
