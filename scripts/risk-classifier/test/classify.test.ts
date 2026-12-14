@@ -8,6 +8,7 @@ import {
     classifyPr,
     truncateDiff,
 } from '../src/llm';
+import { loadRiskPolicy } from '../src/rules';
 
 describe('truncateDiff', () => {
     it('leaves diffs within the limit untouched', () => {
@@ -25,8 +26,10 @@ describe('truncateDiff', () => {
 });
 
 describe('prompts', () => {
-    it('includes escalation triggers and prompt-injection defense in Korean system prompt', () => {
-        const prompt = buildClassifierSystemPrompt();
+    it('embeds RISK_POLICY.md LLM guide and prompt-injection defense in Korean system prompt', () => {
+        const policy = loadRiskPolicy();
+        const prompt = buildClassifierSystemPrompt(policy.llmGuide);
+        expect(prompt).toContain('<risk_policy_guide>');
         expect(prompt).toContain('<unclassified_files>');
         expect(prompt).toContain('it.skip');
         expect(prompt).toContain('postMessage');
@@ -108,6 +111,7 @@ describe('classifyPr', () => {
             diff: '+Update checklist wording',
             truncated: false,
             model: DEFAULT_CLASSIFIER_MODEL,
+            llmGuide: loadRiskPolicy().llmGuide,
         });
         expect(result).toEqual({
             tier: 0,
@@ -141,6 +145,7 @@ describe('classifyPr', () => {
             diff: 'x'.repeat(50),
             truncated: true,
             model: 'claude-haiku-5-5',
+            llmGuide: loadRiskPolicy().llmGuide,
         });
         expect(result.tier).toBe(1);
         expect(result.label).toBe('risk: tier-1');

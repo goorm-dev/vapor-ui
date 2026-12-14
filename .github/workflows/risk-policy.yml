@@ -68,12 +68,18 @@ jobs:
                       > "$RUNNER_TEMP/name-status.z"
                   git -c core.quotePath=false diff "${BASE_SHA}...${HEAD_SHA}" \
                       > "$RUNNER_TEMP/pr.diff"
+                  if git cat-file -e "${BASE_SHA}:RISK_POLICY.md" 2>/dev/null; then
+                      git show "${BASE_SHA}:RISK_POLICY.md" > "$RUNNER_TEMP/RISK_POLICY.md"
+                  else
+                      cp RISK_POLICY.md "$RUNNER_TEMP/RISK_POLICY.md"
+                  fi
 
             - name: Classify PR risk
               run: >-
                   pnpm --silent --filter @repo/risk-classifier classify
                   --name-status-z "$RUNNER_TEMP/name-status.z"
                   --diff "$RUNNER_TEMP/pr.diff"
+                  --policy "$RUNNER_TEMP/RISK_POLICY.md"
                   --out "$RUNNER_TEMP/classification.json"
               env:
                   CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

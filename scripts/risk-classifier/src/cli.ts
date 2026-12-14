@@ -6,6 +6,7 @@ import {
     createGitHubApi,
     ensureRiskLabels,
     fetchCodeownersAtRef,
+    fetchFileAtRef,
     fetchPr,
     fetchPrDiff,
     fetchPrFiles,
@@ -17,20 +18,23 @@ import {
 import { type ClassificationResult, classifyPr } from './llm';
 import {
     type ChangedFile,
+    POLICY_FILENAME,
     RISK_LABELS,
     evaluatePaths,
     isBotActor,
+    loadRiskPolicy,
     parseCodeowners,
     parseGitNameStatusZ,
+    parseRiskPolicy,
 } from './rules';
 
 const WRITE_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 
 const USAGE = `Usage:
-  risk-classifier classify (--files <json-file> | --name-status-z <path>) --diff <diff-file> [--out <json-file>] [--model <model>]
+  risk-classifier classify (--files <json-file> | --name-status-z <path>) --diff <diff-file> [--policy <path>] [--out <json-file>] [--model <model>]
   risk-classifier apply-label <classification-json> --repo <owner/repo> --pr <n> [--summary <path>] [--dry-run]
-  risk-classifier gate --repo <owner/repo> --pr <n> [--codeowners <path>] [--summary <path>]
-  risk-classifier audit --repo <owner/repo> [--apply] [--concurrency <n>] [--out <path>] [--model <model>]`;
+  risk-classifier gate --repo <owner/repo> --pr <n> [--codeowners <path>] [--policy <path>] [--summary <path>]
+  risk-classifier audit --repo <owner/repo> [--policy <path>] [--apply] [--concurrency <n>] [--out <path>] [--model <model>]`;
 
 function requireRepo(repo: string | undefined): string {
     if (!repo || !repo.includes('/')) {
@@ -156,6 +160,7 @@ async function runClassify(values: {
     files?: string;
     'name-status-z'?: string;
     diff?: string;
+    policy?: string;
     out?: string;
     model?: string;
 }): Promise<void> {
@@ -174,8 +179,10 @@ async function runClassify(values: {
         files = rawFiles as ChangedFile[];
     }
     const diff = readFileSync(values.diff, 'utf8');
+    const policy = loadRiskPolicy(values.policy);
 
     const result = await classifyPr(files, diff, {
+        policy,
         ...(values.model ? { model: values.model } : {}),
     });
 
@@ -229,6 +236,7 @@ async function runGate(values: {
     repo?: string;
     pr?: string;
     codeowners?: string;
+    policy?: string;
     summary?: string;
 }): Promise<void> {
     const repo = requireRepo(values.repo);
@@ -253,13 +261,21 @@ async function runGate(values: {
         return;
     }
 
-    const [changedFiles, reviews, codeownersContent] = await Promise.all([
+    const [changedFiles, reviews, codeownersContent, remotePolicyContent] = await Promise.all([
         fetchPrFiles(repo, pr, api),
         fetchPrReviews(repo, pr, api),
         values.codeowners
             ? Promise.resolve(readFileSync(values.codeowners, 'utf8'))
             : fetchCodeownersAtRef(repo, prInfo.baseSha, api),
+        values.policy
+            ? Promise.resolve<string | null>(null)
+            : fetchFileAtRef(repo, POLICY_FILENAME, prInfo.baseSha, api),
     ]);
+
+    const policy =
+        remotePolicyContent !== null
+            ? parseRiskPolicy(remotePolicyContent)
+            : loadRiskPolicy(values.policy);
 
     const codeowners = parseCodeowners(codeownersContent);
     const latestDecisive = getLatestDecisiveReviews(reviews, prInfo.author);
@@ -293,6 +309,7 @@ async function runGate(values: {
         reviews,
         codeowners,
         writePermissionUsers,
+        policy,
     });
 
     console.log(JSON.stringify(decision, null, 2));
@@ -319,6 +336,7 @@ interface AuditRow {
 
 async function runAudit(values: {
     repo?: string;
+    policy?: string;
     apply?: boolean;
     concurrency?: string;
     out?: string;
@@ -331,6 +349,7 @@ async function runAudit(values: {
     }
 
     const apply = Boolean(values.apply);
+    const policy = loadRiskPolicy(values.policy);
     const api = createGitHubApi(requireGitHubToken());
     const openPrs = await listOpenPrs(repo, api);
 
@@ -347,10 +366,11 @@ async function runAudit(values: {
         async (pr) => {
             try {
                 const files = await fetchPrFiles(repo, pr.number, api);
-                const pathEval = evaluatePaths(files);
+                const pathEval = evaluatePaths(files, policy);
                 const diff =
                     pathEval.decision === 'llm' ? await fetchPrDiff(repo, pr.number, api) : '';
                 const classification = await classifyPr(files, diff, {
+                    policy,
                     ...(values.model ? { model: values.model } : {}),
                 });
 
@@ -434,6 +454,7 @@ async function main(): Promise<void> {
             pr: { type: 'string' },
             summary: { type: 'string' },
             codeowners: { type: 'string' },
+            policy: { type: 'string' },
             concurrency: { type: 'string' },
             'dry-run': { type: 'boolean' },
             apply: { type: 'boolean' },

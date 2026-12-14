@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 export type RiskTier = 0 | 1;
 
 export type RiskLabel = 'risk: tier-0' | 'risk: tier-1';
@@ -26,6 +29,11 @@ export const RISK_LABEL_SPECS: Record<RiskTier, RiskLabelSpec> = {
     },
 };
 
+export const POLICY_FILENAME = 'RISK_POLICY.md';
+export const DEFAULT_POLICY_PATH = fileURLToPath(
+    new URL(`../../../${POLICY_FILENAME}`, import.meta.url),
+);
+
 export const BOT_HANDLES = new Set(['vapor-ui']);
 
 export function isBotActor(login: string, isBot = false): boolean {
@@ -49,68 +57,192 @@ export type PathEvaluation =
           reason: string;
       };
 
-export interface PathRule {
+export interface PolicyRule {
+    tier: RiskTier;
     name: string;
-    pattern: RegExp;
+    globs: readonly string[];
+    matchers: readonly RegExp[];
 }
 
-export const TIER_1_OVERRIDE_RULES: readonly PathRule[] = [
-    { name: 'review-guide', pattern: /(^|\/)REVIEW\.md$/ },
-    { name: 'security-review-guide', pattern: /(^|\/)SECURITY_REVIEW\.md$/ },
-    { name: 'claude-guide', pattern: /(^|\/)CLAUDE\.md$/ },
-    { name: 'claude-config', pattern: /^\.claude\// },
-    { name: 'gemini-config', pattern: /^\.gemini\// },
-    { name: 'skills', pattern: /^skills\// },
-    { name: 'changeset', pattern: /^\.changeset\// },
-    { name: 'package-manifest', pattern: /(^|\/)package\.json$/ },
-    { name: 'tsconfig', pattern: /(^|\/)tsconfig(\.[^/]+)?\.json$/ },
-    {
-        name: 'tooling-config',
-        pattern:
-            /(^|\/)(vitest|vite|playwright|next|postcss|eslint|rolldown|jest|source)\.config\.[^/]+$/,
-    },
-    { name: 'plugin-manifest', pattern: /(^|\/)manifest\.json$/ },
-    { name: 'build-script', pattern: /(^|\/)build\.mjs$/ },
-    { name: 'vercel-config', pattern: /(^|\/)vercel\.json$/ },
-    { name: 'test-utils', pattern: /^packages\/test-utils\// },
-];
+export interface RiskPolicy {
+    rules: readonly PolicyRule[];
+    llmGuide: string;
+}
 
-export const TIER_0_RULES: readonly PathRule[] = [
-    { name: 'docs', pattern: /^docs\// },
-    { name: 'readme', pattern: /(^|\/)README(\.[^/]+)?\.md$/ },
-    { name: 'contributing', pattern: /^CONTRIBUTING(\.[^/]+)?\.md$/ },
-    { name: 'code-of-conduct', pattern: /^CODE_OF_CONDUCT\.md$/ },
-    { name: 'website-content', pattern: /^apps\/website\/content\// },
-    {
-        name: 'package-tests-and-stories',
-        pattern: /^packages\/[^/]+\/.*\.(test|browser\.test|stories)\.(ts|tsx|js|jsx|mjs|cjs)$/,
-    },
-    {
-        name: 'package-test-dirs',
-        pattern: /^packages\/[^/]+\/(.+\/)?(__tests__|__snapshots__)\//,
-    },
-    {
-        name: 'storybook-vrt-screenshots',
-        pattern: /^apps\/storybook\/__tests__\/screenshots\//,
-    },
-];
+function escapeRegExpChar(ch: string): string {
+    return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
-export const TIER_1_PATH_RULES: readonly PathRule[] = [
-    { name: 'package-source', pattern: /^packages\// },
-    { name: 'scripts', pattern: /^scripts\// },
-    { name: 'github-ci', pattern: /^\.github\/(workflows|composite)\// },
-    { name: 'github-governance', pattern: /^\.github\/(CODEOWNERS|renovate\.json|labeler\.yml)$/ },
-    { name: 'website-app', pattern: /^apps\/website\/(src|scripts)\// },
-    {
-        name: 'storybook-infra',
-        pattern: /^apps\/storybook\/(\.storybook\/|__tests__\/regressions\.test\.ts$)/,
-    },
-    {
-        name: 'workspace-infra',
-        pattern:
-            /^(pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.husky\/)|(^|\/)(turbo\.json|(vitest|jest)\.setup\.[^/]+)$/,
-    },
-];
+function expandBraces(pattern: string): string[] {
+    const open = pattern.indexOf('{');
+    if (open === -1) {
+        if (pattern.includes('}')) {
+            throw new Error(`Invalid glob pattern (unmatched '}'): ${pattern}`);
+        }
+        return [pattern];
+    }
+
+    const close = pattern.indexOf('}', open);
+    if (close === -1) {
+        throw new Error(`Invalid glob pattern (unclosed '{'): ${pattern}`);
+    }
+
+    const inner = pattern.slice(open + 1, close);
+    if (inner.includes('{')) {
+        throw new Error(`Nested braces are not supported in glob pattern: ${pattern}`);
+    }
+
+    const prefix = pattern.slice(0, open);
+    const suffix = pattern.slice(close + 1);
+    const alternatives = inner.split(',');
+    const expanded: string[] = [];
+
+    for (const alt of alternatives) {
+        for (const rest of expandBraces(suffix)) {
+            expanded.push(`${prefix}${alt}${rest}`);
+        }
+    }
+
+    return expanded;
+}
+
+function compileSingleGlob(pattern: string): string {
+    let out = '';
+    let i = 0;
+    while (i < pattern.length) {
+        if (pattern.slice(i, i + 3) === '**/') {
+            out += '(?:.+/)?';
+            i += 3;
+        } else if (pattern.slice(i, i + 2) === '**') {
+            out += '.*';
+            i += 2;
+        } else if (pattern[i] === '*') {
+            out += '[^/]*';
+            i += 1;
+        } else if (pattern[i] === '?') {
+            out += '[^/]';
+            i += 1;
+        } else {
+            out += escapeRegExpChar(pattern[i]);
+            i += 1;
+        }
+    }
+    return out;
+}
+
+export function globToRegExp(glob: string): RegExp {
+    const trimmed = glob.trim();
+    if (!trimmed || trimmed.includes('\0') || trimmed.includes('\\')) {
+        throw new Error(`Invalid glob pattern: ${glob}`);
+    }
+    const alternatives = expandBraces(trimmed).map(compileSingleGlob);
+    const source = alternatives.length === 1 ? alternatives[0] : `(?:${alternatives.join('|')})`;
+    return new RegExp(`^${source}$`);
+}
+
+function parseGlobListCell(cell: string, ruleName: string): string[] {
+    const globs: string[] = [];
+    const remainder = cell
+        .replace(/`([^`]+)`/g, (_, glob: string) => {
+            const trimmed = glob.trim();
+            if (!trimmed) {
+                throw new Error(`Empty glob in RISK_POLICY.md rule "${ruleName}"`);
+            }
+            globs.push(trimmed);
+            return '';
+        })
+        .replace(/[,\s]/g, '');
+
+    if (remainder.length > 0 || globs.length === 0) {
+        throw new Error(
+            `Invalid glob list in RISK_POLICY.md rule "${ruleName}": wrap each glob in backticks`,
+        );
+    }
+
+    return globs;
+}
+
+function extractSection(markdown: string, heading: string): string | null {
+    const lines = markdown.split(/\r?\n/);
+    const startIndex = lines.findIndex((line) => line.trim() === heading);
+    if (startIndex === -1) return null;
+
+    const sectionLines: string[] = [];
+    for (let i = startIndex + 1; i < lines.length; i++) {
+        if (/^##\s+/.test(lines[i])) break;
+        sectionLines.push(lines[i]);
+    }
+    return sectionLines.join('\n').trim();
+}
+
+export function parseRiskPolicy(markdown: string): RiskPolicy {
+    const pathSection = extractSection(markdown, '## 경로 규칙');
+    if (!pathSection) {
+        throw new Error('RISK_POLICY.md is missing "## 경로 규칙" section');
+    }
+
+    const rules: PolicyRule[] = [];
+    let sawHeader = false;
+    let sawSeparator = false;
+
+    for (const rawLine of pathSection.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line.startsWith('|')) continue;
+
+        const cells = line
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map((cell) => cell.trim());
+
+        if (cells.length !== 3) {
+            throw new Error(`Invalid table row in RISK_POLICY.md: ${line}`);
+        }
+
+        if (!sawHeader) {
+            sawHeader = true;
+            continue;
+        }
+        if (!sawSeparator) {
+            if (!cells.every((cell) => /^:?-+:?$/.test(cell))) {
+                throw new Error(`Expected Markdown table separator in RISK_POLICY.md: ${line}`);
+            }
+            sawSeparator = true;
+            continue;
+        }
+
+        const [tierCell, nameCell, globsCell] = cells;
+        if (tierCell !== '0' && tierCell !== '1') {
+            throw new Error(`Invalid tier "${tierCell}" in RISK_POLICY.md row: ${line}`);
+        }
+        if (!nameCell) {
+            throw new Error(`Missing rule name in RISK_POLICY.md row: ${line}`);
+        }
+
+        const globs = parseGlobListCell(globsCell, nameCell);
+        rules.push({
+            tier: tierCell === '0' ? 0 : 1,
+            name: nameCell,
+            globs,
+            matchers: globs.map(globToRegExp),
+        });
+    }
+
+    if (rules.length === 0) {
+        throw new Error('RISK_POLICY.md contains no path rules');
+    }
+
+    const llmGuide = extractSection(markdown, '## LLM 판정 기준');
+    if (!llmGuide) {
+        throw new Error('RISK_POLICY.md is missing "## LLM 판정 기준" section');
+    }
+
+    return { rules, llmGuide };
+}
+
+export function loadRiskPolicy(policyPath = DEFAULT_POLICY_PATH): RiskPolicy {
+    return parseRiskPolicy(readFileSync(policyPath, 'utf8'));
+}
 
 export function normalizePath(raw: string): string | null {
     const trimmed = raw.trim();
@@ -142,7 +274,10 @@ function formatGroupedReasons(grouped: ReadonlyMap<string, string[]>): string {
         .join('; ');
 }
 
-export function evaluatePaths(files: readonly ChangedFile[]): PathEvaluation {
+export function evaluatePaths(
+    files: readonly ChangedFile[],
+    policy: RiskPolicy = loadRiskPolicy(),
+): PathEvaluation {
     if (files.length === 0) {
         return {
             decision: 'tier-1',
@@ -180,21 +315,20 @@ export function evaluatePaths(files: readonly ChangedFile[]): PathEvaluation {
             return;
         }
 
-        const overrideRule = TIER_1_OVERRIDE_RULES.find((rule) => rule.pattern.test(normalized));
-        if (overrideRule) {
-            record(tier1Set, tier1ByRule, normalized, overrideRule.name);
+        if (normalized === POLICY_FILENAME) {
+            record(tier1Set, tier1ByRule, normalized, 'risk-policy');
             return;
         }
 
-        const tier0Rule = TIER_0_RULES.find((rule) => rule.pattern.test(normalized));
-        if (tier0Rule) {
-            record(tier0Set, tier0ByRule, normalized, tier0Rule.name);
-            return;
-        }
-
-        const tier1Rule = TIER_1_PATH_RULES.find((rule) => rule.pattern.test(normalized));
-        if (tier1Rule) {
-            record(tier1Set, tier1ByRule, normalized, tier1Rule.name);
+        const matchedRule = policy.rules.find((rule) =>
+            rule.matchers.some((matcher) => matcher.test(normalized)),
+        );
+        if (matchedRule) {
+            if (matchedRule.tier === 1) {
+                record(tier1Set, tier1ByRule, normalized, matchedRule.name);
+            } else {
+                record(tier0Set, tier0ByRule, normalized, matchedRule.name);
+            }
             return;
         }
 

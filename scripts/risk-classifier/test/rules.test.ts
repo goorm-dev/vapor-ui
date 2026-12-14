@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
     evaluatePaths,
+    globToRegExp,
     isBotActor,
+    loadRiskPolicy,
     normalizePath,
     parseCodeowners,
     parseGitNameStatusZ,
+    parseRiskPolicy,
 } from '../src/rules';
 
 describe('isBotActor', () => {
@@ -216,8 +219,78 @@ describe('evaluatePaths', () => {
             expect(result.reason).toContain(
                 'package-source [packages/core/src/a.ts, packages/core/src/b.ts, packages/core/src/c.ts, +1 more]',
             );
-            expect(result.reason).toContain('claude-guide [CLAUDE.md]');
+            expect(result.reason).toContain('review-guide [CLAUDE.md]');
         }
+    });
+
+    it('always enforces RISK_POLICY.md as Tier 1 even if a policy omits the rule', () => {
+        const customPolicy = parseRiskPolicy(`
+## 경로 규칙
+| Tier | 규칙명 | 경로 패턴 (glob) |
+| --- | --- | --- |
+| 0 | everything | \`**\` |
+
+## LLM 판정 기준
+안전성을 확인한다.
+`);
+        const result = evaluatePaths([{ filename: 'RISK_POLICY.md' }], customPolicy);
+        expect(result.decision).toBe('tier-1');
+        if (result.decision === 'tier-1') {
+            expect(result.escalatedFiles).toEqual(['RISK_POLICY.md']);
+            expect(result.reason).toContain('risk-policy [RISK_POLICY.md]');
+        }
+    });
+
+    it('matches dotfiles inside package subtrees as Tier 1', () => {
+        const result = evaluatePaths([{ filename: 'packages/core/.env' }]);
+        expect(result.decision).toBe('tier-1');
+    });
+});
+
+describe('globToRegExp & parseRiskPolicy', () => {
+    it('compiles globs with 0-segment **, dotfiles, and brace expansion', () => {
+        expect(globToRegExp('**/REVIEW.md').test('REVIEW.md')).toBe(true);
+        expect(globToRegExp('**/REVIEW.md').test('packages/core/REVIEW.md')).toBe(true);
+        expect(globToRegExp('**/REVIEW.md').test('myREVIEW.md')).toBe(false);
+        expect(globToRegExp('packages/**').test('packages/core/.env')).toBe(true);
+        expect(
+            globToRegExp('packages/*/**/__tests__/**').test('packages/core/__tests__/a.ts'),
+        ).toBe(true);
+        expect(globToRegExp('packages/*/**/*.test.{ts,tsx}').test('packages/a.test.ts')).toBe(
+            false,
+        );
+        expect(() => globToRegExp('packages/{unclosed')).toThrow();
+        expect(() => globToRegExp('packages/unmatched}')).toThrow();
+    });
+
+    it('loads the repository RISK_POLICY.md and rejects malformed policy documents', () => {
+        const policy = loadRiskPolicy();
+        expect(policy.rules.length).toBeGreaterThan(10);
+        expect(policy.llmGuide).toContain('Tier 1');
+
+        expect(() => parseRiskPolicy('# Missing sections')).toThrow('## 경로 규칙');
+        expect(() =>
+            parseRiskPolicy(`
+## 경로 규칙
+| Tier | 규칙명 | 경로 패턴 (glob) |
+| --- | --- | --- |
+| 2 | bad-tier | \`docs/**\` |
+
+## LLM 판정 기준
+guide
+`),
+        ).toThrow('Invalid tier');
+        expect(() =>
+            parseRiskPolicy(`
+## 경로 규칙
+| Tier | 규칙명 | 경로 패턴 (glob) |
+| --- | --- | --- |
+| 0 | no-backticks | docs/** |
+
+## LLM 판정 기준
+guide
+`),
+        ).toThrow('backticks');
     });
 });
 

@@ -222,26 +222,43 @@ export async function fetchPrReviews(
     return reviews;
 }
 
-export async function fetchCodeownersAtRef(
+export async function fetchFileAtRef(
     repo: string,
+    filePath: string,
     ref: string,
     api: GitHubApi,
-): Promise<string> {
-    const url = `${api.apiUrl}/repos/${repo}/contents/.github/CODEOWNERS?ref=${encodeURIComponent(ref)}`;
+): Promise<string | null> {
+    const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+    const url = `${api.apiUrl}/repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`;
     const response = await request(url, api);
+    if (response.status === 404) {
+        return null;
+    }
     if (!response.ok) {
         throw new Error(
-            `GitHub fetchCodeownersAtRef(${repo}@${ref}) failed (${response.status}): ${await response.text()}`,
+            `GitHub fetchFileAtRef(${repo}:${filePath}@${ref}) failed (${response.status}): ${await response.text()}`,
         );
     }
     const data = (await response.json()) as RawGitHubContents;
     if (data.type !== 'file' || typeof data.content !== 'string') {
-        throw new Error(`Unexpected CODEOWNERS contents response for ${repo}@${ref}`);
+        throw new Error(`Unexpected contents response for ${repo}:${filePath}@${ref}`);
     }
     if (data.encoding === 'base64') {
         return Buffer.from(data.content.replace(/\s+/g, ''), 'base64').toString('utf8');
     }
     return data.content;
+}
+
+export async function fetchCodeownersAtRef(
+    repo: string,
+    ref: string,
+    api: GitHubApi,
+): Promise<string> {
+    const content = await fetchFileAtRef(repo, '.github/CODEOWNERS', ref, api);
+    if (content === null) {
+        throw new Error(`GitHub fetchCodeownersAtRef(${repo}@${ref}) failed (404): not found`);
+    }
+    return content;
 }
 
 export async function hasWritePermission(

@@ -1,4 +1,11 @@
-import { type ChangedFile, RISK_LABELS, type RiskTier, evaluatePaths, isBotActor } from './rules';
+import {
+    type ChangedFile,
+    RISK_LABELS,
+    type RiskPolicy,
+    type RiskTier,
+    evaluatePaths,
+    isBotActor,
+} from './rules';
 
 export type ReviewState = 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED' | 'PENDING';
 
@@ -20,6 +27,7 @@ export interface GateInput {
     reviews: readonly ReviewEntry[];
     codeowners: ReadonlySet<string>;
     writePermissionUsers: ReadonlySet<string>;
+    policy?: RiskPolicy;
 }
 
 export type GateStatus = 'skipped-bot' | 'approved' | 'blocked';
@@ -91,7 +99,7 @@ export function evaluateGate(input: GateInput): GateDecision {
         };
     }
 
-    const pathEval = evaluatePaths(input.changedFiles);
+    const pathEval = evaluatePaths(input.changedFiles, input.policy);
     const escalatedFiles = pathEval.decision === 'tier-1' ? pathEval.escalatedFiles : [];
 
     const labelSet = new Set(input.labels.map((label) => label.trim().toLowerCase()));

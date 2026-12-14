@@ -4,6 +4,7 @@ import {
     createGitHubApi,
     ensureRiskLabels,
     fetchCodeownersAtRef,
+    fetchFileAtRef,
     fetchPr,
     fetchPrDiff,
     fetchPrFiles,
@@ -141,6 +142,15 @@ describe('GitHub API client', () => {
         const content = await fetchCodeownersAtRef('org/repo', 'basesha123', api);
         expect(content).toBe(raw);
         expect(fetchFn.mock.calls[0][0]).toContain('/contents/.github/CODEOWNERS?ref=basesha123');
+    });
+
+    it('returns null from fetchFileAtRef on 404', async () => {
+        const fetchFn = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(new Response('Not Found', { status: 404 }));
+        const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
+
+        expect(await fetchFileAtRef('org/repo', 'RISK_POLICY.md', 'basesha123', api)).toBeNull();
     });
 
     it('checks write+ collaborator permission accurately', async () => {
