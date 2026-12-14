@@ -76,8 +76,8 @@
         },
         {
             "name": "validationMode",
-            "type": ["onBlur", "onChange", "onSubmit"],
-            "detailedType": "\"onBlur\" | \"onChange\" | \"onSubmit\" | undefined",
+            "type": ["onSubmit", "onBlur", "onChange"],
+            "detailedType": "\"onSubmit\" | \"onBlur\" | \"onChange\" | undefined",
             "required": false,
             "description": "필드의 유효성을 검사할 시점.\n`<Form>`의 `validationMode` prop보다 우선합니다.\n\n- `onSubmit`: 폼을 제출할 때 유효성 검사를 실행하고, 제출 후에는 값이 바뀔 때마다 다시 검사합니다.\n- `onBlur`: 컨트롤이 포커스를 잃을 때 유효성 검사를 실행합니다.\n- `onChange`: 컨트롤 값이 바뀔 때마다 유효성 검사를 실행합니다.",
             "defaultValue": "onSubmit"
