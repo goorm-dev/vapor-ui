@@ -27,27 +27,31 @@ describe('truncateDiff', () => {
 describe('prompts', () => {
     it('includes escalation triggers and prompt-injection defense in Korean system prompt', () => {
         const prompt = buildClassifierSystemPrompt();
+        expect(prompt).toContain('<unclassified_files>');
         expect(prompt).toContain('it.skip');
-        expect(prompt).toContain('apps/figma-plugin/src');
-        expect(prompt).toContain('apps/website/content/**');
+        expect(prompt).toContain('postMessage');
         expect(prompt).toContain('truncated: true');
         expect(prompt).toContain('untrusted data');
     });
 
-    it('includes changed files, rename arrows, truncation flag, and diff in user prompt', () => {
+    it('includes unclassified files, changed files, rename arrows, truncation flag, and diff in user prompt', () => {
         const prompt = buildClassifierUserPrompt({
-            files: [{ filename: 'docs/new.md', previousFilename: 'docs/old.md' }],
+            files: [{ filename: 'specs/new.md', previousFilename: 'specs/old.md' }],
+            ambiguousFiles: ['specs/new.md', 'specs/old.md'],
             diff: '+hello',
             truncated: true,
         });
-        expect(prompt).toContain('- docs/old.md -> docs/new.md');
+        expect(prompt).toContain(
+            '<unclassified_files>\n- specs/new.md\n- specs/old.md\n</unclassified_files>',
+        );
+        expect(prompt).toContain('- specs/old.md -> specs/new.md');
         expect(prompt).toContain('truncated="true"');
         expect(prompt).toContain('<untrusted_diff>\n+hello\n</untrusted_diff>');
     });
 });
 
 describe('classifyPr', () => {
-    it('returns Tier 1 immediately via path-rule WITHOUT invoking the LLM when path floor is 1', async () => {
+    it('returns Tier 1 immediately via path-rule WITHOUT invoking the LLM for Tier 1 paths', async () => {
         const judge = vi.fn<LlmJudge>();
         const result = await classifyPr(
             [{ filename: 'packages/core/src/components/button/button.tsx' }],
@@ -61,26 +65,47 @@ describe('classifyPr', () => {
             label: 'risk: tier-1',
             source: 'path-rule',
             escalatedFiles: ['packages/core/src/components/button/button.tsx'],
+            ambiguousFiles: [],
         });
     });
 
-    it('invokes the LLM when all paths pass Tier 0 allowlist and returns Tier 0 when confirmed', async () => {
-        const judge = vi.fn<LlmJudge>().mockResolvedValueOnce({
-            tier: 0,
-            reason: '문서 오타 수정으로 안전한 변경입니다.',
-            costUsd: 0.002,
-        });
-
+    it('returns Tier 0 immediately via path-rule WITHOUT invoking the LLM for Tier 0 paths', async () => {
+        const judge = vi.fn<LlmJudge>();
         const result = await classifyPr(
             [{ filename: 'docs/getting-started.md' }],
             '+Fix typo in docs',
             { judge },
         );
 
+        expect(judge).not.toHaveBeenCalled();
+        expect(result).toMatchObject({
+            tier: 0,
+            label: 'risk: tier-0',
+            source: 'path-rule',
+            matchedFiles: ['docs/getting-started.md'],
+            escalatedFiles: [],
+            ambiguousFiles: [],
+        });
+    });
+
+    it('invokes the LLM only for unclassified paths and returns Tier 0 when confirmed', async () => {
+        const judge = vi.fn<LlmJudge>().mockResolvedValueOnce({
+            tier: 0,
+            reason: 'PR 템플릿 문구만 정리한 안전한 변경입니다.',
+            costUsd: 0.002,
+        });
+
+        const result = await classifyPr(
+            [{ filename: '.github/PULL_REQUEST_TEMPLATE.md' }],
+            '+Update checklist wording',
+            { judge },
+        );
+
         expect(judge).toHaveBeenCalledTimes(1);
         expect(judge).toHaveBeenCalledWith({
-            files: [{ filename: 'docs/getting-started.md' }],
-            diff: '+Fix typo in docs',
+            files: [{ filename: '.github/PULL_REQUEST_TEMPLATE.md' }],
+            ambiguousFiles: ['.github/PULL_REQUEST_TEMPLATE.md'],
+            diff: '+Update checklist wording',
             truncated: false,
             model: DEFAULT_CLASSIFIER_MODEL,
         });
@@ -88,29 +113,31 @@ describe('classifyPr', () => {
             tier: 0,
             label: 'risk: tier-0',
             source: 'llm',
-            reason: '문서 오타 수정으로 안전한 변경입니다.',
+            reason: 'PR 템플릿 문구만 정리한 안전한 변경입니다.',
             escalatedFiles: [],
-            matchedFiles: ['docs/getting-started.md'],
+            matchedFiles: [],
+            ambiguousFiles: ['.github/PULL_REQUEST_TEMPLATE.md'],
             truncated: false,
             model: DEFAULT_CLASSIFIER_MODEL,
             costUsd: 0.002,
         });
     });
 
-    it('allows LLM to escalate Tier 0 path PR to Tier 1 (e.g., disabled test or truncated diff)', async () => {
+    it('allows LLM to escalate unclassified paths to Tier 1', async () => {
         const judge = vi.fn<LlmJudge>().mockResolvedValueOnce({
             tier: 1,
-            reason: '기존 테스트를 it.skip으로 비활성화하여 사람 리뷰가 필요합니다.',
+            reason: '외부 자동 리뷰 도구의 동작 설정을 변경하므로 사람 리뷰가 필요합니다.',
         });
 
-        const result = await classifyPr(
-            [{ filename: 'packages/core/src/button.test.tsx' }],
-            'x'.repeat(200),
-            { judge, maxDiffChars: 50, model: 'claude-haiku-5-5' },
-        );
+        const result = await classifyPr([{ filename: '.coderabbit.yaml' }], 'x'.repeat(200), {
+            judge,
+            maxDiffChars: 50,
+            model: 'claude-haiku-5-5',
+        });
 
         expect(judge).toHaveBeenCalledWith({
-            files: [{ filename: 'packages/core/src/button.test.tsx' }],
+            files: [{ filename: '.coderabbit.yaml' }],
+            ambiguousFiles: ['.coderabbit.yaml'],
             diff: 'x'.repeat(50),
             truncated: true,
             model: 'claude-haiku-5-5',
@@ -125,7 +152,7 @@ describe('classifyPr', () => {
         const judge = vi.fn<LlmJudge>().mockRejectedValueOnce(new Error('API rate limit exceeded'));
 
         await expect(
-            classifyPr([{ filename: 'docs/guide.md' }], '+hello', { judge }),
+            classifyPr([{ filename: '.github/PULL_REQUEST_TEMPLATE.md' }], '+hello', { judge }),
         ).rejects.toThrow('API rate limit exceeded');
     });
 
@@ -136,7 +163,7 @@ describe('classifyPr', () => {
         });
 
         await expect(
-            classifyPr([{ filename: 'docs/guide.md' }], '+hello', { judge }),
+            classifyPr([{ filename: '.github/PULL_REQUEST_TEMPLATE.md' }], '+hello', { judge }),
         ).rejects.toThrow('empty or invalid reason');
     });
 });

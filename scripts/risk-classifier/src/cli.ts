@@ -86,6 +86,17 @@ function formatClassificationSummary(
     if (result.truncated !== undefined) {
         lines.push(`| Diff truncated | \`${result.truncated}\` |`);
     }
+    if (result.ambiguousFiles.length > 0) {
+        const preview = result.ambiguousFiles
+            .slice(0, 10)
+            .map((file) => `\`${file}\``)
+            .join(', ');
+        const suffix =
+            result.ambiguousFiles.length > 10
+                ? ` (+${result.ambiguousFiles.length - 10} more)`
+                : '';
+        lines.push(`| Unclassified files | ${preview}${suffix} |`);
+    }
     if (result.escalatedFiles.length > 0) {
         const preview = result.escalatedFiles
             .slice(0, 10)
@@ -299,7 +310,7 @@ interface AuditRow {
     baseRef: string;
     author: string;
     title: string;
-    pathFloor: '0' | '1' | 'error';
+    pathDecision: 'tier-0' | 'tier-1' | 'llm' | 'error';
     source: string;
     finalLabel: string;
     reason: string;
@@ -337,7 +348,8 @@ async function runAudit(values: {
             try {
                 const files = await fetchPrFiles(repo, pr.number, api);
                 const pathEval = evaluatePaths(files);
-                const diff = pathEval.floor === 0 ? await fetchPrDiff(repo, pr.number, api) : '';
+                const diff =
+                    pathEval.decision === 'llm' ? await fetchPrDiff(repo, pr.number, api) : '';
                 const classification = await classifyPr(files, diff, {
                     ...(values.model ? { model: values.model } : {}),
                 });
@@ -352,7 +364,7 @@ async function runAudit(values: {
                     baseRef: pr.baseRef,
                     author: pr.author,
                     title: pr.title,
-                    pathFloor: String(pathEval.floor) as '0' | '1',
+                    pathDecision: pathEval.decision,
                     source: classification.source,
                     finalLabel: classification.label,
                     reason: classification.reason,
@@ -365,7 +377,7 @@ async function runAudit(values: {
                     baseRef: pr.baseRef,
                     author: pr.author,
                     title: pr.title,
-                    pathFloor: 'error',
+                    pathDecision: 'error',
                     source: 'error',
                     finalLabel: 'ERROR',
                     reason: message,
@@ -389,11 +401,11 @@ async function runAudit(values: {
         `- Results: Tier 0 = **${tier0Count}**, Tier 1 = **${tier1Count}**, Errors = **${errorCount}**`,
         `- Classification Source: path-rule = **${pathRuleCount}**, llm = **${llmCount}**`,
         '',
-        '| PR | State | Base | Author | Title | Path Floor | Source | Final Label | Reason |',
+        '| PR | State | Base | Author | Title | Path Rule | Source | Final Label | Reason |',
         '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
         ...rows.map(
             (row) =>
-                `| #${row.prNumber} | ${row.state} | \`${escapeMarkdownCell(row.baseRef)}\` | @${escapeMarkdownCell(row.author)} | ${escapeMarkdownCell(row.title)} | ${row.pathFloor} | ${row.source} | \`${row.finalLabel}\` | ${escapeMarkdownCell(row.reason)} |`,
+                `| #${row.prNumber} | ${row.state} | \`${escapeMarkdownCell(row.baseRef)}\` | @${escapeMarkdownCell(row.author)} | ${escapeMarkdownCell(row.title)} | ${row.pathDecision} | ${row.source} | \`${row.finalLabel}\` | ${escapeMarkdownCell(row.reason)} |`,
         ),
         '',
     ];

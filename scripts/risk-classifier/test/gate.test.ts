@@ -87,6 +87,27 @@ describe('evaluateGate', () => {
         expect(decision.tierSource).toBe('tier-0-label');
     });
 
+    it('approves LLM-classified unclassified paths when labeled risk: tier-0 and blocks if unlabeled', () => {
+        const approved = evaluateGate(
+            baseInput({
+                labels: ['risk: tier-0'],
+                changedFiles: [{ filename: '.github/PULL_REQUEST_TEMPLATE.md' }],
+            }),
+        );
+        expect(approved.passed).toBe(true);
+        expect(approved.tier).toBe(0);
+
+        const unlabeled = evaluateGate(
+            baseInput({
+                labels: [],
+                changedFiles: [{ filename: '.github/PULL_REQUEST_TEMPLATE.md' }],
+            }),
+        );
+        expect(unlabeled.passed).toBe(false);
+        expect(unlabeled.tier).toBe(1);
+        expect(unlabeled.tierSource).toBe('missing-label');
+    });
+
     it('blocks tampered risk: tier-0 label when changed paths require Tier 1', () => {
         const decision = evaluateGate(
             baseInput({

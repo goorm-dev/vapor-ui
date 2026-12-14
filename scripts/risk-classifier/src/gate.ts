@@ -92,7 +92,7 @@ export function evaluateGate(input: GateInput): GateDecision {
     }
 
     const pathEval = evaluatePaths(input.changedFiles);
-    const escalatedFiles = pathEval.floor === 1 ? pathEval.escalatedFiles : [];
+    const escalatedFiles = pathEval.decision === 'tier-1' ? pathEval.escalatedFiles : [];
 
     const labelSet = new Set(input.labels.map((label) => label.trim().toLowerCase()));
     const hasTier0 = labelSet.has(RISK_LABELS[0]);
@@ -102,7 +102,7 @@ export function evaluateGate(input: GateInput): GateDecision {
     let tierSource: EffectiveTierSource;
     let tierReason: string;
 
-    if (pathEval.floor === 0 && hasTier0 && !hasTier1) {
+    if (pathEval.decision !== 'tier-1' && hasTier0 && !hasTier1) {
         tier = 0;
         tierSource = 'tier-0-label';
         tierReason = 'Tier 0 verified by path rules and risk: tier-0 label';
@@ -111,7 +111,7 @@ export function evaluateGate(input: GateInput): GateDecision {
         if (hasTier0 && hasTier1) {
             tierSource = 'conflicting-labels';
             tierReason = 'Conflicting risk: tier-0 and risk: tier-1 labels (fail-closed to Tier 1)';
-        } else if (pathEval.floor === 1 && hasTier0) {
+        } else if (pathEval.decision === 'tier-1' && hasTier0) {
             tierSource = 'path-floor-override';
             tierReason = `Path rules require Tier 1 (overriding risk: tier-0 label): ${pathEval.reason}`;
         } else if (hasTier1) {

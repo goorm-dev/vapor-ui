@@ -40,14 +40,21 @@ export interface ChangedFile {
 }
 
 export type PathEvaluation =
-    { floor: 0; matchedFiles: string[] } | { floor: 1; escalatedFiles: string[]; reason: string };
+    | { decision: 'tier-0'; matchedFiles: string[]; reason: string }
+    | { decision: 'tier-1'; escalatedFiles: string[]; reason: string }
+    | {
+          decision: 'llm';
+          matchedFiles: string[];
+          ambiguousFiles: string[];
+          reason: string;
+      };
 
 export interface PathRule {
     name: string;
     pattern: RegExp;
 }
 
-export const TIER_1_DENY_RULES: readonly PathRule[] = [
+export const TIER_1_OVERRIDE_RULES: readonly PathRule[] = [
     { name: 'review-guide', pattern: /(^|\/)REVIEW\.md$/ },
     { name: 'security-review-guide', pattern: /(^|\/)SECURITY_REVIEW\.md$/ },
     { name: 'claude-guide', pattern: /(^|\/)CLAUDE\.md$/ },
@@ -59,7 +66,8 @@ export const TIER_1_DENY_RULES: readonly PathRule[] = [
     { name: 'tsconfig', pattern: /(^|\/)tsconfig(\.[^/]+)?\.json$/ },
     {
         name: 'tooling-config',
-        pattern: /(^|\/)(vitest|vite|playwright|next|postcss|eslint)\.config\.[^/]+$/,
+        pattern:
+            /(^|\/)(vitest|vite|playwright|next|postcss|eslint|rolldown|jest|source)\.config\.[^/]+$/,
     },
     { name: 'plugin-manifest', pattern: /(^|\/)manifest\.json$/ },
     { name: 'build-script', pattern: /(^|\/)build\.mjs$/ },
@@ -67,7 +75,7 @@ export const TIER_1_DENY_RULES: readonly PathRule[] = [
     { name: 'test-utils', pattern: /^packages\/test-utils\// },
 ];
 
-export const TIER_0_ALLOW_RULES: readonly PathRule[] = [
+export const TIER_0_RULES: readonly PathRule[] = [
     { name: 'docs', pattern: /^docs\// },
     { name: 'readme', pattern: /(^|\/)README(\.[^/]+)?\.md$/ },
     { name: 'contributing', pattern: /^CONTRIBUTING(\.[^/]+)?\.md$/ },
@@ -89,6 +97,23 @@ export const TIER_0_ALLOW_RULES: readonly PathRule[] = [
     { name: 'figma-codegen-plugin-src', pattern: /^apps\/figma-codegen-plugin\/src\// },
 ];
 
+export const TIER_1_PATH_RULES: readonly PathRule[] = [
+    { name: 'package-source', pattern: /^packages\// },
+    { name: 'scripts', pattern: /^scripts\// },
+    { name: 'github-ci', pattern: /^\.github\/(workflows|composite)\// },
+    { name: 'github-governance', pattern: /^\.github\/(CODEOWNERS|renovate\.json|labeler\.yml)$/ },
+    { name: 'website-app', pattern: /^apps\/website\/(src|scripts)\// },
+    {
+        name: 'storybook-infra',
+        pattern: /^apps\/storybook\/(\.storybook\/|__tests__\/regressions\.test\.ts$)/,
+    },
+    {
+        name: 'workspace-infra',
+        pattern:
+            /^(pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.husky\/)|(^|\/)(turbo\.json|(vitest|jest)\.setup\.[^/]+)$/,
+    },
+];
+
 export function normalizePath(raw: string): string | null {
     const trimmed = raw.trim();
     if (!trimmed || trimmed.includes('\0') || trimmed.includes('\\')) return null;
@@ -106,57 +131,76 @@ export function normalizePath(raw: string): string | null {
 
 const MAX_FILES_PER_REASON = 3;
 
-function formatReasonFiles(files: readonly string[]): string {
+function formatFilePreview(files: readonly string[]): string {
     const preview = files.slice(0, MAX_FILES_PER_REASON).join(', ');
     return files.length > MAX_FILES_PER_REASON
         ? `${preview}, +${files.length - MAX_FILES_PER_REASON} more`
         : preview;
 }
 
+function formatGroupedReasons(grouped: ReadonlyMap<string, string[]>): string {
+    return [...grouped.entries()]
+        .map(([rule, paths]) => `${rule} [${formatFilePreview(paths)}]`)
+        .join('; ');
+}
+
 export function evaluatePaths(files: readonly ChangedFile[]): PathEvaluation {
     if (files.length === 0) {
         return {
-            floor: 1,
+            decision: 'tier-1',
             escalatedFiles: [],
             reason: 'No changed files found (fail-closed to Tier 1)',
         };
     }
 
-    const matchedSet = new Set<string>();
-    const escalatedSet = new Set<string>();
-    const filesByReason = new Map<string, string[]>();
+    const tier0Set = new Set<string>();
+    const tier0ByRule = new Map<string, string[]>();
+    const tier1Set = new Set<string>();
+    const tier1ByRule = new Map<string, string[]>();
+    const ambiguousSet = new Set<string>();
 
-    const recordEscalation = (path: string, reason: string) => {
-        if (escalatedSet.has(path)) return;
-        escalatedSet.add(path);
-        const bucket = filesByReason.get(reason);
+    const record = (
+        set: Set<string>,
+        grouped: Map<string, string[]>,
+        path: string,
+        rule: string,
+    ) => {
+        if (set.has(path)) return;
+        set.add(path);
+        const bucket = grouped.get(rule);
         if (bucket) {
             bucket.push(path);
         } else {
-            filesByReason.set(reason, [path]);
+            grouped.set(rule, [path]);
         }
     };
 
     const inspectPath = (rawPath: string) => {
         const normalized = normalizePath(rawPath);
         if (normalized === null) {
-            recordEscalation(rawPath, 'invalid or unsafe path');
+            record(tier1Set, tier1ByRule, rawPath, 'invalid-path');
             return;
         }
 
-        const denyRule = TIER_1_DENY_RULES.find((rule) => rule.pattern.test(normalized));
-        if (denyRule) {
-            recordEscalation(normalized, `explicit Tier 1 deny rule (${denyRule.name})`);
+        const overrideRule = TIER_1_OVERRIDE_RULES.find((rule) => rule.pattern.test(normalized));
+        if (overrideRule) {
+            record(tier1Set, tier1ByRule, normalized, overrideRule.name);
             return;
         }
 
-        const allowRule = TIER_0_ALLOW_RULES.find((rule) => rule.pattern.test(normalized));
-        if (!allowRule) {
-            recordEscalation(normalized, 'outside Tier 0 allowlist');
+        const tier0Rule = TIER_0_RULES.find((rule) => rule.pattern.test(normalized));
+        if (tier0Rule) {
+            record(tier0Set, tier0ByRule, normalized, tier0Rule.name);
             return;
         }
 
-        matchedSet.add(normalized);
+        const tier1Rule = TIER_1_PATH_RULES.find((rule) => rule.pattern.test(normalized));
+        if (tier1Rule) {
+            record(tier1Set, tier1ByRule, normalized, tier1Rule.name);
+            return;
+        }
+
+        ambiguousSet.add(normalized);
     };
 
     for (const file of files) {
@@ -166,21 +210,30 @@ export function evaluatePaths(files: readonly ChangedFile[]): PathEvaluation {
         }
     }
 
-    if (escalatedSet.size > 0) {
-        const escalatedFiles = [...escalatedSet];
-        const details = [...filesByReason.entries()]
-            .map(([reason, paths]) => `${reason} [${formatReasonFiles(paths)}]`)
-            .join('; ');
+    if (tier1Set.size > 0) {
+        const escalatedFiles = [...tier1Set];
         return {
-            floor: 1,
+            decision: 'tier-1',
             escalatedFiles,
-            reason: `${escalatedFiles.length} path(s) require Tier 1: ${details}`,
+            reason: `${escalatedFiles.length} path(s) require Tier 1: ${formatGroupedReasons(tier1ByRule)}`,
         };
     }
 
+    if (ambiguousSet.size > 0) {
+        const ambiguousFiles = [...ambiguousSet];
+        return {
+            decision: 'llm',
+            matchedFiles: [...tier0Set],
+            ambiguousFiles,
+            reason: `${ambiguousFiles.length} unclassified path(s) require LLM review [${formatFilePreview(ambiguousFiles)}]`,
+        };
+    }
+
+    const matchedFiles = [...tier0Set];
     return {
-        floor: 0,
-        matchedFiles: [...matchedSet],
+        decision: 'tier-0',
+        matchedFiles,
+        reason: `${matchedFiles.length} path(s) matched Tier 0: ${formatGroupedReasons(tier0ByRule)}`,
     };
 }
 

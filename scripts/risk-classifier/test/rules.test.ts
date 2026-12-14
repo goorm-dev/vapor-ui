@@ -47,14 +47,14 @@ describe('normalizePath', () => {
 describe('evaluatePaths', () => {
     it('fails closed to Tier 1 on empty file list', () => {
         const result = evaluatePaths([]);
-        expect(result.floor).toBe(1);
-        if (result.floor === 1) {
+        expect(result.decision).toBe('tier-1');
+        if (result.decision === 'tier-1') {
             expect(result.escalatedFiles).toEqual([]);
             expect(result.reason).toContain('No changed files');
         }
     });
 
-    it('allows Tier 0 documentation and website content paths', () => {
+    it('deterministically classifies Tier 0 documentation and website content paths', () => {
         const result = evaluatePaths([
             { filename: 'docs/architecture.md' },
             { filename: 'README.md' },
@@ -65,10 +65,13 @@ describe('evaluatePaths', () => {
             { filename: 'CODE_OF_CONDUCT.md' },
             { filename: 'apps/website/content/docs/components/button.mdx' },
         ]);
-        expect(result.floor).toBe(0);
+        expect(result.decision).toBe('tier-0');
+        if (result.decision === 'tier-0') {
+            expect(result.reason).toContain('docs [docs/architecture.md]');
+        }
     });
 
-    it('allows Tier 0 package tests, stories, snapshots, storybook screenshots, and Figma plugin src', () => {
+    it('deterministically classifies Tier 0 package tests, stories, snapshots, storybook screenshots, and Figma plugin src', () => {
         const result = evaluatePaths([
             { filename: 'packages/core/src/components/button/button.test.tsx' },
             { filename: 'packages/core/src/components/button/button.browser.test.tsx' },
@@ -79,10 +82,10 @@ describe('evaluatePaths', () => {
             { filename: 'apps/figma-plugin/src/ui/App.tsx' },
             { filename: 'apps/figma-codegen-plugin/src/generator.ts' },
         ]);
-        expect(result.floor).toBe(0);
+        expect(result.decision).toBe('tier-0');
     });
 
-    it('enforces explicit Tier 1 deny rules even inside Tier 0 allowed directories', () => {
+    it('enforces explicit Tier 1 override rules even inside Tier 0 directories', () => {
         const deniedPaths = [
             'REVIEW.md',
             'docs/REVIEW.md',
@@ -113,24 +116,58 @@ describe('evaluatePaths', () => {
 
         for (const filename of deniedPaths) {
             const result = evaluatePaths([{ filename }]);
-            expect(result.floor, `expected ${filename} to be Tier 1`).toBe(1);
+            expect(result.decision, `expected ${filename} to be tier-1`).toBe('tier-1');
         }
     });
 
-    it('defaults to Tier 1 for paths outside the allowlist', () => {
-        const unmatchedPaths = [
+    it('deterministically classifies explicit Tier 1 package, script, CI, and app runtime paths', () => {
+        const tier1Paths = [
             'packages/core/src/components/button/button.tsx',
+            'scripts/docs-extractor/src/index.ts',
             'apps/website/src/app/page.tsx',
+            'apps/website/scripts/build-llm-docs.ts',
             'apps/storybook/.storybook/main.ts',
             'apps/storybook/__tests__/regressions.test.ts',
             'apps/figma-plugin/manifest.json',
             '.github/workflows/risk-policy.yml',
+            '.github/CODEOWNERS',
+            '.github/renovate.json',
             'pnpm-lock.yaml',
+            'pnpm-workspace.yaml',
+            'packages/codemod/vitest.setup.ts',
         ];
 
-        for (const filename of unmatchedPaths) {
+        for (const filename of tier1Paths) {
             const result = evaluatePaths([{ filename }]);
-            expect(result.floor, `expected ${filename} to be Tier 1`).toBe(1);
+            expect(result.decision, `expected ${filename} to be tier-1`).toBe('tier-1');
+        }
+    });
+
+    it('routes paths outside both Tier 0 and Tier 1 lists to LLM judgment', () => {
+        const result = evaluatePaths([
+            { filename: 'docs/guide.md' },
+            { filename: '.github/PULL_REQUEST_TEMPLATE.md' },
+            { filename: 'apps/website/public/og.png' },
+        ]);
+        expect(result.decision).toBe('llm');
+        if (result.decision === 'llm') {
+            expect(result.matchedFiles).toEqual(['docs/guide.md']);
+            expect(result.ambiguousFiles).toEqual([
+                '.github/PULL_REQUEST_TEMPLATE.md',
+                'apps/website/public/og.png',
+            ]);
+            expect(result.reason).toContain('.github/PULL_REQUEST_TEMPLATE.md');
+        }
+    });
+
+    it('prioritizes Tier 1 over unclassified paths when both are present', () => {
+        const result = evaluatePaths([
+            { filename: '.github/PULL_REQUEST_TEMPLATE.md' },
+            { filename: 'CLAUDE.md' },
+        ]);
+        expect(result.decision).toBe('tier-1');
+        if (result.decision === 'tier-1') {
+            expect(result.escalatedFiles).toEqual(['CLAUDE.md']);
         }
     });
 
@@ -141,8 +178,8 @@ describe('evaluatePaths', () => {
                 previousFilename: 'packages/core/src/components/button/button.tsx',
             },
         ]);
-        expect(escalated.floor).toBe(1);
-        if (escalated.floor === 1) {
+        expect(escalated.decision).toBe('tier-1');
+        if (escalated.decision === 'tier-1') {
             expect(escalated.escalatedFiles).toEqual([
                 'packages/core/src/components/button/button.tsx',
             ]);
@@ -154,12 +191,12 @@ describe('evaluatePaths', () => {
                 previousFilename: 'docs/old-guide.md',
             },
         ]);
-        expect(safeRename.floor).toBe(0);
+        expect(safeRename.decision).toBe('tier-0');
     });
 
     it('escalates invalid or traversal paths to Tier 1', () => {
         const result = evaluatePaths([{ filename: 'docs/../packages/core/src/index.ts' }]);
-        expect(result.floor).toBe(1);
+        expect(result.decision).toBe('tier-1');
     });
 
     it('includes triggering file paths grouped by rule in the escalation reason', () => {
@@ -168,14 +205,16 @@ describe('evaluatePaths', () => {
             { filename: 'packages/core/src/a.ts' },
             { filename: 'packages/core/src/b.ts' },
             { filename: 'packages/core/src/c.ts' },
+            { filename: 'packages/core/src/d.ts' },
             { filename: 'CLAUDE.md' },
         ]);
-        expect(result.floor).toBe(1);
-        if (result.floor === 1) {
+        expect(result.decision).toBe('tier-1');
+        if (result.decision === 'tier-1') {
+            expect(result.reason).toContain('github-ci [.github/workflows/labeler.yml]');
             expect(result.reason).toContain(
-                'outside Tier 0 allowlist [.github/workflows/labeler.yml, packages/core/src/a.ts, packages/core/src/b.ts, +1 more]',
+                'package-source [packages/core/src/a.ts, packages/core/src/b.ts, packages/core/src/c.ts, +1 more]',
             );
-            expect(result.reason).toContain('explicit Tier 1 deny rule (claude-guide) [CLAUDE.md]');
+            expect(result.reason).toContain('claude-guide [CLAUDE.md]');
         }
     });
 });
