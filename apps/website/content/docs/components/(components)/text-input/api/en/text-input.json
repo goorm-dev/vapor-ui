@@ -56,8 +56,8 @@
         },
         {
             "name": "type",
-            "type": ["search", "text", "tel", "url", "email", "password"],
-            "detailedType": "\"search\" | \"text\" | \"tel\" | \"url\" | \"email\" | \"password\" | undefined",
+            "type": ["text", "email", "password", "url", "tel", "search"],
+            "detailedType": "\"text\" | \"email\" | \"password\" | \"url\" | \"tel\" | \"search\" | undefined",
             "required": false,
             "description": "Kind of text the field accepts, such as an email address, password, or URL."
         },

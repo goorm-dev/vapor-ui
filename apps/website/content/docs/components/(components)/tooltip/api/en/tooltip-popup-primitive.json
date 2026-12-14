@@ -25,6 +25,6 @@
         }
     ],
     "typeRefs": {
-        "Tooltip.PopupPrimitive.State": "{\n  open: boolean;\n  side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  instant: \"delay\" | \"dismiss\" | \"focus\" | undefined;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n}"
+        "Tooltip.PopupPrimitive.State": "{\n  open: boolean;\n  side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\";\n  align: \"start\" | \"center\" | \"end\";\n  instant: \"delay\" | \"focus\" | \"dismiss\" | undefined;\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n}"
     }
 }
