@@ -46,10 +46,7 @@ export const SECURITY_ANGLES: Angle[] = [
         skip: (numbered) => !changedFiles(numbered).some((file) => CODE_FILE.test(file)),
         focus: `## 이번 관점: 애플리케이션·코드 보안
 바뀐 소스 코드에서 악용 가능한 취약점만 찾는다. 바뀐 파일은 Read로 주변 함수와 입력 출처를 확인한다.
-
-1. 컴포넌트·라이브러리 DOM/XSS 주입: \`dangerouslySetInnerHTML\`, \`innerHTML\`, \`outerHTML\`, \`document.write\`, \`javascript:\`/\`data:\`/\`vbscript:\` URL 검증 누락, SVG·인라인 \`style\` 주입, \`eval\`/\`new Function\`, 객체 키 머지·할당을 통한 프로토타입 오염(\`__proto__\`, \`constructor\`, \`prototype\`), 신뢰할 수 없는 입력에 대한 ReDoS
-2. Next.js 웹·API 및 Figma 플러그인 경계: API 라우트 입력 검증·인증·인가 누락, SSRF(사용자 입력 URL로 서버 측 fetch), 오픈 리다이렉트, 서버 시크릿·환경변수의 클라이언트 번들 유출, \`postMessage\` 수신 측 \`event.origin\`·메시지 스키마 미검증
-3. CLI·스크립트·AI 에이전트 경계: \`exec\`/\`execSync\`/\`spawn(..., { shell: true })\` 등 명령 주입, 사용자·diff 경로 입력의 경로 탈출(path traversal), PR diff·외부 입력을 통한 프롬프트 주입이 임의 파일 읽기/쓰기/명령 실행으로 이어지는 경로`,
+아래 \`SECURITY_REVIEW.md\`의 공격 표면 중 배포 패키지(\`packages/*\`), Next.js 문서 사이트·API(\`apps/website\`), Figma 플러그인(\`apps/figma-*\`), 스크립트·AI 에이전트(\`scripts/*\`) 항목을 중점적으로 검사한다.`,
     },
     {
         id: 'infra-secrets',
@@ -61,10 +58,7 @@ export const SECURITY_ANGLES: Angle[] = [
         guides: 'review',
         focus: `## 이번 관점: 인프라·시크릿·공급망
 PR 전체에서 CI 워크플로, 하드코딩 시크릿, 패키지 공급망 취약점을 찾는다.
-
-1. GitHub Actions 워크플로·컴포짓 액션(\`.github/**\`): \`run:\` 셸 스크립트 안의 \`\${{ github.event.* }}\`(제목·본문·브랜치명·커밋 메시지 등) 직접 보간으로 인한 스크립트 주입, \`pull_request_target\` 트리거에서 PR head 코드를 체크아웃·실행하는 패턴, 작업에 필요 이상으로 넓은 \`permissions\`, 토큰·시크릿이 AI 에이전트 실행 환경·로그·아티팩트·PR 코멘트로 유출되는 경로
-2. 하드코딩된 실제 시크릿: API 키, PAT/OAuth 토큰, 프라이빗 키, 서명 키, 웹훅 URL 등 실제 자격 증명 노출. \`SECURITY_REVIEW.md\`의 테스트·문서 더미 제외 규칙을 반드시 지킨다.
-3. 공급망·패키지 설정: \`package.json\`의 \`preinstall\`/\`postinstall\`/\`prepare\` 등 라이프사이클 스크립트에 위험한 명령 추가, 의심스러운 외부 URL·임의 git 의존성 추가, \`.npmrc\` 레지스트리·인증 설정 변조`,
+아래 \`SECURITY_REVIEW.md\`의 공격 표면 중 GitHub Actions·공급망(\`.github/**\`, \`package.json\`, \`.npmrc\`)과 하드코딩된 실제 시크릿 항목을 중점적으로 검사하고, 테스트·문서 더미 제외 규칙을 반드시 지킨다.`,
     },
 ];
 
