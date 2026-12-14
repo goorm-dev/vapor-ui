@@ -69,7 +69,10 @@ PR 전체에서 CI 워크플로, 하드코딩 시크릿, 패키지 공급망 취
 ];
 
 export function securitySystemPrompt(angle: Angle, guides: string): string {
-    return [SECURITY_BASE, angle.focus, SECURITY_OUTPUT, SECURITY_GUIDES_INTRO, guides].join(
-        '\n\n',
-    );
+    return [
+        SECURITY_BASE,
+        angle.focus,
+        SECURITY_OUTPUT,
+        ...(guides ? [SECURITY_GUIDES_INTRO, guides] : []),
+    ].join('\n\n');
 }

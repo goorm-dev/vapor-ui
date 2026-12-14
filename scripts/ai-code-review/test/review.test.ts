@@ -866,6 +866,15 @@ describe('guide loading from git ref & disk', () => {
         expect(systemPrompt(ANGLES[0], '<file path="REVIEW.md">\nx\n</file>')).toContain(
             GUIDES_INTRO,
         );
+        expect(SECURITY_PROFILE.systemPrompt(SECURITY_ANGLES[0], '')).not.toContain(
+            'SECURITY_REVIEW.md는 보안 리뷰 기준',
+        );
+        expect(
+            SECURITY_PROFILE.systemPrompt(
+                SECURITY_ANGLES[0],
+                '<file path="SECURITY_REVIEW.md">\nx\n</file>',
+            ),
+        ).toContain('SECURITY_REVIEW.md는 보안 리뷰 기준');
     });
 });
 
