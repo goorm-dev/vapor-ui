@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
-import { type GateInput, evaluateGate, getLatestDecisiveReviews } from '../src/gate';
+import {
+    type AiReviewStatus,
+    type GateInput,
+    evaluateAiReviewChecks,
+    evaluateGate,
+    getLatestDecisiveReviews,
+    hasPendingAiReviewChecks,
+} from '../src/gate';
 
 const HEAD_SHA = '1111111111111111111111111111111111111111';
 const OLD_SHA = '0000000000000000000000000000000000000000';
 const CODEOWNERS = new Set(['zerochoi2781', 'maxlee-dev', 'noahchoii']);
+
+function cleanAiReview(overrides: Partial<AiReviewStatus> = {}): AiReviewStatus {
+    return {
+        checks: [
+            { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
+            { name: 'AI Security Review', status: 'completed', conclusion: 'success' },
+        ],
+        unresolvedBlockingFindings: [],
+        ...overrides,
+    };
+}
 
 function baseInput(overrides: Partial<GateInput> = {}): GateInput {
     return {
@@ -16,6 +34,7 @@ function baseInput(overrides: Partial<GateInput> = {}): GateInput {
         reviews: [],
         codeowners: CODEOWNERS,
         writePermissionUsers: new Set(['zerochoi2781', 'maintainer']),
+        aiReview: cleanAiReview(),
         ...overrides,
     };
 }
@@ -310,5 +329,155 @@ describe('evaluateGate', () => {
         );
         expect(reapproved.passed).toBe(true);
         expect(reapproved.approvers).toEqual(['zerochoi2781']);
+    });
+
+    it('fails closed on Tier 0 when aiReview status is unavailable', () => {
+        const decision = evaluateGate(baseInput({ aiReview: undefined }));
+        expect(decision.passed).toBe(false);
+        expect(decision.status).toBe('blocked');
+        expect(decision.tier).toBe(0);
+        expect(decision.failedAiChecks).toEqual(['AI review status unavailable']);
+    });
+
+    it('blocks Tier 0 when AI Code Review or AI Security Review is missing, pending, failed, or skipped', () => {
+        const missing = evaluateGate(
+            baseInput({
+                aiReview: cleanAiReview({
+                    checks: [
+                        { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
+                    ],
+                }),
+            }),
+        );
+        expect(missing.passed).toBe(false);
+        expect(missing.failedAiChecks).toEqual(['AI Security Review (missing)']);
+
+        const failedAndSkipped = evaluateGate(
+            baseInput({
+                aiReview: cleanAiReview({
+                    checks: [
+                        { name: 'AI Code Review', status: 'completed', conclusion: 'failure' },
+                        { name: 'AI Security Review', status: 'completed', conclusion: 'skipped' },
+                    ],
+                }),
+            }),
+        );
+        expect(failedAndSkipped.passed).toBe(false);
+        expect(failedAndSkipped.failedAiChecks).toEqual([
+            'AI Code Review (failure)',
+            'AI Security Review (skipped)',
+        ]);
+    });
+
+    it('blocks Tier 0 when unresolved blocking AI code or security findings exist', () => {
+        const decision = evaluateGate(
+            baseInput({
+                aiReview: cleanAiReview({
+                    unresolvedBlockingFindings: [
+                        {
+                            profile: 'code',
+                            severity: 'important',
+                            path: 'docs/guide.md',
+                            line: 12,
+                            category: '버그',
+                            source: 'thread',
+                        },
+                        {
+                            profile: 'security',
+                            severity: 'high',
+                            path: 'apps/website/src/a.tsx',
+                            line: 8,
+                            category: 'XSS/주입',
+                            source: 'body',
+                        },
+                    ],
+                }),
+            }),
+        );
+        expect(decision.passed).toBe(false);
+        expect(decision.status).toBe('blocked');
+        expect(decision.tier).toBe(0);
+        expect(decision.blockingAiFindings).toHaveLength(2);
+        expect(decision.reason).toContain('2 unresolved blocking AI finding(s)');
+    });
+
+    it('allows Tier 0 with CODEOWNERS approval on HEAD even when AI review checks or findings block auto-approval', () => {
+        const decision = evaluateGate(
+            baseInput({
+                aiReview: cleanAiReview({
+                    checks: [
+                        { name: 'AI Code Review', status: 'completed', conclusion: 'failure' },
+                    ],
+                    unresolvedBlockingFindings: [
+                        {
+                            profile: 'code',
+                            severity: 'important',
+                            path: 'docs/guide.md',
+                            line: 12,
+                            category: '버그',
+                            source: 'body',
+                        },
+                    ],
+                }),
+                reviews: [
+                    {
+                        author: 'MaxLee-dev',
+                        state: 'APPROVED',
+                        commitId: HEAD_SHA,
+                        submittedAt: '2026-01-01T10:00:00Z',
+                    },
+                ],
+            }),
+        );
+        expect(decision.passed).toBe(true);
+        expect(decision.status).toBe('approved');
+        expect(decision.tier).toBe(0);
+        expect(decision.approvers).toEqual(['maxlee-dev']);
+    });
+});
+
+describe('AI review check helpers', () => {
+    it('evaluates required AI review check runs', () => {
+        expect(
+            evaluateAiReviewChecks([
+                { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
+                { name: 'AI Security Review', status: 'in_progress', conclusion: null },
+            ]),
+        ).toEqual(['AI Security Review (in_progress)']);
+    });
+
+    it('tracks pending AI review checks with startup grace and fail-fast on non-success', () => {
+        expect(hasPendingAiReviewChecks([], 10_000, 60_000)).toBe(true);
+        expect(hasPendingAiReviewChecks([], 60_000, 60_000)).toBe(false);
+        expect(
+            hasPendingAiReviewChecks(
+                [
+                    { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
+                    { name: 'AI Security Review', status: 'in_progress', conclusion: null },
+                ],
+                70_000,
+                60_000,
+            ),
+        ).toBe(true);
+        expect(
+            hasPendingAiReviewChecks(
+                [
+                    { name: 'AI Code Review', status: 'completed', conclusion: 'failure' },
+                    { name: 'AI Security Review', status: 'in_progress', conclusion: null },
+                ],
+                10_000,
+                60_000,
+            ),
+        ).toBe(false);
+        expect(
+            hasPendingAiReviewChecks(
+                [
+                    { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
+                    { name: 'AI Security Review', status: 'completed', conclusion: 'success' },
+                ],
+                10_000,
+                60_000,
+            ),
+        ).toBe(false);
     });
 });

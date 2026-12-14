@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     createGitHubApi,
     ensureRiskLabels,
+    extractBlockingAiFindings,
+    fetchAiReviewFindings,
+    fetchCheckRuns,
     fetchCodeownersAtRef,
     fetchFileAtRef,
     fetchPr,
@@ -225,5 +228,260 @@ describe('GitHub API client', () => {
         expect(prs).toHaveLength(1);
         expect(prs[0].number).toBe(100);
         expect(prs[0].isDraft).toBe(true);
+    });
+
+    it('fetches check runs across pages and keeps the latest run per name by id', async () => {
+        const fetchFn = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(
+                jsonResponse(
+                    {
+                        check_runs: [
+                            {
+                                id: 10,
+                                name: 'AI Code Review',
+                                status: 'completed',
+                                conclusion: 'failure',
+                            },
+                        ],
+                    },
+                    200,
+                    {
+                        link: '<https://api.github.com/repos/org/repo/commits/sha/check-runs?page=2>; rel="next"',
+                    },
+                ),
+            )
+            .mockResolvedValueOnce(
+                jsonResponse({
+                    check_runs: [
+                        {
+                            id: 25,
+                            name: 'AI Code Review',
+                            status: 'completed',
+                            conclusion: 'success',
+                        },
+                        {
+                            id: 12,
+                            name: 'AI Security Review',
+                            status: 'in_progress',
+                            conclusion: null,
+                        },
+                    ],
+                }),
+            );
+        const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
+
+        const checks = await fetchCheckRuns('org/repo', 'sha', api);
+        expect(checks).toEqual([
+            { name: 'AI Code Review', status: 'completed', conclusion: 'success' },
+            { name: 'AI Security Review', status: 'in_progress', conclusion: null },
+        ]);
+        expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+
+    it('extracts unresolved blocking AI code and security findings while ignoring nits, resolved threads, and non-bots', () => {
+        const findings = extractBlockingAiFindings(
+            [
+                {
+                    isResolved: false,
+                    author: 'vapor-ui',
+                    body: [
+                        '🔴 **Important · 버그**',
+                        '문제 설명',
+                        '<!-- ai-code-review:v2 {"fp":"a","path":"src/a.ts","line":10,"category":"버그","severity":"important"} -->',
+                    ].join('\n\n'),
+                },
+                {
+                    isResolved: false,
+                    author: 'vapor-ui',
+                    body: [
+                        '🟡 **Nit · 컨벤션**',
+                        '사소한 제안',
+                        '<!-- ai-code-review:v2 {"fp":"b","path":"src/b.ts","line":5,"category":"컨벤션","severity":"nit"} -->',
+                    ].join('\n\n'),
+                },
+                {
+                    isResolved: true,
+                    author: 'vapor-ui',
+                    body: '<!-- ai-code-review:v2 {"fp":"c","path":"src/c.ts","line":3,"category":"버그","severity":"important"} -->',
+                },
+                {
+                    isResolved: false,
+                    author: 'vapor-ui',
+                    body: [
+                        '🟡 **Medium · 입력검증/경계**',
+                        'ReDoS 가능',
+                        '<!-- ai-security-review:v1 {"fp":"d","path":"src/d.ts","line":7,"category":"입력검증/경계","severity":"medium"} -->',
+                    ].join('\n\n'),
+                },
+                {
+                    isResolved: false,
+                    author: 'vapor-ui',
+                    body: [
+                        '🔴 **Important · 버그**',
+                        '레거시 마커(severity 없음)',
+                        '<!-- ai-code-review:v2 {"fp":"e","path":"src/e.ts","line":9,"category":"버그"} -->',
+                    ].join('\n\n'),
+                },
+                {
+                    isResolved: false,
+                    author: 'vapor-ui',
+                    body: [
+                        '🟡 **Nit · 컨벤션**',
+                        '레거시 Nit 마커(severity 없음)',
+                        '<!-- ai-code-review:v2 {"fp":"f","path":"src/f.ts","line":2,"category":"컨벤션"} -->',
+                    ].join('\n\n'),
+                },
+                {
+                    isResolved: false,
+                    author: 'random-user',
+                    body: '<!-- ai-code-review:v2 {"fp":"g","path":"src/g.ts","line":1,"category":"버그","severity":"important"} -->',
+                },
+            ],
+            [
+                {
+                    author: 'vapor-ui',
+                    body: [
+                        '## AI 코드 리뷰',
+                        '- 🔴 **Important · 버그** [`src/h.ts:4`](https://example.com) out-of-diff bug',
+                        '  <!-- ai-code-review:v2 {"fp":"h","path":"src/h.ts","line":4,"category":"버그","severity":"important"} -->',
+                        '- 🟡 **Nit · 컨벤션** [`src/i.ts:8`](https://example.com) out-of-diff nit',
+                        '  <!-- ai-code-review:v2 {"fp":"i","path":"src/i.ts","line":8,"category":"컨벤션","severity":"nit"} -->',
+                    ].join('\n'),
+                },
+                {
+                    author: 'vapor-ui',
+                    body: [
+                        '## AI 보안 리뷰',
+                        '- 🟠 **High · XSS/주입** [`src/j.tsx:2`](https://example.com) xss',
+                        '  <!-- ai-security-review:v1 {"fp":"j","path":"src/j.tsx","line":2,"category":"XSS/주입","severity":"high"} -->',
+                    ].join('\n'),
+                },
+            ],
+        );
+
+        expect(findings).toEqual([
+            {
+                profile: 'code',
+                severity: 'important',
+                path: 'src/a.ts',
+                line: 10,
+                category: '버그',
+                source: 'thread',
+            },
+            {
+                profile: 'security',
+                severity: 'medium',
+                path: 'src/d.ts',
+                line: 7,
+                category: '입력검증/경계',
+                source: 'thread',
+            },
+            {
+                profile: 'code',
+                severity: 'important',
+                path: 'src/e.ts',
+                line: 9,
+                category: '버그',
+                source: 'thread',
+            },
+            {
+                profile: 'code',
+                severity: 'important',
+                path: 'src/h.ts',
+                line: 4,
+                category: '버그',
+                source: 'body',
+            },
+            {
+                profile: 'security',
+                severity: 'high',
+                path: 'src/j.tsx',
+                line: 2,
+                category: 'XSS/주입',
+                source: 'body',
+            },
+        ]);
+    });
+
+    it('fetches AI review findings across GraphQL pages', async () => {
+        const fetchFn = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(
+                jsonResponse({
+                    data: {
+                        repository: {
+                            pullRequest: {
+                                reviewThreads: {
+                                    pageInfo: { hasNextPage: true, endCursor: 't1' },
+                                    nodes: [
+                                        {
+                                            isResolved: true,
+                                            comments: {
+                                                nodes: [
+                                                    {
+                                                        author: {
+                                                            login: 'vapor-ui',
+                                                            __typename: 'User',
+                                                        },
+                                                        body: '<!-- ai-code-review:v2 {"fp":"1","path":"a.ts","line":1,"category":"버그","severity":"important"} -->',
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ],
+                                },
+                                reviews: {
+                                    pageInfo: { hasNextPage: false, endCursor: null },
+                                    nodes: [],
+                                },
+                            },
+                        },
+                    },
+                }),
+            )
+            .mockResolvedValueOnce(
+                jsonResponse({
+                    data: {
+                        repository: {
+                            pullRequest: {
+                                reviewThreads: {
+                                    pageInfo: { hasNextPage: false, endCursor: null },
+                                    nodes: [
+                                        {
+                                            isResolved: false,
+                                            comments: {
+                                                nodes: [
+                                                    {
+                                                        author: {
+                                                            login: 'vapor-ui',
+                                                            __typename: 'User',
+                                                        },
+                                                        body: '<!-- ai-security-review:v1 {"fp":"2","path":"b.ts","line":5,"category":"CI/공급망","severity":"critical"} -->',
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                }),
+            );
+        const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
+
+        const findings = await fetchAiReviewFindings('org/repo', 42, api);
+        expect(findings).toEqual([
+            {
+                profile: 'security',
+                severity: 'critical',
+                path: 'b.ts',
+                line: 5,
+                category: 'CI/공급망',
+                source: 'thread',
+            },
+        ]);
+        expect(fetchFn).toHaveBeenCalledTimes(2);
     });
 });

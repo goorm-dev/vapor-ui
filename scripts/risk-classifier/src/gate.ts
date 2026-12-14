@@ -18,6 +18,28 @@ export interface ReviewEntry {
     submittedAt: string;
 }
 
+export const REQUIRED_AI_REVIEW_CHECKS = ['AI Code Review', 'AI Security Review'] as const;
+
+export interface CheckRunSummary {
+    name: string;
+    status: string;
+    conclusion: string | null;
+}
+
+export interface AiReviewFinding {
+    profile: 'code' | 'security';
+    severity: string;
+    path: string;
+    line: number;
+    category: string;
+    source: 'thread' | 'body';
+}
+
+export interface AiReviewStatus {
+    checks: readonly CheckRunSummary[];
+    unresolvedBlockingFindings: readonly AiReviewFinding[];
+}
+
 export interface GateInput {
     author: string;
     authorIsBot?: boolean;
@@ -28,6 +50,7 @@ export interface GateInput {
     codeowners: ReadonlySet<string>;
     writePermissionUsers: ReadonlySet<string>;
     policy?: RiskPolicy;
+    aiReview?: AiReviewStatus;
 }
 
 export type GateStatus = 'skipped-bot' | 'approved' | 'blocked';
@@ -47,10 +70,82 @@ export interface GateDecision {
     approvers: string[];
     blockingReviewers: string[];
     escalatedFiles: string[];
+    failedAiChecks: string[];
+    blockingAiFindings: AiReviewFinding[];
     reason: string;
 }
 
 const DECISIVE_STATES = new Set<ReviewState>(['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED']);
+const PENDING_CHECK_STATUSES = new Set([
+    'queued',
+    'in_progress',
+    'waiting',
+    'pending',
+    'requested',
+]);
+const MAX_FINDINGS_PREVIEW = 3;
+
+export function evaluateAiReviewChecks(
+    checks: readonly CheckRunSummary[],
+    requiredChecks: readonly string[] = REQUIRED_AI_REVIEW_CHECKS,
+): string[] {
+    const byName = new Map<string, CheckRunSummary>();
+    for (const check of checks) {
+        byName.set(check.name, check);
+    }
+
+    const failed: string[] = [];
+    for (const name of requiredChecks) {
+        const check = byName.get(name);
+        if (!check) {
+            failed.push(`${name} (missing)`);
+        } else if (check.status !== 'completed') {
+            failed.push(`${name} (${check.status})`);
+        } else if (check.conclusion !== 'success') {
+            failed.push(`${name} (${check.conclusion ?? 'unknown'})`);
+        }
+    }
+    return failed;
+}
+
+export function hasPendingAiReviewChecks(
+    checks: readonly CheckRunSummary[],
+    elapsedMs: number,
+    startupGraceMs: number,
+    requiredChecks: readonly string[] = REQUIRED_AI_REVIEW_CHECKS,
+): boolean {
+    const byName = new Map<string, CheckRunSummary>();
+    for (const check of checks) {
+        byName.set(check.name, check);
+    }
+
+    let hasPending = false;
+    for (const name of requiredChecks) {
+        const check = byName.get(name);
+        if (!check) {
+            if (elapsedMs < startupGraceMs) hasPending = true;
+            continue;
+        }
+        if (check.status === 'completed' && check.conclusion !== 'success') {
+            // Fail fast once any required AI review check has already concluded non-success.
+            return false;
+        }
+        if (PENDING_CHECK_STATUSES.has(check.status) || check.status !== 'completed') {
+            hasPending = true;
+        }
+    }
+    return hasPending;
+}
+
+function formatBlockingFindingsPreview(findings: readonly AiReviewFinding[]): string {
+    const preview = findings
+        .slice(0, MAX_FINDINGS_PREVIEW)
+        .map((finding) => `${finding.profile}:${finding.severity}@${finding.path}:${finding.line}`)
+        .join(', ');
+    return findings.length > MAX_FINDINGS_PREVIEW
+        ? `${preview}, +${findings.length - MAX_FINDINGS_PREVIEW} more`
+        : preview;
+}
 
 function compareSubmittedAt(a: string, b: string): number {
     const timeA = Date.parse(a);
@@ -95,6 +190,8 @@ export function evaluateGate(input: GateInput): GateDecision {
             approvers: [],
             blockingReviewers: [],
             escalatedFiles: [],
+            failedAiChecks: [],
+            blockingAiFindings: [],
             reason: `Bot PR by ${input.author}: bypassed approval policy gate`,
         };
     }
@@ -161,24 +258,86 @@ export function evaluateGate(input: GateInput): GateDecision {
             approvers,
             blockingReviewers,
             escalatedFiles,
+            failedAiChecks: [],
+            blockingAiFindings: [],
             reason: `Blocked by changes requested from write+ reviewer(s): ${blockingReviewers.join(', ')}`,
         };
     }
 
+    const shortSha = input.headSha.slice(0, 7);
+
     if (tier === 0) {
+        if (approvers.length >= 1) {
+            return {
+                passed: true,
+                status: 'approved',
+                tier: 0,
+                tierSource,
+                approvers,
+                blockingReviewers: [],
+                escalatedFiles: [],
+                failedAiChecks: [],
+                blockingAiFindings: [],
+                reason: `Approved for Tier 0 at ${shortSha} by CODEOWNERS: ${approvers.join(', ')}`,
+            };
+        }
+
+        if (!input.aiReview) {
+            return {
+                passed: false,
+                status: 'blocked',
+                tier: 0,
+                tierSource,
+                approvers: [],
+                blockingReviewers: [],
+                escalatedFiles: [],
+                failedAiChecks: ['AI review status unavailable'],
+                blockingAiFindings: [],
+                reason: `Tier 0 auto-approval blocked: AI review status unavailable; re-run gate or obtain CODEOWNERS approval at ${shortSha}`,
+            };
+        }
+
+        const failedAiChecks = evaluateAiReviewChecks(input.aiReview.checks);
+        const blockingAiFindings = [...input.aiReview.unresolvedBlockingFindings];
+
+        if (failedAiChecks.length > 0 || blockingAiFindings.length > 0) {
+            const parts: string[] = [];
+            if (failedAiChecks.length > 0) {
+                parts.push(`required AI review check(s) not passed (${failedAiChecks.join(', ')})`);
+            }
+            if (blockingAiFindings.length > 0) {
+                parts.push(
+                    `${blockingAiFindings.length} unresolved blocking AI finding(s) [${formatBlockingFindingsPreview(blockingAiFindings)}]`,
+                );
+            }
+            return {
+                passed: false,
+                status: 'blocked',
+                tier: 0,
+                tierSource,
+                approvers: [],
+                blockingReviewers: [],
+                escalatedFiles: [],
+                failedAiChecks,
+                blockingAiFindings,
+                reason: `Tier 0 auto-approval blocked: ${parts.join('; ')}. Resolve findings/checks or obtain CODEOWNERS approval at ${shortSha}`,
+            };
+        }
+
         return {
             passed: true,
             status: 'approved',
             tier: 0,
             tierSource,
-            approvers,
+            approvers: [],
             blockingReviewers: [],
             escalatedFiles: [],
-            reason: tierReason,
+            failedAiChecks: [],
+            blockingAiFindings: [],
+            reason: `${tierReason} (AI Code Review and AI Security Review passed with 0 blocking findings)`,
         };
     }
 
-    const shortSha = input.headSha.slice(0, 7);
     if (approvers.length >= 1) {
         return {
             passed: true,
@@ -188,6 +347,8 @@ export function evaluateGate(input: GateInput): GateDecision {
             approvers,
             blockingReviewers: [],
             escalatedFiles,
+            failedAiChecks: [],
+            blockingAiFindings: [],
             reason: `Approved for Tier 1 at ${shortSha} by CODEOWNERS: ${approvers.join(', ')}`,
         };
     }
@@ -200,6 +361,8 @@ export function evaluateGate(input: GateInput): GateDecision {
         approvers: [],
         blockingReviewers: [],
         escalatedFiles,
+        failedAiChecks: [],
+        blockingAiFindings: [],
         reason: `Tier 1 PR requires at least 1 CODEOWNERS approval on HEAD (${shortSha}). ${tierReason}`,
     };
 }

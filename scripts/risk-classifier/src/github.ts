@@ -1,15 +1,22 @@
-import { type ReviewEntry, type ReviewState } from './gate';
+import {
+    type AiReviewFinding,
+    type CheckRunSummary,
+    type ReviewEntry,
+    type ReviewState,
+} from './gate';
 import {
     type ChangedFile,
     RISK_LABELS,
     RISK_LABEL_SPECS,
     type RiskLabel,
     type RiskTier,
+    isBotActor,
 } from './rules';
 
 export interface GitHubApi {
     token: string;
     apiUrl: string;
+    graphqlUrl?: string;
     fetchFn?: typeof fetch;
 }
 
@@ -74,18 +81,74 @@ interface RawGitHubPermission {
     permission?: string;
 }
 
+interface RawGitHubCheckRun {
+    id: number;
+    name: string;
+    status: string;
+    conclusion: string | null;
+}
+
+interface RawGitHubCheckRunsPage {
+    check_runs?: RawGitHubCheckRun[];
+}
+
+interface GraphQlPage<T> {
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    nodes: T[];
+}
+
+interface RawGraphQlAuthor {
+    login: string;
+    __typename?: string;
+}
+
+interface RawAiReviewGraphQlData {
+    repository: {
+        pullRequest: {
+            reviewThreads?: GraphQlPage<{
+                isResolved: boolean;
+                comments: { nodes: Array<{ author: RawGraphQlAuthor | null; body: string }> };
+            }>;
+            reviews?: GraphQlPage<{
+                author: RawGraphQlAuthor | null;
+                body: string;
+            }>;
+        } | null;
+    } | null;
+}
+
+export interface RawAiThread {
+    isResolved: boolean;
+    author: string | null;
+    authorIsBot?: boolean;
+    body: string;
+}
+
+export interface RawAiReview {
+    author: string | null;
+    authorIsBot?: boolean;
+    body: string;
+}
+
 const WRITE_PERMISSIONS = new Set(['admin', 'maintain', 'write']);
 
 export function createGitHubApi(
     token: string,
     apiUrl = process.env.GITHUB_API_URL || 'https://api.github.com',
     fetchFn?: typeof fetch,
+    graphqlUrl = process.env.GITHUB_GRAPHQL_URL,
 ): GitHubApi {
     return {
         token,
         apiUrl: apiUrl.replace(/\/+$/, ''),
+        ...(graphqlUrl ? { graphqlUrl: graphqlUrl.replace(/\/+$/, '') } : {}),
         ...(fetchFn ? { fetchFn } : {}),
     };
+}
+
+function resolveGraphqlUrl(api: GitHubApi): string {
+    if (api.graphqlUrl) return api.graphqlUrl;
+    return `${api.apiUrl}/graphql`;
 }
 
 function getFetch(api: GitHubApi): typeof fetch {
@@ -363,4 +426,228 @@ export async function listOpenPrs(repo: string, api: GitHubApi): Promise<PrInfo[
     const url = `${api.apiUrl}/repos/${repo}/pulls?state=open&per_page=100`;
     const rawPrs = await fetchPaginated<RawGitHubPr>(url, api);
     return rawPrs.map(mapPr);
+}
+
+export async function fetchCheckRuns(
+    repo: string,
+    ref: string,
+    api: GitHubApi,
+): Promise<CheckRunSummary[]> {
+    const latestByName = new Map<string, RawGitHubCheckRun>();
+    let url: string | null =
+        `${api.apiUrl}/repos/${repo}/commits/${encodeURIComponent(ref)}/check-runs?per_page=100`;
+
+    while (url !== null) {
+        const response = await request(url, api);
+        if (!response.ok) {
+            throw new Error(
+                `GitHub fetchCheckRuns(${repo}@${ref}) failed (${response.status}): ${await response.text()}`,
+            );
+        }
+        const page = (await response.json()) as RawGitHubCheckRunsPage;
+        if (!Array.isArray(page.check_runs)) {
+            throw new Error(`GitHub fetchCheckRuns(${repo}@${ref}) returned non-array check_runs`);
+        }
+        for (const run of page.check_runs) {
+            const existing = latestByName.get(run.name);
+            if (!existing || run.id >= existing.id) {
+                latestByName.set(run.name, run);
+            }
+        }
+        url = parseNextLink(response.headers.get('link'));
+    }
+
+    return [...latestByName.values()].map(({ name, status, conclusion }) => ({
+        name,
+        status,
+        conclusion,
+    }));
+}
+
+const SECURITY_REVIEW_MARKER = 'ai-security-review:v1';
+const MARKER_LINE_RE = /^\s*<!-- (ai-code-review:v2|ai-security-review:v1) (\{.*\}) -->$/;
+const HEADING_SEVERITY_RE = /(?:^|-\s+)(?:🔴|🟠|🟡|⚪)\s+\*\*([A-Za-z]+)\s+·/;
+
+function inferSeverityFromHeading(
+    headingSeverity: string | undefined,
+    profile: 'code' | 'security',
+): string {
+    if (headingSeverity) return headingSeverity.toLowerCase();
+    // Fail-closed when a legacy marker lacks severity and no heading was parsed above it.
+    return profile === 'code' ? 'important' : 'high';
+}
+
+function parseBlockingMarkersFromText(text: string, source: 'thread' | 'body'): AiReviewFinding[] {
+    const findings: AiReviewFinding[] = [];
+    let currentHeadingSeverity: string | undefined;
+
+    for (const rawLine of text.split(/\r?\n/)) {
+        const headingMatch = HEADING_SEVERITY_RE.exec(rawLine.trim());
+        if (headingMatch) {
+            currentHeadingSeverity = headingMatch[1];
+            continue;
+        }
+        const markerMatch = MARKER_LINE_RE.exec(rawLine);
+        if (!markerMatch) continue;
+
+        const [, markerName, json] = markerMatch;
+        try {
+            const parsed = JSON.parse(json) as {
+                fp?: unknown;
+                path?: unknown;
+                line?: unknown;
+                category?: unknown;
+                severity?: unknown;
+            };
+            if (
+                typeof parsed.fp !== 'string' ||
+                typeof parsed.path !== 'string' ||
+                !Number.isInteger(parsed.line) ||
+                typeof parsed.category !== 'string'
+            ) {
+                continue;
+            }
+            const profile: 'code' | 'security' =
+                markerName === SECURITY_REVIEW_MARKER ? 'security' : 'code';
+            const severity =
+                typeof parsed.severity === 'string' && parsed.severity.trim()
+                    ? parsed.severity.trim().toLowerCase()
+                    : inferSeverityFromHeading(currentHeadingSeverity, profile);
+
+            // Code review: only non-nit (important / unknown) findings block Tier 0 auto-merge.
+            // Security review: every finding (critical, high, medium) blocks until resolved.
+            if (profile === 'code' && severity === 'nit') continue;
+
+            findings.push({
+                profile,
+                severity,
+                path: parsed.path,
+                line: parsed.line as number,
+                category: parsed.category,
+                source,
+            });
+        } catch {
+            // Ignore malformed marker lines.
+        }
+    }
+
+    return findings;
+}
+
+export function extractBlockingAiFindings(
+    threads: readonly RawAiThread[],
+    reviews: readonly RawAiReview[],
+): AiReviewFinding[] {
+    const findings: AiReviewFinding[] = [];
+
+    for (const thread of threads) {
+        if (thread.isResolved) continue;
+        if (!thread.author || !isBotActor(thread.author, thread.authorIsBot)) continue;
+        findings.push(...parseBlockingMarkersFromText(thread.body, 'thread'));
+    }
+
+    for (const review of reviews) {
+        if (!review.author || !isBotActor(review.author, review.authorIsBot)) continue;
+        findings.push(...parseBlockingMarkersFromText(review.body, 'body'));
+    }
+
+    return findings;
+}
+
+const AI_REVIEW_FINDINGS_QUERY = `
+query ($owner: String!, $name: String!, $pr: Int!, $threads: String, $reviews: String, $withThreads: Boolean!, $withReviews: Boolean!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $pr) {
+      reviewThreads(first: 100, after: $threads) @include(if: $withThreads) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          isResolved
+          comments(first: 1) {
+            nodes {
+              author { login __typename }
+              body
+            }
+          }
+        }
+      }
+      reviews(first: 100, after: $reviews) @include(if: $withReviews) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          author { login __typename }
+          body
+        }
+      }
+    }
+  }
+}`;
+
+export async function fetchAiReviewFindings(
+    repo: string,
+    pr: number,
+    api: GitHubApi,
+): Promise<AiReviewFinding[]> {
+    const [owner, name] = repo.split('/');
+    const threads: RawAiThread[] = [];
+    const reviews: RawAiReview[] = [];
+    const cursor = { threads: null as string | null, reviews: null as string | null };
+    let withThreads = true;
+    let withReviews = true;
+
+    while (withThreads || withReviews) {
+        const response = await request(resolveGraphqlUrl(api), api, {
+            method: 'POST',
+            body: {
+                query: AI_REVIEW_FINDINGS_QUERY,
+                variables: { owner, name, pr, ...cursor, withThreads, withReviews },
+            },
+        });
+        if (!response.ok) {
+            throw new Error(
+                `GitHub GraphQL fetchAiReviewFindings(${repo}#${pr}) failed (${response.status}): ${await response.text()}`,
+            );
+        }
+        const payload = (await response.json()) as {
+            data?: RawAiReviewGraphQlData;
+            errors?: unknown[];
+        };
+        const pullRequest = payload.data?.repository?.pullRequest;
+        if (payload.errors?.length || !pullRequest) {
+            throw new Error(
+                `GitHub GraphQL fetchAiReviewFindings(${repo}#${pr}) failed: ${JSON.stringify(payload.errors ?? payload.data)}`,
+            );
+        }
+
+        if (withThreads && pullRequest.reviewThreads) {
+            for (const thread of pullRequest.reviewThreads.nodes) {
+                const [first] = thread.comments.nodes;
+                if (!first) continue;
+                threads.push({
+                    isResolved: thread.isResolved,
+                    author: first.author?.login ?? null,
+                    authorIsBot: first.author?.__typename === 'Bot',
+                    body: first.body,
+                });
+            }
+            withThreads = pullRequest.reviewThreads.pageInfo.hasNextPage;
+            cursor.threads = pullRequest.reviewThreads.pageInfo.endCursor;
+        } else {
+            withThreads = false;
+        }
+
+        if (withReviews && pullRequest.reviews) {
+            for (const review of pullRequest.reviews.nodes) {
+                reviews.push({
+                    author: review.author?.login ?? null,
+                    authorIsBot: review.author?.__typename === 'Bot',
+                    body: review.body,
+                });
+            }
+            withReviews = pullRequest.reviews.pageInfo.hasNextPage;
+            cursor.reviews = pullRequest.reviews.pageInfo.endCursor;
+        } else {
+            withReviews = false;
+        }
+    }
+
+    return extractBlockingAiFindings(threads, reviews);
 }

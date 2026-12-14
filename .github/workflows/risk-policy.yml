@@ -97,6 +97,7 @@ jobs:
         name: Approval Policy Gate
         needs: [classify]
         permissions:
+            checks: read
             contents: read
             pull-requests: read
         if: >-
@@ -110,7 +111,8 @@ jobs:
                 !startsWith(github.event.label.name, 'risk: ')
             )
         runs-on: ubuntu-latest
-        timeout-minutes: 5
+        # Above AI review workflows (20m) + gate wait budget (18m) for Tier 0 auto-approval checks.
+        timeout-minutes: 25
         steps:
             - name: Fail if classification failed
               if: needs.classify.result == 'failure'
@@ -131,6 +133,7 @@ jobs:
                   pnpm --silent --filter @repo/risk-classifier gate
                   --repo "${{ github.repository }}"
                   --pr "${{ github.event.pull_request.number }}"
+                  --wait-ai-reviews-ms 1080000
                   --summary "$GITHUB_STEP_SUMMARY"
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

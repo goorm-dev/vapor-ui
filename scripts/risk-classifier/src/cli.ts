@@ -1,10 +1,18 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-import { type GateDecision, evaluateGate, getLatestDecisiveReviews } from './gate';
+import {
+    type GateDecision,
+    REQUIRED_AI_REVIEW_CHECKS,
+    evaluateGate,
+    getLatestDecisiveReviews,
+    hasPendingAiReviewChecks,
+} from './gate';
 import {
     createGitHubApi,
     ensureRiskLabels,
+    fetchAiReviewFindings,
+    fetchCheckRuns,
     fetchCodeownersAtRef,
     fetchFileAtRef,
     fetchPr,
@@ -29,11 +37,13 @@ import {
 } from './rules';
 
 const WRITE_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+const DEFAULT_POLL_INTERVAL_MS = 15_000;
+const AI_CHECK_STARTUP_GRACE_MS = 60_000;
 
 const USAGE = `Usage:
   risk-classifier classify (--files <json-file> | --name-status-z <path>) --diff <diff-file> [--policy <path>] [--out <json-file>] [--model <model>]
   risk-classifier apply-label <classification-json> --repo <owner/repo> --pr <n> [--summary <path>] [--dry-run]
-  risk-classifier gate --repo <owner/repo> --pr <n> [--codeowners <path>] [--policy <path>] [--summary <path>]
+  risk-classifier gate --repo <owner/repo> --pr <n> [--codeowners <path>] [--policy <path>] [--wait-ai-reviews-ms <ms>] [--poll-interval-ms <ms>] [--summary <path>]
   risk-classifier audit --repo <owner/repo> [--policy <path>] [--apply] [--concurrency <n>] [--out <path>] [--model <model>]`;
 
 function requireRepo(repo: string | undefined): string {
@@ -139,9 +149,26 @@ function formatGateSummary(pr: number, headSha: string, decision: GateDecision):
         `| Head SHA | \`${headSha.slice(0, 7)}\` |`,
         `| Approvers | ${decision.approvers.length ? decision.approvers.map((u) => `@${u}`).join(', ') : '-'} |`,
         `| Blocking Reviewers | ${decision.blockingReviewers.length ? decision.blockingReviewers.map((u) => `@${u}`).join(', ') : '-'} |`,
-        `| Reason | ${escapeMarkdownCell(decision.reason)} |`,
-        '',
     ];
+
+    if (decision.failedAiChecks.length > 0) {
+        lines.push(
+            `| Failed AI Checks | ${escapeMarkdownCell(decision.failedAiChecks.join(', '))} |`,
+        );
+    }
+    if (decision.blockingAiFindings.length > 0) {
+        const preview = decision.blockingAiFindings
+            .slice(0, 5)
+            .map((f) => `\`${f.profile}:${f.severity}\` \`${f.path}:${f.line}\` (${f.source})`)
+            .join(', ');
+        const suffix =
+            decision.blockingAiFindings.length > 5
+                ? ` (+${decision.blockingAiFindings.length - 5} more)`
+                : '';
+        lines.push(`| Blocking AI Findings | ${preview}${suffix} |`);
+    }
+
+    lines.push(`| Reason | ${escapeMarkdownCell(decision.reason)} |`, '');
     return lines.join('\n');
 }
 
@@ -241,15 +268,42 @@ async function runApplyLabel(
     appendSummary(values.summary, formatClassificationSummary(pr, result, syncNote));
 }
 
+function sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseOptionalInt(
+    raw: string | undefined,
+    flag: string,
+    defaultValue: number,
+    min: number,
+): number {
+    if (raw === undefined) return defaultValue;
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < min) {
+        throw new Error(`Invalid ${flag} value: ${raw}`);
+    }
+    return value;
+}
+
 async function runGate(values: {
     repo?: string;
     pr?: string;
     codeowners?: string;
     policy?: string;
+    'wait-ai-reviews-ms'?: string;
+    'poll-interval-ms'?: string;
     summary?: string;
 }): Promise<void> {
     const repo = requireRepo(values.repo);
     const pr = requirePrNumber(values.pr);
+    const waitMs = parseOptionalInt(values['wait-ai-reviews-ms'], '--wait-ai-reviews-ms', 0, 0);
+    const pollIntervalMs = parseOptionalInt(
+        values['poll-interval-ms'],
+        '--poll-interval-ms',
+        DEFAULT_POLL_INTERVAL_MS,
+        100,
+    );
     const api = createGitHubApi(requireGitHubToken());
 
     const prInfo = await fetchPr(repo, pr, api);
@@ -309,7 +363,7 @@ async function runGate(values: {
         }),
     );
 
-    const decision = evaluateGate({
+    const baseGateInput = {
         author: prInfo.author,
         authorIsBot: prInfo.authorIsBot,
         headSha: prInfo.headSha,
@@ -319,7 +373,47 @@ async function runGate(values: {
         codeowners,
         writePermissionUsers,
         policy,
-    });
+    };
+
+    let decision = evaluateGate(baseGateInput);
+
+    // Only Tier 0 PRs seeking 0-human auto-approval need L2 AI review check/finding verification.
+    if (
+        !decision.passed &&
+        decision.tier === 0 &&
+        decision.approvers.length === 0 &&
+        decision.blockingReviewers.length === 0
+    ) {
+        const startedAt = Date.now();
+        let checks = await fetchCheckRuns(repo, prInfo.headSha, api);
+
+        while (waitMs > 0) {
+            const elapsed = Date.now() - startedAt;
+            if (
+                elapsed >= waitMs ||
+                !hasPendingAiReviewChecks(
+                    checks,
+                    elapsed,
+                    AI_CHECK_STARTUP_GRACE_MS,
+                    REQUIRED_AI_REVIEW_CHECKS,
+                )
+            ) {
+                break;
+            }
+            const delay = Math.min(pollIntervalMs, waitMs - elapsed);
+            console.error(
+                `Waiting ${Math.round(delay / 1000)}s for AI review checks on ${prInfo.headSha.slice(0, 7)}...`,
+            );
+            await sleep(delay);
+            checks = await fetchCheckRuns(repo, prInfo.headSha, api);
+        }
+
+        const unresolvedBlockingFindings = await fetchAiReviewFindings(repo, pr, api);
+        decision = evaluateGate({
+            ...baseGateInput,
+            aiReview: { checks, unresolvedBlockingFindings },
+        });
+    }
 
     console.log(JSON.stringify(decision, null, 2));
     appendSummary(values.summary, formatGateSummary(pr, prInfo.headSha, decision));
@@ -464,6 +558,8 @@ async function main(): Promise<void> {
             summary: { type: 'string' },
             codeowners: { type: 'string' },
             policy: { type: 'string' },
+            'wait-ai-reviews-ms': { type: 'string' },
+            'poll-interval-ms': { type: 'string' },
             concurrency: { type: 'string' },
             'dry-run': { type: 'boolean' },
             apply: { type: 'boolean' },
