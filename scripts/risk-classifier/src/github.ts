@@ -1,5 +1,6 @@
 import {
     type AiReviewFinding,
+    type AiReviewResolution,
     type CheckRunSummary,
     type CommitStatusPayload,
     type ReviewEntry,
@@ -14,6 +15,8 @@ import {
     isBotActor,
 } from './rules';
 
+export type { AiReviewResolution };
+
 export interface GitHubApi {
     token: string;
     apiUrl: string;
@@ -24,6 +27,7 @@ export interface GitHubApi {
 export interface PrInfo {
     number: number;
     title: string;
+    state?: string;
     author: string;
     authorIsBot: boolean;
     headSha: string;
@@ -46,6 +50,7 @@ interface RawGitHubLabel {
 interface RawGitHubPr {
     number: number;
     title: string;
+    state?: string;
     draft?: boolean;
     user: RawGitHubUser | null;
     labels?: RawGitHubLabel[];
@@ -57,6 +62,10 @@ interface RawGitHubPr {
         sha: string;
         ref: string;
     };
+}
+
+interface RawGitHubPrCommit {
+    sha?: string;
 }
 
 interface RawGitHubPrFile {
@@ -114,6 +123,10 @@ interface RawAiReviewGraphQlData {
                 author: RawGraphQlAuthor | null;
                 body: string;
             }>;
+            comments?: GraphQlPage<{
+                author: RawGraphQlAuthor | null;
+                body: string;
+            }>;
         } | null;
     } | null;
 }
@@ -126,6 +139,12 @@ export interface RawAiThread {
 }
 
 export interface RawAiReview {
+    author: string | null;
+    authorIsBot?: boolean;
+    body: string;
+}
+
+export interface RawIssueComment {
     author: string | null;
     authorIsBot?: boolean;
     body: string;
@@ -214,6 +233,7 @@ function mapPr(raw: RawGitHubPr): PrInfo {
     return {
         number: raw.number,
         title: raw.title,
+        ...(raw.state !== undefined ? { state: raw.state } : {}),
         author: raw.user?.login ?? '',
         authorIsBot: raw.user?.type === 'Bot',
         headSha: raw.head.sha,
@@ -249,6 +269,22 @@ export async function fetchPrFiles(
             ? { filename: file.filename, previousFilename: file.previous_filename }
             : { filename: file.filename },
     );
+}
+
+export async function fetchPrCommitShas(
+    repo: string,
+    pr: number,
+    api: GitHubApi,
+): Promise<Set<string>> {
+    const url = `${api.apiUrl}/repos/${repo}/pulls/${pr}/commits?per_page=100`;
+    const rawCommits = await fetchPaginated<RawGitHubPrCommit>(url, api);
+    const shas = new Set<string>();
+    for (const commit of rawCommits) {
+        if (typeof commit.sha === 'string' && COMMIT_SHA_RE.test(commit.sha)) {
+            shas.add(commit.sha.toLowerCase());
+        }
+    }
+    return shas;
 }
 
 export async function fetchPrDiff(repo: string, pr: number, api: GitHubApi): Promise<string> {
@@ -500,7 +536,10 @@ export async function fetchCheckRuns(
 }
 
 const SECURITY_REVIEW_MARKER = 'ai-security-review:v1';
-const MARKER_LINE_RE = /^\s*<!-- (ai-code-review:v2|ai-security-review:v1) (\{.*\}) -->$/;
+const COMMIT_SHA_RE = /^[0-9a-f]{40}$/i;
+const MARKER_LINE_RE = /^\s*<!-- (ai-code-review:v2|ai-security-review:v1) (\{.*\}) -->\s*$/;
+const RESOLUTION_MARKER_LINE_RE = /^\s*<!-- ai-review-resolution:v1 (\{.*\}) -->\s*$/;
+const VERIFICATION_FAILURE_MARKER_LINE_RE = /^\s*<!-- ai-verification-failure:v1 (\{.*\}) -->\s*$/;
 const HEADING_SEVERITY_RE = /(?:^|-\s+)(?:🔴|🟠|🟡|⚪)\s+\*\*([A-Za-z]+)\s+·/;
 
 function inferSeverityFromHeading(
@@ -512,8 +551,13 @@ function inferSeverityFromHeading(
     return profile === 'code' ? 'important' : 'high';
 }
 
-function parseBlockingMarkersFromText(text: string, source: 'thread' | 'body'): AiReviewFinding[] {
+function parseBlockingMarkersFromText(
+    text: string,
+    source: 'thread' | 'body',
+    headSha?: string,
+): AiReviewFinding[] {
     const findings: AiReviewFinding[] = [];
+    const normalizedHeadSha = headSha?.trim().toLowerCase() || '';
     let currentHeadingSeverity: string | undefined;
 
     for (const rawLine of text.split(/\r?\n/)) {
@@ -522,6 +566,46 @@ function parseBlockingMarkersFromText(text: string, source: 'thread' | 'body'): 
             currentHeadingSeverity = headingMatch[1];
             continue;
         }
+
+        const verificationMatch = VERIFICATION_FAILURE_MARKER_LINE_RE.exec(rawLine);
+        if (verificationMatch) {
+            if (!normalizedHeadSha) continue;
+            try {
+                const parsed = JSON.parse(verificationMatch[1]) as {
+                    sha?: unknown;
+                    check?: unknown;
+                    severity?: unknown;
+                    path?: unknown;
+                    line?: unknown;
+                };
+                if (
+                    typeof parsed.sha !== 'string' ||
+                    !COMMIT_SHA_RE.test(parsed.sha) ||
+                    parsed.sha.toLowerCase() !== normalizedHeadSha ||
+                    typeof parsed.check !== 'string' ||
+                    !parsed.check.trim()
+                ) {
+                    continue;
+                }
+                findings.push({
+                    profile: 'verification',
+                    severity: 'important',
+                    path: typeof parsed.path === 'string' ? parsed.path : '',
+                    line:
+                        typeof parsed.line === 'number' &&
+                        Number.isInteger(parsed.line) &&
+                        parsed.line >= 0
+                            ? parsed.line
+                            : 0,
+                    category: parsed.check.trim(),
+                    source,
+                });
+            } catch {
+                continue;
+            }
+            continue;
+        }
+
         const markerMatch = MARKER_LINE_RE.exec(rawLine);
         if (!markerMatch) continue;
 
@@ -560,6 +644,7 @@ function parseBlockingMarkersFromText(text: string, source: 'thread' | 'body'): 
                 line: parsed.line as number,
                 category: parsed.category,
                 source,
+                fp: parsed.fp,
             });
         } catch {
             // Ignore malformed marker lines.
@@ -569,28 +654,130 @@ function parseBlockingMarkersFromText(text: string, source: 'thread' | 'body'): 
     return findings;
 }
 
+export function parseResolutionMarkersFromComments(
+    comments: readonly RawIssueComment[],
+): AiReviewResolution[] {
+    const resolutions: AiReviewResolution[] = [];
+
+    for (const comment of comments) {
+        if (!comment.author || !isBotActor(comment.author, comment.authorIsBot)) continue;
+        for (const rawLine of comment.body.split(/\r?\n/)) {
+            const match = RESOLUTION_MARKER_LINE_RE.exec(rawLine);
+            if (!match) continue;
+
+            try {
+                const parsed = JSON.parse(match[1]) as {
+                    fp?: unknown;
+                    profile?: unknown;
+                    status?: unknown;
+                    sha?: unknown;
+                };
+                if (
+                    typeof parsed.fp !== 'string' ||
+                    !parsed.fp.trim() ||
+                    (parsed.profile !== 'code' && parsed.profile !== 'security') ||
+                    (parsed.status !== 'fixed' && parsed.status !== 'dismissed')
+                ) {
+                    continue;
+                }
+                if (parsed.status === 'fixed') {
+                    if (typeof parsed.sha !== 'string' || !COMMIT_SHA_RE.test(parsed.sha)) {
+                        continue;
+                    }
+                    resolutions.push({
+                        fp: parsed.fp,
+                        profile: parsed.profile,
+                        status: 'fixed',
+                        sha: parsed.sha.toLowerCase(),
+                    });
+                } else {
+                    resolutions.push({
+                        fp: parsed.fp,
+                        profile: parsed.profile,
+                        status: 'dismissed',
+                    });
+                }
+            } catch {
+                continue;
+            }
+        }
+    }
+
+    return resolutions;
+}
+
+function isBodyFindingResolved(
+    finding: AiReviewFinding,
+    resolutions: readonly AiReviewResolution[],
+    validCommitShas: ReadonlySet<string>,
+): boolean {
+    if (finding.source !== 'body' || !finding.fp) return false;
+    if (finding.profile !== 'code' && finding.profile !== 'security') return false;
+
+    for (const resolution of resolutions) {
+        if (resolution.fp !== finding.fp || resolution.profile !== finding.profile) {
+            continue;
+        }
+        if (
+            resolution.status === 'fixed' &&
+            resolution.sha !== undefined &&
+            validCommitShas.has(resolution.sha.toLowerCase())
+        ) {
+            return true;
+        }
+        if (finding.profile === 'code' && resolution.status === 'dismissed') {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+export interface ExtractBlockingAiFindingsOptions {
+    comments?: readonly RawIssueComment[];
+    validCommitShas?: ReadonlySet<string>;
+    headSha?: string;
+}
+
 export function extractBlockingAiFindings(
     threads: readonly RawAiThread[],
     reviews: readonly RawAiReview[],
+    options?: ExtractBlockingAiFindingsOptions,
 ): AiReviewFinding[] {
     const findings: AiReviewFinding[] = [];
+    const resolutions = options?.comments
+        ? parseResolutionMarkersFromComments(options.comments)
+        : [];
+    const validCommitShas = new Set<string>();
+    if (options?.validCommitShas) {
+        for (const sha of options.validCommitShas) {
+            if (COMMIT_SHA_RE.test(sha.trim())) {
+                validCommitShas.add(sha.trim().toLowerCase());
+            }
+        }
+    }
 
     for (const thread of threads) {
         if (thread.isResolved) continue;
         if (!thread.author || !isBotActor(thread.author, thread.authorIsBot)) continue;
-        findings.push(...parseBlockingMarkersFromText(thread.body, 'thread'));
+        findings.push(...parseBlockingMarkersFromText(thread.body, 'thread', options?.headSha));
     }
 
     for (const review of reviews) {
         if (!review.author || !isBotActor(review.author, review.authorIsBot)) continue;
-        findings.push(...parseBlockingMarkersFromText(review.body, 'body'));
+        const bodyFindings = parseBlockingMarkersFromText(review.body, 'body', options?.headSha);
+        for (const finding of bodyFindings) {
+            if (!isBodyFindingResolved(finding, resolutions, validCommitShas)) {
+                findings.push(finding);
+            }
+        }
     }
 
     return findings;
 }
 
 const AI_REVIEW_FINDINGS_QUERY = `
-query ($owner: String!, $name: String!, $pr: Int!, $threads: String, $reviews: String, $withThreads: Boolean!, $withReviews: Boolean!) {
+query ($owner: String!, $name: String!, $pr: Int!, $threads: String, $reviews: String, $comments: String, $withThreads: Boolean!, $withReviews: Boolean!, $withComments: Boolean!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $pr) {
       reviewThreads(first: 100, after: $threads) @include(if: $withThreads) {
@@ -612,6 +799,13 @@ query ($owner: String!, $name: String!, $pr: Int!, $threads: String, $reviews: S
           body
         }
       }
+      comments(first: 100, after: $comments) @include(if: $withComments) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          author { login __typename }
+          body
+        }
+      }
     }
   }
 }`;
@@ -620,20 +814,35 @@ export async function fetchAiReviewFindings(
     repo: string,
     pr: number,
     api: GitHubApi,
+    options?: { headSha?: string },
 ): Promise<AiReviewFinding[]> {
     const [owner, name] = repo.split('/');
     const threads: RawAiThread[] = [];
     const reviews: RawAiReview[] = [];
-    const cursor = { threads: null as string | null, reviews: null as string | null };
+    const comments: RawIssueComment[] = [];
+    const cursor = {
+        threads: null as string | null,
+        reviews: null as string | null,
+        comments: null as string | null,
+    };
     let withThreads = true;
     let withReviews = true;
+    let withComments = true;
 
-    while (withThreads || withReviews) {
+    while (withThreads || withReviews || withComments) {
         const response = await request(resolveGraphqlUrl(api), api, {
             method: 'POST',
             body: {
                 query: AI_REVIEW_FINDINGS_QUERY,
-                variables: { owner, name, pr, ...cursor, withThreads, withReviews },
+                variables: {
+                    owner,
+                    name,
+                    pr,
+                    ...cursor,
+                    withThreads,
+                    withReviews,
+                    withComments,
+                },
             },
         });
         if (!response.ok) {
@@ -682,7 +891,36 @@ export async function fetchAiReviewFindings(
         } else {
             withReviews = false;
         }
+
+        if (withComments && pullRequest.comments) {
+            for (const comment of pullRequest.comments.nodes) {
+                comments.push({
+                    author: comment.author?.login ?? null,
+                    authorIsBot: comment.author?.__typename === 'Bot',
+                    body: comment.body,
+                });
+            }
+            withComments = pullRequest.comments.pageInfo.hasNextPage;
+            cursor.comments = pullRequest.comments.pageInfo.endCursor;
+        } else {
+            withComments = false;
+        }
     }
 
-    return extractBlockingAiFindings(threads, reviews);
+    const hasFixedResolution = parseResolutionMarkersFromComments(comments).some(
+        (resolution) => resolution.status === 'fixed',
+    );
+    const hasBodyFinding = reviews.some(
+        (review) =>
+            Boolean(review.author && isBotActor(review.author, review.authorIsBot)) &&
+            parseBlockingMarkersFromText(review.body, 'body').length > 0,
+    );
+    const validCommitShas =
+        hasBodyFinding && hasFixedResolution ? await fetchPrCommitShas(repo, pr, api) : undefined;
+
+    return extractBlockingAiFindings(threads, reviews, {
+        comments,
+        ...(validCommitShas ? { validCommitShas } : {}),
+        ...(options?.headSha ? { headSha: options.headSha } : {}),
+    });
 }

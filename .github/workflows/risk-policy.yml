@@ -5,18 +5,39 @@ on:
         types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
     pull_request_review:
         types: [submitted, dismissed]
+    issue_comment:
+        types: [created]
+    workflow_dispatch:
+        inputs:
+            pr:
+                description: 'Pull request number to re-evaluate'
+                required: true
+                type: string
 
-# Concurrency runs before job `if:`, so skipped events (bot actor or non-risk labels) and
-# `pull_request_review` events use separate groups to avoid cancelling an active run.
+# Concurrency runs before job `if:`, so skipped events (bot review comments, non-risk labels,
+# and non-`/recheck` or bot issue comments) use `'ignored'` and each event type uses its own
+# group to avoid cancelling an active run.
 concurrency:
     group: >-
-        ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.event_name }}-${{
+        ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}-${{ github.event_name }}-${{
             (
-                github.actor == 'vapor-ui' ||
+                (
+                    github.event_name == 'pull_request_review' &&
+                    github.actor == 'vapor-ui'
+                ) ||
                 (
                     github.event_name == 'pull_request' &&
                     contains(fromJSON('["labeled","unlabeled"]'), github.event.action) &&
                     !startsWith(github.event.label.name, 'risk: ')
+                ) ||
+                (
+                    github.event_name == 'issue_comment' &&
+                    (
+                        !github.event.issue.pull_request ||
+                        !startsWith(github.event.comment.body, '/recheck') ||
+                        github.event.comment.user.type == 'Bot' ||
+                        github.actor == 'vapor-ui'
+                    )
                 )
             ) && 'ignored' || 'run'
         }}
@@ -38,7 +59,6 @@ jobs:
             github.event.pull_request.user.type != 'Bot' &&
             github.event.pull_request.user.login != 'vapor-ui' &&
             github.event.pull_request.head.repo.full_name == github.repository &&
-            github.actor != 'vapor-ui' &&
             (
                 contains(fromJSON('["opened","synchronize","reopened","ready_for_review"]'), github.event.action) ||
                 (
@@ -102,18 +122,39 @@ jobs:
         permissions:
             checks: read
             contents: read
+            issues: read
             pull-requests: read
             statuses: write
         if: >-
             always() &&
             !cancelled() &&
-            !github.event.pull_request.draft &&
-            github.event.pull_request.head.repo.full_name == github.repository &&
-            github.actor != 'vapor-ui' &&
-            !(
-                github.event_name == 'pull_request' &&
-                contains(fromJSON('["labeled","unlabeled"]'), github.event.action) &&
-                !startsWith(github.event.label.name, 'risk: ')
+            (
+                (
+                    github.event_name == 'pull_request' &&
+                    !github.event.pull_request.draft &&
+                    github.event.pull_request.head.repo.full_name == github.repository &&
+                    !(
+                        contains(fromJSON('["labeled","unlabeled"]'), github.event.action) &&
+                        !startsWith(github.event.label.name, 'risk: ')
+                    )
+                ) ||
+                (
+                    github.event_name == 'pull_request_review' &&
+                    !github.event.pull_request.draft &&
+                    github.event.pull_request.head.repo.full_name == github.repository &&
+                    github.actor != 'vapor-ui'
+                ) ||
+                (
+                    github.event_name == 'issue_comment' &&
+                    github.event.issue.pull_request != null &&
+                    startsWith(github.event.comment.body, '/recheck') &&
+                    github.event.comment.user.type != 'Bot' &&
+                    github.actor != 'vapor-ui'
+                ) ||
+                (
+                    github.event_name == 'workflow_dispatch' &&
+                    inputs.pr != ''
+                )
             )
         runs-on: ubuntu-latest
         # Above AI review workflows (20m) + gate wait budget (18m) for Tier 0 auto-approval checks.
@@ -134,29 +175,50 @@ jobs:
               uses: ./.github/composite/install
 
             - name: Evaluate approval gate
-              run: >-
-                  pnpm --silent --filter @repo/risk-classifier gate
-                  --repo "$REPO"
-                  --pr "$PR_NUMBER"
-                  --wait-ai-reviews-ms 1080000
-                  --status-context "Approval Policy Gate"
-                  --target-url "$TARGET_URL"
-                  --summary "$GITHUB_STEP_SUMMARY"
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   REPO: ${{ github.repository }}
-                  PR_NUMBER: ${{ github.event.pull_request.number }}
+                  PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
                   TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+                  EVENT_NAME: ${{ github.event_name }}
+                  COMMENT_ACTOR: ${{ github.event.comment.user.login }}
+                  COMMENT_BODY: ${{ github.event.comment.body }}
+                  COMMENT_ASSOCIATION: ${{ github.event.comment.author_association }}
+              run: |
+                  args=(
+                      --repo "$REPO"
+                      --pr "$PR_NUMBER"
+                      --wait-ai-reviews-ms 1080000
+                      --status-context "Approval Policy Gate"
+                      --target-url "$TARGET_URL"
+                      --summary "$GITHUB_STEP_SUMMARY"
+                  )
+                  if [[ "$EVENT_NAME" == "issue_comment" ]]; then
+                      args+=(
+                          "--recheck-actor=$COMMENT_ACTOR"
+                          "--recheck-body=$COMMENT_BODY"
+                          "--recheck-association=$COMMENT_ASSOCIATION"
+                      )
+                  fi
+                  pnpm --silent --filter @repo/risk-classifier gate "${args[@]}"
 
             - name: Report error status on failure
               if: failure()
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   REPO: ${{ github.repository }}
+                  PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
                   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
                   TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
                   DESCRIPTION: ${{ needs.classify.result == 'failure' && 'Risk classification failed; re-run Risk Policy workflow.' || 'Approval Policy Gate failed to evaluate; check workflow logs.' }}
               run: |
+                  if [[ -z "$HEAD_SHA" && "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+                      HEAD_SHA=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .head.sha 2>/dev/null || true)
+                  fi
+                  if [[ ! "$HEAD_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+                      echo "Skipping error status report: unable to resolve valid head SHA."
+                      exit 0
+                  fi
                   gh api \
                     --method POST \
                     "repos/${REPO}/statuses/${HEAD_SHA}" \

@@ -10,6 +10,7 @@ import {
     fetchCodeownersAtRef,
     fetchFileAtRef,
     fetchPr,
+    fetchPrCommitShas,
     fetchPrDiff,
     fetchPrFiles,
     fetchPrReviews,
@@ -68,6 +69,43 @@ describe('GitHub API client', () => {
             labels: ['risk: tier-0'],
             headRepoFullName: 'goorm-dev/vapor-ui',
         });
+    });
+
+    it('preserves PR state when returned by GitHub API', async () => {
+        const fetchFn = vi.fn<typeof fetch>().mockResolvedValueOnce(
+            jsonResponse({
+                number: 43,
+                title: 'docs: closed pr',
+                state: 'closed',
+                draft: false,
+                user: { login: 'dev', type: 'User' },
+                labels: [],
+                head: { sha: 'headsha', repo: { full_name: 'goorm-dev/vapor-ui' } },
+                base: { sha: 'basesha', ref: 'main' },
+            }),
+        );
+        const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
+
+        const pr = await fetchPr('goorm-dev/vapor-ui', 43, api);
+        expect(pr.state).toBe('closed');
+    });
+
+    it('fetches and normalizes PR commit SHAs across pages', async () => {
+        const sha1 = 'A'.repeat(40);
+        const sha2 = 'b'.repeat(40);
+        const fetchFn = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(
+                jsonResponse([{ sha: sha1 }, { sha: 'not-a-sha' }], 200, {
+                    link: '<https://api.github.com/repos/org/repo/pulls/1/commits?page=2>; rel="next"',
+                }),
+            )
+            .mockResolvedValueOnce(jsonResponse([{ sha: sha2 }]));
+        const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
+
+        const shas = await fetchPrCommitShas('org/repo', 1, api);
+        expect(shas).toEqual(new Set([sha1.toLowerCase(), sha2]));
+        expect(fetchFn).toHaveBeenCalledTimes(2);
     });
 
     it('paginates PR files and preserves previous_filename', async () => {
@@ -371,6 +409,7 @@ describe('GitHub API client', () => {
                 line: 10,
                 category: '버그',
                 source: 'thread',
+                fp: 'a',
             },
             {
                 profile: 'security',
@@ -379,6 +418,7 @@ describe('GitHub API client', () => {
                 line: 7,
                 category: '입력검증/경계',
                 source: 'thread',
+                fp: 'd',
             },
             {
                 profile: 'code',
@@ -387,6 +427,7 @@ describe('GitHub API client', () => {
                 line: 9,
                 category: '버그',
                 source: 'thread',
+                fp: 'e',
             },
             {
                 profile: 'code',
@@ -395,6 +436,7 @@ describe('GitHub API client', () => {
                 line: 4,
                 category: '버그',
                 source: 'body',
+                fp: 'h',
             },
             {
                 profile: 'security',
@@ -403,8 +445,129 @@ describe('GitHub API client', () => {
                 line: 2,
                 category: 'XSS/주입',
                 source: 'body',
+                fp: 'j',
             },
         ]);
+    });
+
+    it('clears body findings via ai-review-resolution:v1 markers according to profile, bot author, and PR commit SHA rules', () => {
+        const validSha = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
+        const unknownSha = '9999999999999999999999999999999999999999';
+        const validCommitShas = new Set([validSha]);
+
+        const reviews = [
+            {
+                author: 'vapor-ui',
+                body: [
+                    '<!-- ai-code-review:v2 {"fp":"code-fixed-valid","path":"src/a.ts","line":1,"category":"버그","severity":"important"} -->',
+                    '<!-- ai-code-review:v2 {"fp":"code-fixed-unknown","path":"src/b.ts","line":2,"category":"버그","severity":"important"} -->',
+                    '<!-- ai-code-review:v2 {"fp":"code-dismissed","path":"src/c.ts","line":3,"category":"버그","severity":"important"} -->',
+                    '<!-- ai-security-review:v1 {"fp":"sec-fixed-valid","path":"src/d.ts","line":4,"category":"XSS/주입","severity":"high"} -->',
+                    '<!-- ai-security-review:v1 {"fp":"sec-dismissed","path":"src/e.ts","line":5,"category":"XSS/주입","severity":"high"} -->',
+                    '<!-- ai-security-review:v1 {"fp":"sec-nonbot","path":"src/f.ts","line":6,"category":"XSS/주입","severity":"high"} -->',
+                ].join('\n'),
+            },
+        ];
+
+        const threads = [
+            {
+                isResolved: false,
+                author: 'vapor-ui',
+                body: '<!-- ai-code-review:v2 {"fp":"thread-finding","path":"src/t.ts","line":1,"category":"버그","severity":"important"} -->',
+            },
+        ];
+
+        const comments = [
+            {
+                author: 'vapor-ui',
+                body: [
+                    'Fixed findings in follow-up commit.',
+                    `<!-- ai-review-resolution:v1 {"fp":"code-fixed-valid","profile":"code","status":"fixed","sha":"${validSha.toUpperCase()}"} -->`,
+                    `<!-- ai-review-resolution:v1 {"fp":"code-fixed-unknown","profile":"code","status":"fixed","sha":"${unknownSha}"} -->`,
+                    '<!-- ai-review-resolution:v1 {"fp":"code-dismissed","profile":"code","status":"dismissed"} -->',
+                    `<!-- ai-review-resolution:v1 {"fp":"sec-fixed-valid","profile":"security","status":"fixed","sha":"${validSha}"} -->`,
+                    '<!-- ai-review-resolution:v1 {"fp":"sec-dismissed","profile":"security","status":"dismissed"} -->',
+                    `<!-- ai-review-resolution:v1 {"fp":"thread-finding","profile":"code","status":"fixed","sha":"${validSha}"} -->`,
+                ].join('\n'),
+            },
+            {
+                author: 'human-user',
+                body: `<!-- ai-review-resolution:v1 {"fp":"sec-nonbot","profile":"security","status":"fixed","sha":"${validSha}"} -->`,
+            },
+        ];
+
+        const findings = extractBlockingAiFindings(threads, reviews, {
+            comments,
+            validCommitShas,
+        });
+
+        expect(findings.map((f) => f.fp)).toEqual([
+            'thread-finding',
+            'code-fixed-unknown',
+            'sec-dismissed',
+            'sec-nonbot',
+        ]);
+
+        const withoutShas = extractBlockingAiFindings([], reviews, { comments });
+        expect(withoutShas.map((f) => f.fp)).toEqual([
+            'code-fixed-valid',
+            'code-fixed-unknown',
+            'sec-fixed-valid',
+            'sec-dismissed',
+            'sec-nonbot',
+        ]);
+    });
+
+    it('parses headSha-scoped ai-verification-failure:v1 markers from unresolved bot threads and review bodies', () => {
+        const headSha = '1111111111111111111111111111111111111111';
+        const nextSha = '2222222222222222222222222222222222222222';
+
+        const threads = [
+            {
+                isResolved: false,
+                author: 'vapor-ui',
+                body: `<!-- ai-verification-failure:v1 {"sha":"${headSha.toUpperCase()}","check":"vitest","severity":"important","path":"src/a.ts","line":12} -->`,
+            },
+            {
+                isResolved: true,
+                author: 'vapor-ui',
+                body: `<!-- ai-verification-failure:v1 {"sha":"${headSha}","check":"lint","severity":"important"} -->`,
+            },
+            {
+                isResolved: false,
+                author: 'random-user',
+                body: `<!-- ai-verification-failure:v1 {"sha":"${headSha}","check":"spoofed","severity":"important"} -->`,
+            },
+        ];
+        const reviews = [
+            {
+                author: 'vapor-ui',
+                body: `<!-- ai-verification-failure:v1 {"sha":"${headSha}","check":"typecheck","severity":"important"} -->`,
+            },
+        ];
+
+        const atHead = extractBlockingAiFindings(threads, reviews, { headSha });
+        expect(atHead).toEqual([
+            {
+                profile: 'verification',
+                severity: 'important',
+                path: 'src/a.ts',
+                line: 12,
+                category: 'vitest',
+                source: 'thread',
+            },
+            {
+                profile: 'verification',
+                severity: 'important',
+                path: '',
+                line: 0,
+                category: 'typecheck',
+                source: 'body',
+            },
+        ]);
+
+        expect(extractBlockingAiFindings(threads, reviews, { headSha: nextSha })).toEqual([]);
+        expect(extractBlockingAiFindings(threads, reviews)).toEqual([]);
     });
 
     it('fetches AI review findings across GraphQL pages', async () => {
@@ -483,9 +646,102 @@ describe('GitHub API client', () => {
                 line: 5,
                 category: 'CI/공급망',
                 source: 'thread',
+                fp: '2',
             },
         ]);
         expect(fetchFn).toHaveBeenCalledTimes(2);
+    });
+
+    it('paginates PR issue comments and validates fixed resolution SHAs against PR commits in fetchAiReviewFindings', async () => {
+        const validSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+        const headSha = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+        const invalidSha = 'cccccccccccccccccccccccccccccccccccccccc';
+
+        const fetchFn = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(
+                jsonResponse({
+                    data: {
+                        repository: {
+                            pullRequest: {
+                                reviewThreads: {
+                                    pageInfo: { hasNextPage: false, endCursor: null },
+                                    nodes: [],
+                                },
+                                reviews: {
+                                    pageInfo: { hasNextPage: false, endCursor: null },
+                                    nodes: [
+                                        {
+                                            author: { login: 'vapor-ui', __typename: 'User' },
+                                            body: [
+                                                '<!-- ai-code-review:v2 {"fp":"body-1","path":"src/a.ts","line":4,"category":"버그","severity":"important"} -->',
+                                                '<!-- ai-security-review:v1 {"fp":"body-2","path":"src/b.ts","line":8,"category":"XSS/주입","severity":"high"} -->',
+                                                `<!-- ai-verification-failure:v1 {"sha":"${headSha}","check":"typecheck","severity":"important"} -->`,
+                                            ].join('\n'),
+                                        },
+                                    ],
+                                },
+                                comments: {
+                                    pageInfo: { hasNextPage: true, endCursor: 'c1' },
+                                    nodes: [
+                                        {
+                                            author: { login: 'vapor-ui', __typename: 'User' },
+                                            body: `<!-- ai-review-resolution:v1 {"fp":"body-1","profile":"code","status":"fixed","sha":"${validSha}"} -->`,
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                }),
+            )
+            .mockResolvedValueOnce(
+                jsonResponse({
+                    data: {
+                        repository: {
+                            pullRequest: {
+                                comments: {
+                                    pageInfo: { hasNextPage: false, endCursor: null },
+                                    nodes: [
+                                        {
+                                            author: { login: 'vapor-ui', __typename: 'User' },
+                                            body: `<!-- ai-review-resolution:v1 {"fp":"body-2","profile":"security","status":"fixed","sha":"${invalidSha}"} -->`,
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                }),
+            )
+            .mockResolvedValueOnce(jsonResponse([{ sha: validSha }, { sha: headSha }]));
+
+        const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
+
+        const findings = await fetchAiReviewFindings('org/repo', 42, api, { headSha });
+        expect(findings).toEqual([
+            {
+                profile: 'security',
+                severity: 'high',
+                path: 'src/b.ts',
+                line: 8,
+                category: 'XSS/주입',
+                source: 'body',
+                fp: 'body-2',
+            },
+            {
+                profile: 'verification',
+                severity: 'important',
+                path: '',
+                line: 0,
+                category: 'typecheck',
+                source: 'body',
+            },
+        ]);
+        expect(fetchFn).toHaveBeenCalledTimes(3);
+        expect(fetchFn.mock.calls[2][0]).toBe(
+            'https://api.github.com/repos/org/repo/pulls/42/commits?per_page=100',
+        );
     });
 
     it('truncates commit status descriptions cleanly across boundary lengths, whitespace, and non-ASCII characters', () => {

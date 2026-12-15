@@ -4,14 +4,10 @@ on:
     pull_request:
         types: [opened, synchronize, reopened, ready_for_review]
 
-# Bot pushes and skip-labeled runs get their own group so skipped runs never cancel a review in progress.
 concurrency:
     group: >-
         ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{
-            (
-                github.actor == 'vapor-ui' ||
-                contains(github.event.pull_request.labels.*.name, 'skip: ai-review')
-            ) && 'skipped' || 'review'
+            contains(github.event.pull_request.labels.*.name, 'skip: ai-review') && 'skipped' || 'review'
         }}
     cancel-in-progress: true
 
@@ -21,15 +17,12 @@ permissions:
 jobs:
     security-review:
         name: AI Security Review
-        # Skips: drafts; PRs labeled `skip: ai-review`; bot-authored PRs (Renovate, the Figma icon sync);
-        # fork PRs, which get no secrets; and pushes made with VAPOR_BOT_TOKEN (actor `vapor-ui`),
-        # because a PAT event triggers workflows again and the bot must not review its own changes.
         if: >-
             !github.event.pull_request.draft &&
             !contains(github.event.pull_request.labels.*.name, 'skip: ai-review') &&
             github.event.pull_request.user.type != 'Bot' &&
-            github.event.pull_request.head.repo.full_name == github.repository &&
-            github.actor != 'vapor-ui'
+            github.event.pull_request.user.login != 'vapor-ui' &&
+            github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-latest
         timeout-minutes: 20
         steps:

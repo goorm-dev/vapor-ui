@@ -5,6 +5,7 @@ import {
     type RiskTier,
     evaluatePaths,
     isBotActor,
+    normalizePath,
 } from './rules';
 
 export type ReviewState = 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED' | 'PENDING';
@@ -19,6 +20,18 @@ export interface ReviewEntry {
 }
 
 export const REQUIRED_AI_REVIEW_CHECKS = ['AI Code Review', 'AI Security Review'] as const;
+export const VISUAL_REGRESSION_PATH_PATTERNS = [
+    /^packages\/core\/src\//,
+    /^packages\/composites\/src\//,
+    /^apps\/storybook\//,
+] as const;
+export const REQUIRED_VISUAL_REGRESSION_CHECKS = [
+    'build-storybook',
+    'test (firefox, firefox)',
+    'test (safari, webkit)',
+    'test (chrome, chromium)',
+    'test (edge, chromium)',
+] as const;
 export const APPROVAL_GATE_STATUS_CONTEXT = 'Approval Policy Gate';
 
 export type CommitStatusState = 'pending' | 'success' | 'failure' | 'error';
@@ -37,12 +50,20 @@ export interface CheckRunSummary {
 }
 
 export interface AiReviewFinding {
-    profile: 'code' | 'security';
+    profile: 'code' | 'security' | 'verification';
     severity: string;
     path: string;
     line: number;
     category: string;
     source: 'thread' | 'body';
+    fp?: string;
+}
+
+export interface AiReviewResolution {
+    fp: string;
+    profile: 'code' | 'security';
+    status: 'fixed' | 'dismissed';
+    sha?: string;
 }
 
 export interface AiReviewStatus {
@@ -95,6 +116,34 @@ const PENDING_CHECK_STATUSES = new Set([
 ]);
 const MAX_FINDINGS_PREVIEW = 3;
 
+export function requiresVisualRegression(changedFiles: readonly ChangedFile[]): boolean {
+    for (const file of changedFiles) {
+        const paths =
+            file.previousFilename !== undefined
+                ? [file.filename, file.previousFilename]
+                : [file.filename];
+        for (const rawPath of paths) {
+            const normalized = normalizePath(rawPath);
+            if (!normalized) continue;
+            if (VISUAL_REGRESSION_PATH_PATTERNS.some((pattern) => pattern.test(normalized))) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+export function getRequiredTier0Checks(changedFiles: readonly ChangedFile[]): string[] {
+    return [
+        ...REQUIRED_AI_REVIEW_CHECKS,
+        ...(requiresVisualRegression(changedFiles) ? REQUIRED_VISUAL_REGRESSION_CHECKS : []),
+    ];
+}
+
+export function isRecheckCommand(body: string): boolean {
+    return /^\/recheck(?:\s|$)/.test(body.trim());
+}
+
 export function evaluateAiReviewChecks(
     checks: readonly CheckRunSummary[],
     requiredChecks: readonly string[] = REQUIRED_AI_REVIEW_CHECKS,
@@ -118,7 +167,7 @@ export function evaluateAiReviewChecks(
     return failed;
 }
 
-export function hasPendingAiReviewChecks(
+export function shouldKeepWaitingForRequiredChecks(
     checks: readonly CheckRunSummary[],
     elapsedMs: number,
     startupGraceMs: number,
@@ -137,7 +186,6 @@ export function hasPendingAiReviewChecks(
             continue;
         }
         if (check.status === 'completed' && check.conclusion !== 'success') {
-            // Fail fast once any required AI review check has already concluded non-success.
             return false;
         }
         if (PENDING_CHECK_STATUSES.has(check.status) || check.status !== 'completed') {
@@ -150,7 +198,11 @@ export function hasPendingAiReviewChecks(
 function formatBlockingFindingsPreview(findings: readonly AiReviewFinding[]): string {
     const preview = findings
         .slice(0, MAX_FINDINGS_PREVIEW)
-        .map((finding) => `${finding.profile}:${finding.severity}@${finding.path}:${finding.line}`)
+        .map((finding) =>
+            finding.path
+                ? `${finding.profile}:${finding.severity}@${finding.path}:${finding.line}`
+                : `${finding.profile}:${finding.severity}:${finding.category}`,
+        )
         .join(', ');
     return findings.length > MAX_FINDINGS_PREVIEW
         ? `${preview}, +${findings.length - MAX_FINDINGS_PREVIEW} more`
@@ -307,19 +359,24 @@ export function evaluateGate(input: GateInput): GateDecision {
             };
         }
 
-        const failedAiChecks = evaluateAiReviewChecks(input.aiReview.checks);
+        const requiredChecks = getRequiredTier0Checks(input.changedFiles);
+        const failedAiChecks = evaluateAiReviewChecks(input.aiReview.checks, requiredChecks);
         const blockingAiFindings = [...input.aiReview.unresolvedBlockingFindings];
 
         if (failedAiChecks.length > 0 || blockingAiFindings.length > 0) {
             const parts: string[] = [];
             if (failedAiChecks.length > 0) {
-                parts.push(`required AI review check(s) not passed (${failedAiChecks.join(', ')})`);
+                parts.push(`required check(s) not passed (${failedAiChecks.join(', ')})`);
             }
             if (blockingAiFindings.length > 0) {
                 parts.push(
                     `${blockingAiFindings.length} unresolved blocking AI finding(s) [${formatBlockingFindingsPreview(blockingAiFindings)}]`,
                 );
             }
+            const actionHint =
+                blockingAiFindings.length > 0
+                    ? `Resolve findings then comment /recheck, or obtain CODEOWNERS approval at ${shortSha}`
+                    : `Re-run checks or obtain CODEOWNERS approval at ${shortSha}`;
             return {
                 passed: false,
                 status: 'blocked',
@@ -330,9 +387,13 @@ export function evaluateGate(input: GateInput): GateDecision {
                 escalatedFiles: [],
                 failedAiChecks,
                 blockingAiFindings,
-                reason: `Tier 0 auto-approval blocked: ${parts.join('; ')}. Resolve findings/checks or obtain CODEOWNERS approval at ${shortSha}`,
+                reason: `Tier 0 auto-approval blocked: ${parts.join('; ')}. ${actionHint}`,
             };
         }
+
+        const passedChecksLabel = requiresVisualRegression(input.changedFiles)
+            ? 'AI Code Review, AI Security Review, and Visual Regression passed with 0 blocking findings'
+            : 'AI Code Review and AI Security Review passed with 0 blocking findings';
 
         return {
             passed: true,
@@ -344,7 +405,7 @@ export function evaluateGate(input: GateInput): GateDecision {
             escalatedFiles: [],
             failedAiChecks: [],
             blockingAiFindings: [],
-            reason: `${tierReason} (AI Code Review and AI Security Review passed with 0 blocking findings)`,
+            reason: `${tierReason} (${passedChecksLabel})`,
         };
     }
 
