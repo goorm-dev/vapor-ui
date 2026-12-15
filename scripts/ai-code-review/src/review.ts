@@ -471,10 +471,19 @@ export function parseNotesHash(
     }
 }
 
+/** Normalizes REST/GraphQL actor logins so `<app>[bot]` matches GraphQL Bot's `<app>`. */
+export function normalizeActorLogin(login: string): string {
+    return login
+        .trim()
+        .toLowerCase()
+        .replace(/\[bot\]$/, '');
+}
+
 /** A bot thread or bot review item in the same file and category, within 3 lines, resolved or not. */
 export function isDuplicate({ file, category, line }: Finding, existing: Existing): boolean {
+    const viewer = normalizeActorLogin(existing.viewer);
     return [
-        ...existing.threads.filter(({ author }) => author === existing.viewer),
+        ...existing.threads.filter(({ author }) => normalizeActorLogin(author) === viewer),
         ...existing.bodyItems,
     ].some(
         (item) =>
