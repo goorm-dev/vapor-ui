@@ -44,8 +44,6 @@ installConsoleGuard();
 
 `packages/hooks` installs only `installConsoleGuard()`. A package that uses `axe` also lists `"vitest-axe/extend-expect"` in the `types` of its `tsconfig.json`, so `toHaveNoViolations` type-checks.
 
-The consumers import the built `dist` of `@repo/test-utils`. `turbo run test` builds it first. When you run `pnpm <package> test` on its own, run `pnpm --filter @repo/test-utils build` once and again after you change the package.
-
 ## Browser Tests
 
 A file named `*.browser.test.tsx` runs in a real browser (Vitest Browser Mode with Playwright). Every other `*.test.{ts,tsx}` runs in happy-dom. Write `*.test.tsx` by default. Write `*.browser.test.tsx` only when the behavior needs a real layout engine or real input:
@@ -72,16 +70,7 @@ it('grows with the content', async () => {
 });
 ```
 
-Run them locally:
-
-```bash
-pnpm --filter @repo/test-utils build
-pnpm core exec playwright install chromium
-pnpm core test:browser
-VITEST_BROWSERS=chromium,firefox,webkit pnpm core test:browser   # widen the matrix
-```
-
-`pnpm test` runs only the `unit` project. `pnpm test:browser` runs only the `browser` project, on chromium unless `VITEST_BROWSERS` says otherwise. The browser context fixes the timezone to UTC and the locale to en-US.
+The browser context fixes the timezone to UTC and the locale to en-US.
 
 ## What to Cover
 
