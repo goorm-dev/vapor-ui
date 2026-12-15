@@ -1,9 +1,9 @@
 {
     "top-banner-close": {
         "description": {
-            "source": "71cb12b959727738",
+            "source": "ca1e1f64552f29fc",
             "guide": 2,
-            "terms": "3c602bb81693bb49"
+            "terms": "2dd8dcdba2b16492"
         },
         "props.className": {
             "source": "594324ed2c588d62",
@@ -53,7 +53,7 @@
     },
     "top-banner-icon": {
         "description": {
-            "source": "c67efcd0f3754a42",
+            "source": "839acbf9b8dc9267",
             "guide": 2,
             "terms": "2dd8dcdba2b16492"
         },
@@ -75,9 +75,9 @@
     },
     "top-banner-root": {
         "description": {
-            "source": "377708fd924394fb",
+            "source": "c9582de26c50de3b",
             "guide": 2,
-            "terms": "1a6f83e43baea56f"
+            "terms": "2dd8dcdba2b16492"
         },
         "props.className": {
             "source": "594324ed2c588d62",
