@@ -71,6 +71,9 @@ export const TopBannerClose = forwardRef<HTMLButtonElement, TopBannerClose.Props
         className,
         children = <CloseOutlineIcon />,
         'aria-label': ariaLabel = 'Close banner',
+        size = 'md',
+        colorPalette = 'secondary',
+        variant = 'ghost',
         ...componentProps
     } = resolveStyles(props);
 
@@ -78,9 +81,9 @@ export const TopBannerClose = forwardRef<HTMLButtonElement, TopBannerClose.Props
         <IconButton
             ref={ref}
             aria-label={ariaLabel}
-            size="md"
-            colorPalette="secondary"
-            variant="ghost"
+            size={size}
+            colorPalette={colorPalette}
+            variant={variant}
             className={cn(styles.close, className)}
             {...componentProps}
         >
