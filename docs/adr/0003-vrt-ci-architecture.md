@@ -25,7 +25,7 @@ VAPOR-423에서 이 구성을 실측했습니다.
 ## Decision
 
 - PR VRT는 `mcr.microsoft.com/playwright:v<버전>-noble` 컨테이너의 Linux 러너 1잡에서 chromium 하나로 돌립니다. 검사 대상은 PR의 merge commit입니다.
-- PR VRT는 `packages/core/src/**`, `packages/composites/src/**`, `apps/storybook/**`, `.github/workflows/test-regressions.yml` 중 하나를 바꾼 PR에서만 돕니다. 이 밖의 변경(예: `pnpm-workspace.yaml`의 React catalog 버전)이 렌더링에 영향을 줄 수 있으면 Visual Regression 워크플로를 `workflow_dispatch`로 직접 실행합니다.
+- PR VRT는 `packages/core/src/**`, `packages/composites/src/**`, `apps/storybook/**`, `.github/workflows/test-regressions.yml` 중 하나를 바꾼 PR에서만 돕니다. 이 밖의 변경(예: `pnpm-workspace.yaml`의 React catalog 버전)이 렌더링에 영향을 줄 수 있으면 Visual Regression 워크플로를 `workflow_dispatch`로 직접 실행합니다. 실행할 때 브랜치는 PR 브랜치를 고릅니다. 수동 실행은 PR의 merge commit이 아니라 그 브랜치의 HEAD를 검사합니다.
 - baseline은 `{storyId}-chromium-linux.png` 한 벌뿐입니다. baseline은 CI에서만 만듭니다. 로컬에서 `--update-snapshots`로 만들지 않고, 로컬 macOS 실행이 남기는 `*-darwin.png`는 `.gitignore`로 막습니다.
 - 의도한 UI 변경은 Update Visual Snapshots 워크플로의 `promote`로 반영합니다. PR VRT가 이미 찍은 actual 이미지를 승격하므로 다시 찍지 않습니다. manifest의 `headSha`가 브랜치 HEAD와 다르면 중단합니다. artifact가 만료(7일)됐으면 `recapture`로 전부 다시 찍습니다.
 - 스크린샷을 찍기 전에 body가 `sb-show-main`이고 `sb-show-errordisplay`가 아닌지 확인합니다. 렌더링 중 예외가 난 스토리도 `sb-show-main`이 잠깐 붙기 때문입니다. 다만 이 검사는 조건을 처음 만족한 순간 통과하므로, mount가 늦게 끝나거나 실패하는 스토리는 그 전 화면을 찍을 수 있습니다. Storybook의 렌더링 완료 신호를 기다리지는 않습니다.
