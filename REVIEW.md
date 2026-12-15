@@ -32,7 +32,7 @@ Nit은 리뷰 하나에 최대 5개까지만 낸다. 고르기 어려우면 사�
 
 ## 지적하지 않는 것
 
-- CI가 이미 막는 것: ESLint, TypeScript 타입 오류, Prettier 포맷, Vitest 실패, Storybook 시각 회귀
+- CI가 이미 막는 것: 빌드 오류, ESLint, TypeScript 타입 오류, Prettier 포맷, Vitest 실패, Storybook 시각 회귀
 - `pnpm-lock.yaml`, `CHANGELOG.md`
 - 생성 파일: `packages/icons/src/**`(Figma 동기화), `apps/website/content/docs/**/api/**/*.json`
 - `Pre-existing` 발견 사항: 이 PR이 만들거나 악화시키지 않은 기존 코드의 문제

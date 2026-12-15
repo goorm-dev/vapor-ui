@@ -10,7 +10,10 @@ on:
         types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+    group: >-
+        ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{
+            contains(github.event.pull_request.labels.*.name, 'skip: ai-review') && 'skipped' || 'review'
+        }}
     cancel-in-progress: true
 
 permissions:
@@ -21,6 +24,7 @@ jobs:
         name: AI Code Review
         if: >-
             !github.event.pull_request.draft &&
+            !contains(github.event.pull_request.labels.*.name, 'skip: ai-review') &&
             github.event.pull_request.user.type != 'Bot' &&
             github.event.pull_request.user.login != 'vapor-ui' &&
             github.event.pull_request.head.repo.full_name == github.repository
