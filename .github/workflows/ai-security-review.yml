@@ -161,9 +161,9 @@ jobs:
                   REPO: ${{ github.repository }}
                   CHECK_ID: ${{ steps.check-run.outputs.id }}
                   POST_OUTCOME: ${{ steps.post.outcome }}
-                  IS_CANCELLED: ${{ cancelled() }}
+                  JOB_STATUS: ${{ job.status }}
               run: |
-                  if [[ "$IS_CANCELLED" == "true" ]]; then
+                  if [[ "$JOB_STATUS" == "cancelled" ]]; then
                       CONCLUSION="cancelled"
                   elif [[ "$POST_OUTCOME" == "success" ]]; then
                       CONCLUSION="success"
