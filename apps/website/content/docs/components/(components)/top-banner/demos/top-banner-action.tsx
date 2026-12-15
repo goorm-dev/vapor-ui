@@ -1,6 +1,6 @@
 import { Button, HStack, TopBanner } from '@vapor-ui/core';
 
-export default function TopBannerLink() {
+export default function TopBannerAction() {
     return (
         <TopBanner.Root colorPalette="contrast">
             <HStack $css={{ gap: '$100', alignItems: 'center' }}>
@@ -14,13 +14,8 @@ export default function TopBannerLink() {
                     }}
                 >
                     <span>A new version of the editor is available.</span>
-                    <Button
-                        colorPalette="secondary"
-                        nativeButton={false}
-                        // eslint-disable-next-line jsx-a11y/anchor-has-content -- Button fills the anchor with its children.
-                        render={<a href="#release-notes" />}
-                    >
-                        Release notes
+                    <Button colorPalette="secondary" onClick={() => window.location.reload()}>
+                        Reload
                     </Button>
                 </HStack>
                 <TopBanner.Close />
