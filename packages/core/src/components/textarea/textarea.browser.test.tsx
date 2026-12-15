@@ -16,11 +16,10 @@ describe('Textarea', () => {
             const emptyHeight = heightOf(textarea);
 
             await userEvent.type(locator, FOUR_LINES);
-            const grownHeight = heightOf(textarea);
-            expect(grownHeight).toBeGreaterThan(emptyHeight);
+            await expect.poll(() => heightOf(textarea)).toBeGreaterThan(emptyHeight);
 
             await userEvent.clear(locator);
-            expect(heightOf(textarea)).toBe(emptyHeight);
+            await expect.poll(() => heightOf(textarea)).toBe(emptyHeight);
         });
 
         it('keeps its height when autoResize is false', async () => {
@@ -31,7 +30,7 @@ describe('Textarea', () => {
 
             await userEvent.type(locator, FOUR_LINES);
 
-            expect(heightOf(textarea)).toBe(emptyHeight);
+            await expect.poll(() => heightOf(textarea)).toBe(emptyHeight);
         });
     });
 });

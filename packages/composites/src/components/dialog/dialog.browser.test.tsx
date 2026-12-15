@@ -35,6 +35,6 @@ describe('Dialog body overflow', () => {
         await renderDialog(<p data-testid="content">Short text.</p>);
         await expect.element(page.getByTestId('content')).toBeVisible();
 
-        expect(hasMask(bodyOf('content'))).toBe(false);
+        await expect.poll(() => hasMask(bodyOf('content'))).toBe(false);
     });
 });
