@@ -1,23 +1,23 @@
-import { createGlobalVar, globalStyle, keyframes } from '@vanilla-extract/css';
+import { createVar, globalStyle, keyframes } from '@vanilla-extract/css';
 import type { RecipeVariants } from '@vanilla-extract/recipes';
 
 import { layers } from '~/styles/layers.css';
 import { componentRecipe } from '~/styles/mixins/layer-style.css';
 import { vars } from '~/styles/themes.css';
 
-const tokens = {
-    background: createGlobalVar('vapor-color-skeleton-background'),
-    gradientFrom: createGlobalVar('vapor-color-skeleton-background-gradientFrom'),
-    gradientTo: createGlobalVar('vapor-color-skeleton-background-gradientTo'),
+const variables = {
+    background: createVar('background'),
+    gradientFrom: createVar('gradient-from'),
+    gradientTo: createVar('gradient-to'),
 };
 
 globalStyle(`:root, [data-vapor-theme='light']`, {
     '@layer': {
         [layers.theme]: {
             vars: {
-                [tokens.background]: vars.color.gray['100'],
-                [tokens.gradientFrom]: vars.color.gray['100'],
-                [tokens.gradientTo]: vars.color.gray['025'],
+                [variables.background]: vars.color.gray['100'],
+                [variables.gradientFrom]: vars.color.gray['100'],
+                [variables.gradientTo]: vars.color.gray['025'],
             },
         },
     },
@@ -27,9 +27,9 @@ globalStyle(`[data-vapor-theme='dark']`, {
     '@layer': {
         [layers.theme]: {
             vars: {
-                [tokens.background]: vars.color.gray['200'],
-                [tokens.gradientFrom]: vars.color.gray['200'],
-                [tokens.gradientTo]: vars.color.gray['500'],
+                [variables.background]: vars.color.gray['200'],
+                [variables.gradientFrom]: vars.color.gray['200'],
+                [variables.gradientTo]: vars.color.gray['500'],
             },
         },
     },
@@ -50,7 +50,7 @@ const pulseKeyframes = keyframes({
 export const root = componentRecipe({
     base: {
         display: 'block',
-        backgroundColor: tokens.background,
+        backgroundColor: variables.background,
         width: '100%',
         overflow: 'hidden',
 
@@ -96,7 +96,7 @@ export const root = componentRecipe({
          */
         animation: {
             shimmer: {
-                backgroundImage: `linear-gradient(109deg, ${tokens.gradientFrom}, 32%, ${tokens.gradientTo} 50%, 68%, ${tokens.gradientFrom})`,
+                backgroundImage: `linear-gradient(109deg, ${variables.gradientFrom}, 32%, ${variables.gradientTo} 50%, 68%, ${variables.gradientFrom})`,
                 backgroundPosition: 'left -32.5rem top 0',
                 backgroundRepeat: 'no-repeat',
                 backgroundSize: '32.5rem 100%',
