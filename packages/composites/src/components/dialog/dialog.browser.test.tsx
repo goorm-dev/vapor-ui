@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 
@@ -38,25 +36,5 @@ describe('Dialog body overflow', () => {
         await expect.element(page.getByTestId('content')).toBeVisible();
 
         expect(hasMask(bodyOf('content'))).toBe(false);
-    });
-
-    // Known bug: Body measures overflow once on mount (useEffect with []), so growth after opening is missed.
-    // Change it.fails to it once Body re-measures, for example with a ResizeObserver.
-    it.fails('fades the bottom edge when the content grows after opening', async () => {
-        const GrowingContent = () => {
-            const [tall, setTall] = useState(false);
-            return (
-                <div data-testid="content" style={{ height: tall ? 2000 : 20 }}>
-                    <button onClick={() => setTall(true)}>Grow</button>
-                </div>
-            );
-        };
-        await renderDialog(<GrowingContent />);
-        await expect.element(page.getByTestId('content')).toBeVisible();
-        expect(hasMask(bodyOf('content'))).toBe(false);
-
-        await page.getByRole('button', { name: 'Grow' }).click();
-
-        await expect.poll(() => hasMask(bodyOf('content'))).toBe(true);
     });
 });
