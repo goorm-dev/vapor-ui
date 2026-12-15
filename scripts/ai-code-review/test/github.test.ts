@@ -2,6 +2,7 @@ import { type Server, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { post } from '../src/github';
+import { CODE_PROFILE, SECURITY_PROFILE } from '../src/profiles';
 import type { Located, ReviewResult } from '../src/review';
 
 const located = (overrides: Partial<Located>): Located => ({
@@ -267,5 +268,168 @@ describe('post', () => {
         await post({ findings: [], notes }, prTarget, github.api);
 
         expect(github.posts()).toHaveLength(1);
+    });
+
+    it('보안 프로필은 ai-security-review:v1 마커로 인라인 스레드를 올리고 재실행 시 중복을 건너뛴다', async () => {
+        const securityFinding = located({
+            category: 'XSS/주입',
+            severity: 'high',
+            file: 'src/link.tsx',
+            line: 12,
+            failure_scenario: 'javascript:alert(1) 링크 클릭 시 XSS 실행',
+            message: 'http/https 프로토콜만 허용하세요.',
+        });
+
+        const first = await mockGitHub({});
+        await post(
+            { findings: [securityFinding], notes: [] },
+            prTarget,
+            first.api,
+            SECURITY_PROFILE,
+        );
+
+        const [posted] = first.posts();
+        expect(first.posts()).toHaveLength(1);
+        expect(posted.body.body).toContain('## AI 보안 리뷰');
+        expect(posted.body.comments).toHaveLength(1);
+        expect(posted.body.comments[0].body).toContain('<!-- ai-security-review:v1 ');
+
+        const rerun = await mockGitHub({
+            threadPages: [
+                [
+                    thread({
+                        path: 'src/link.tsx',
+                        line: 12,
+                        originalLine: 12,
+                        body: posted.body.comments[0].body,
+                    }),
+                ],
+            ],
+            reviews: [{ author: 'vapor-ui', body: posted.body.body }],
+        });
+        await post(
+            { findings: [securityFinding], notes: [] },
+            prTarget,
+            rerun.api,
+            SECURITY_PROFILE,
+        );
+
+        expect(rerun.posts()).toHaveLength(0);
+    });
+
+    it('L3 리뷰가 뒤에 올라와도 L2의 lastNotesHash는 유지되어 같은 notes를 중복 게시하지 않는다', async () => {
+        const l2Notes = ['diff가 길어 파일 1개 미리뷰: `a.ts`.'];
+        const l3Notes = ['diff가 길어 파일 1개 미리뷰: `b.ts`.'];
+        const l2Finding = located({ file: 'src/app.ts', line: 10, category: '버그' });
+        const l3Finding = located({
+            file: 'src/app.ts',
+            line: 10,
+            category: 'XSS/주입',
+            severity: 'high',
+        });
+
+        const seedL2 = await mockGitHub({});
+        await post({ findings: [l2Finding], notes: l2Notes }, prTarget, seedL2.api, CODE_PROFILE);
+        const [{ body: l2Posted }] = seedL2.posts();
+
+        const seedL3 = await mockGitHub({});
+        await post(
+            { findings: [l3Finding], notes: l3Notes },
+            prTarget,
+            seedL3.api,
+            SECURITY_PROFILE,
+        );
+        const [{ body: l3Posted }] = seedL3.posts();
+
+        const l2AfterL3 = await mockGitHub({
+            threadPages: [
+                [
+                    thread({ path: 'src/app.ts', line: 10, body: l2Posted.comments[0].body }),
+                    thread({ path: 'src/app.ts', line: 10, body: l3Posted.comments[0].body }),
+                ],
+            ],
+            reviews: [
+                { author: 'vapor-ui', body: l2Posted.body },
+                { author: 'vapor-ui', body: l3Posted.body },
+            ],
+        });
+        await post({ findings: [], notes: l2Notes }, prTarget, l2AfterL3.api, CODE_PROFILE);
+
+        expect(l2AfterL3.posts()).toHaveLength(0);
+    });
+
+    it('L2 리뷰가 뒤에 올라와도 L3의 lastNotesHash는 유지되어 같은 notes를 중복 게시하지 않는다', async () => {
+        const l2Notes = ['diff가 길어 파일 1개 미리뷰: `a.ts`.'];
+        const l3Notes = ['diff가 길어 파일 1개 미리뷰: `b.ts`.'];
+        const l2Finding = located({ file: 'src/app.ts', line: 10, category: '버그' });
+        const l3Finding = located({
+            file: 'src/app.ts',
+            line: 10,
+            category: 'XSS/주입',
+            severity: 'high',
+        });
+
+        const seedL2 = await mockGitHub({});
+        await post({ findings: [l2Finding], notes: l2Notes }, prTarget, seedL2.api, CODE_PROFILE);
+        const [{ body: l2Posted }] = seedL2.posts();
+
+        const seedL3 = await mockGitHub({});
+        await post(
+            { findings: [l3Finding], notes: l3Notes },
+            prTarget,
+            seedL3.api,
+            SECURITY_PROFILE,
+        );
+        const [{ body: l3Posted }] = seedL3.posts();
+
+        const l3AfterL2 = await mockGitHub({
+            threadPages: [
+                [
+                    thread({ path: 'src/app.ts', line: 10, body: l3Posted.comments[0].body }),
+                    thread({ path: 'src/app.ts', line: 10, body: l2Posted.comments[0].body }),
+                ],
+            ],
+            reviews: [
+                { author: 'vapor-ui', body: l3Posted.body },
+                { author: 'vapor-ui', body: l2Posted.body },
+            ],
+        });
+        await post({ findings: [], notes: l3Notes }, prTarget, l3AfterL2.api, SECURITY_PROFILE);
+
+        expect(l3AfterL2.posts()).toHaveLength(0);
+    });
+
+    it('같은 파일·줄·카테고리더라도 L2 마커는 L3 중복 판정에 쓰이지 않는다', async () => {
+        const l3Finding = located({
+            file: 'src/app.ts',
+            line: 10,
+            category: 'XSS/주입',
+            severity: 'high',
+        });
+        const sameCategoryL3 = await mockGitHub({
+            threadPages: [
+                [
+                    thread({
+                        path: 'src/app.ts',
+                        line: 10,
+                        body: markerOf('src/app.ts', 10, 'XSS/주입'),
+                    }),
+                ],
+            ],
+            reviews: [
+                {
+                    author: 'vapor-ui',
+                    body: `## AI 코드 리뷰\n\n${markerOf('src/app.ts', 10, 'XSS/주입')}`,
+                },
+            ],
+        });
+        await post(
+            { findings: [l3Finding], notes: [] },
+            prTarget,
+            sameCategoryL3.api,
+            SECURITY_PROFILE,
+        );
+
+        expect(sameCategoryL3.posts()).toHaveLength(1);
     });
 });

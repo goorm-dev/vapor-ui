@@ -1,0 +1,73 @@
+name: 'AI Security Review'
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+
+# Bot pushes and skip-labeled runs get their own group so skipped runs never cancel a review in progress.
+concurrency:
+    group: >-
+        ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{
+            (
+                github.actor == 'vapor-ui' ||
+                contains(github.event.pull_request.labels.*.name, 'skip: ai-review')
+            ) && 'skipped' || 'review'
+        }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    security-review:
+        name: AI Security Review
+        # Skips: drafts; PRs labeled `skip: ai-review`; bot-authored PRs (Renovate, the Figma icon sync);
+        # fork PRs, which get no secrets; and pushes made with VAPOR_BOT_TOKEN (actor `vapor-ui`),
+        # because a PAT event triggers workflows again and the bot must not review its own changes.
+        if: >-
+            !github.event.pull_request.draft &&
+            !contains(github.event.pull_request.labels.*.name, 'skip: ai-review') &&
+            github.event.pull_request.user.type != 'Bot' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.actor != 'vapor-ui'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - name: Checkout branch
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+                  # The reviewer can read files in the checkout; keep the token out of .git/config.
+                  persist-credentials: false
+
+            - name: Install
+              uses: ./.github/composite/install
+
+            - name: Collect diff
+              run: >-
+                  git -c core.quotePath=false diff
+                  "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
+                  -- . ':!pnpm-lock.yaml' ':!**/CHANGELOG.md' ':!packages/icons/src/**'
+                  ':!apps/website/content/docs/**/api/**/*.json'
+                  > "$RUNNER_TEMP/pr.diff"
+
+            # No GitHub token here: the review agent can read its environment.
+            # Read SECURITY_REVIEW.md and CLAUDE.md from the base commit so a PR cannot weaken its own review.
+            - name: Review
+              run: >-
+                  pnpm --silent --filter @repo/ai-code-review review "$RUNNER_TEMP/pr.diff"
+                  --profile security
+                  --guide-ref "${{ github.event.pull_request.base.sha }}"
+                  > "$RUNNER_TEMP/review.json"
+              env:
+                  CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+            - name: Post review
+              run: >-
+                  pnpm --silent --filter @repo/ai-code-review post "$RUNNER_TEMP/review.json"
+                  --profile security
+                  --repo "${{ github.repository }}"
+                  --pr "${{ github.event.pull_request.number }}"
+                  --sha "${{ github.event.pull_request.head.sha }}"
+              env:
+                  GITHUB_TOKEN: ${{ secrets.VAPOR_BOT_TOKEN }}
