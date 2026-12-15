@@ -1,0 +1,28 @@
+{
+    "name": "@repo/ai-code-review",
+    "version": "0.0.1",
+    "private": true,
+    "description": "Reviews a PR diff with the Claude Agent SDK and posts the findings as one PR review, a thread per finding",
+    "type": "module",
+    "scripts": {
+        "lint": "eslint ./src",
+        "post": "tsx src/cli.ts post",
+        "review": "tsx src/cli.ts review",
+        "test": "vitest --run",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@anthropic-ai/claude-agent-sdk": "^0.3.335"
+    },
+    "devDependencies": {
+        "@repo/eslint-config": "workspace:*",
+        "@types/node": "^24.13.3",
+        "eslint": "catalog:",
+        "tsx": "^4.23.15",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    },
+    "engines": {
+        "node": ">=24"
+    }
+}

@@ -1,0 +1,271 @@
+import { type Server, createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { post } from '../src/github';
+import type { Located, ReviewResult } from '../src/review';
+
+const located = (overrides: Partial<Located>): Located => ({
+    category: '버그',
+    severity: 'nit',
+    file: 'a.ts',
+    line: 10,
+    failure_scenario: 's',
+    message: 'm',
+    tier: 'inline',
+    ...overrides,
+});
+
+const markerOf = (path: string, line: number, category = '버그') =>
+    `<!-- ai-code-review:v2 ${JSON.stringify({ fp: 'x', path, line, category })} -->`;
+
+interface Thread {
+    path: string;
+    line: number | null;
+    originalLine: number;
+    isResolved: boolean;
+    author: string;
+    body: string;
+}
+
+interface Request {
+    url: string;
+    authorization?: string;
+    body: Record<string, any>;
+}
+
+/** GitHub stand-in: GraphQL pages of review threads and reviews, then the reviews REST endpoint. */
+async function mockGitHub({
+    threadPages = [[]],
+    reviews = [],
+    statuses = [],
+}: {
+    threadPages?: Thread[][];
+    reviews?: { author: string; body: string }[];
+    statuses?: number[];
+}) {
+    const requests: Request[] = [];
+    const server: Server = createServer((req, res) => {
+        let raw = '';
+        req.on('data', (chunk) => (raw += chunk));
+        req.on('end', () => {
+            const body = JSON.parse(raw);
+            requests.push({ url: req.url ?? '', authorization: req.headers.authorization, body });
+            res.setHeader('content-type', 'application/json');
+            if (req.url === '/graphql') {
+                const { variables } = body;
+                const page = Number(variables.threads ?? 0);
+                const pullRequest: Record<string, unknown> = {};
+                if (variables.withThreads) {
+                    pullRequest.reviewThreads = {
+                        pageInfo: {
+                            hasNextPage: page + 1 < threadPages.length,
+                            endCursor: String(page + 1),
+                        },
+                        nodes: threadPages[page].map(({ author, body, ...thread }) => ({
+                            ...thread,
+                            comments: { nodes: [{ author: { login: author }, body }] },
+                        })),
+                    };
+                }
+                if (variables.withReviews) {
+                    pullRequest.reviews = {
+                        pageInfo: { hasNextPage: false, endCursor: null },
+                        nodes: reviews.map(({ author, body }) => ({
+                            author: { login: author },
+                            body,
+                        })),
+                    };
+                }
+                res.end(
+                    JSON.stringify({
+                        data: { viewer: { login: 'vapor-ui' }, repository: { pullRequest } },
+                    }),
+                );
+                return;
+            }
+            const status = statuses.shift() ?? 200;
+            res.statusCode = status;
+            res.end(
+                JSON.stringify(
+                    status === 422
+                        ? {
+                              message: 'Unprocessable Entity',
+                              errors: ['Line could not be resolved'],
+                          }
+                        : { id: 1 },
+                ),
+            );
+        });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    servers.push(server);
+    return {
+        requests,
+        posts: () =>
+            requests.filter(({ url }) => url === '/repos/goorm-dev/vapor-ui/pulls/7/reviews'),
+        graphql: () => requests.filter(({ url }) => url === '/graphql'),
+        api: { token: 'secret', apiUrl: base, graphqlUrl: `${base}/graphql` },
+    };
+}
+
+const servers: Server[] = [];
+afterEach(() => {
+    for (const server of servers.splice(0)) server.close();
+    vi.restoreAllMocks();
+});
+
+const prTarget = { repo: 'goorm-dev/vapor-ui', pr: 7, sha: 'f'.repeat(40) };
+
+const thread = (overrides: Partial<Thread>): Thread => ({
+    path: 'a.ts',
+    line: 10,
+    originalLine: 10,
+    isResolved: false,
+    author: 'vapor-ui',
+    body: markerOf('a.ts', 10),
+    ...overrides,
+});
+
+describe('post', () => {
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    it('기존 지적이 없으면 리뷰를 한 번 올리고 inline 지적마다 스레드를 연다', async () => {
+        const github = await mockGitHub({});
+        const result: ReviewResult = {
+            findings: [
+                located({ line: 3 }),
+                located({ file: 'b.ts', line: 8 }),
+                located({ tier: 'file', file: 'c.ts', line: 1 }),
+            ],
+            notes: [],
+        };
+
+        await post(result, prTarget, github.api);
+
+        const [review] = github.posts();
+        expect(github.posts()).toHaveLength(1);
+        expect(review.authorization).toBe('Bearer secret');
+        expect(review.body).toMatchObject({ commit_id: prTarget.sha, event: 'COMMENT' });
+        expect(review.body.comments.map(({ path }: { path: string }) => path)).toEqual([
+            'a.ts',
+            'b.ts',
+        ]);
+        expect(review.body.body).toContain('c.ts:1');
+    });
+
+    it('첫 POST가 422면 inline 지적을 모두 본문으로 옮겨 한 번 더 올린다', async () => {
+        const github = await mockGitHub({ statuses: [422] });
+
+        await post({ findings: [located({ line: 3 })], notes: [] }, prTarget, github.api);
+
+        const [first, second] = github.posts();
+        expect(first.body.comments).toHaveLength(1);
+        expect(second.body.comments).toEqual([]);
+        expect(second.body.body).toContain(
+            `[\`a.ts:3\`](https://github.com/goorm-dev/vapor-ui/blob/${prTarget.sha}/a.ts#L3)`,
+        );
+    });
+
+    it('재시도도 실패하면 throw한다', async () => {
+        const github = await mockGitHub({ statuses: [422, 422] });
+
+        await expect(
+            post({ findings: [located({})], notes: [] }, prTarget, github.api),
+        ).rejects.toThrow(/422/);
+    });
+
+    it('인접한 봇 스레드는 Resolved여도 다시 달지 않고, 올릴 것이 없으면 POST하지 않는다', async () => {
+        const github = await mockGitHub({
+            threadPages: [
+                [
+                    thread({ isResolved: true }),
+                    thread({
+                        path: 'b.ts',
+                        line: null,
+                        originalLine: 20,
+                        body: markerOf('b.ts', 20),
+                    }),
+                ],
+            ],
+            reviews: [{ author: 'vapor-ui', body: `## AI 코드 리뷰\n\n${markerOf('c.ts', 5)}` }],
+        });
+
+        await post(
+            {
+                findings: [
+                    located({ line: 12 }),
+                    located({ file: 'b.ts', line: 18 }),
+                    located({ tier: 'summary', file: 'c.ts', line: 5 }),
+                ],
+                notes: [],
+            },
+            prTarget,
+            github.api,
+        );
+
+        expect(github.posts()).toHaveLength(0);
+    });
+
+    it('마커가 있어도 다른 작성자의 스레드·리뷰는 기존 지적으로 보지 않는다', async () => {
+        const github = await mockGitHub({
+            threadPages: [[thread({ author: 'someone' })]],
+            reviews: [{ author: 'someone', body: markerOf('c.ts', 5) }],
+        });
+
+        await post(
+            {
+                findings: [located({}), located({ tier: 'summary', file: 'c.ts', line: 5 })],
+                notes: [],
+            },
+            prTarget,
+            github.api,
+        );
+
+        const [review] = github.posts();
+        expect(review.body.comments).toHaveLength(1);
+        expect(review.body.body).toContain('c.ts:5');
+    });
+
+    it('reviewThreads를 끝 페이지까지 읽는다', async () => {
+        const github = await mockGitHub({
+            threadPages: [[thread({ path: 'z.ts', body: markerOf('z.ts', 10) })], [thread({})]],
+        });
+
+        await post({ findings: [located({})], notes: [] }, prTarget, github.api);
+
+        expect(github.graphql().map(({ body }) => body.variables.threads)).toEqual([null, '1']);
+        expect(github.posts()).toHaveLength(0);
+    });
+
+    it('신규 지적이 없고 notes가 봇의 직전 리뷰와 같으면 올리지 않는다', async () => {
+        const notes = ['diff가 길어 파일 1개 미리뷰: `z.ts`.'];
+        const first = await mockGitHub({});
+        await post({ findings: [], notes }, prTarget, first.api);
+        const [{ body: prior }] = first.posts();
+
+        const github = await mockGitHub({
+            reviews: [
+                { author: 'vapor-ui', body: '## AI 코드 리뷰\n\n> 예전 notes' },
+                { author: 'vapor-ui', body: prior.body },
+            ],
+        });
+        await post({ findings: [], notes }, prTarget, github.api);
+
+        expect(github.posts()).toHaveLength(0);
+    });
+
+    it('notes 마커가 같아도 다른 작성자의 리뷰면 비교하지 않고 올린다', async () => {
+        const notes = ['diff가 길어 파일 1개 미리뷰: `z.ts`.'];
+        const first = await mockGitHub({});
+        await post({ findings: [], notes }, prTarget, first.api);
+        const [{ body: prior }] = first.posts();
+
+        const github = await mockGitHub({ reviews: [{ author: 'someone', body: prior.body }] });
+        await post({ findings: [], notes }, prTarget, github.api);
+
+        expect(github.posts()).toHaveLength(1);
+    });
+});
