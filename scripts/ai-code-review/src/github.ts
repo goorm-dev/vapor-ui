@@ -4,6 +4,7 @@ import {
     type ReviewFormat,
     type ReviewPayload,
     type ReviewResult,
+    normalizeActorLogin,
     parseMarkers,
     parseNotesHash,
     planReview,
@@ -102,7 +103,7 @@ export async function fetchExisting(
         if (errors?.length || !data || !pullRequest) {
             throw new Error(`GitHub GraphQL failed: ${JSON.stringify(errors ?? data)}`);
         }
-        existing.viewer = data.viewer.login;
+        existing.viewer = normalizeActorLogin(data.viewer.login);
 
         const { reviewThreads, reviews } = pullRequest;
         if (withThreads && reviewThreads) {
@@ -111,7 +112,12 @@ export async function fetchExisting(
                 const at = line ?? originalLine;
                 if (!first?.author || at === null) continue;
                 for (const { category } of parseMarkers(first.body, format.marker)) {
-                    existing.threads.push({ path, line: at, category, author: first.author.login });
+                    existing.threads.push({
+                        path,
+                        line: at,
+                        category,
+                        author: normalizeActorLogin(first.author.login),
+                    });
                 }
             }
             withThreads = reviewThreads.pageInfo.hasNextPage;
@@ -119,7 +125,7 @@ export async function fetchExisting(
         } else withThreads = false;
         if (withReviews && reviews) {
             for (const { author, body } of reviews.nodes) {
-                if (author?.login !== existing.viewer) continue;
+                if (!author || normalizeActorLogin(author.login) !== existing.viewer) continue;
                 for (const { path, line, category } of parseMarkers(body, format.marker)) {
                     existing.bodyItems.push({ path, line, category });
                 }

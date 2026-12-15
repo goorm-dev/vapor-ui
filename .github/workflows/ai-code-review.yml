@@ -1,71 +1,178 @@
 name: 'AI Code Review'
 
-# L2 of the auto-merge pipeline (VAPOR-467): Claude agents review the PR diff, then one PR
-# review lands with a thread per finding on its diff line. Findings outside the diff go in the
-# review body. A rerun skips findings the bot already posted, resolved or not. A failed
-# review shows only as a failed check, with no PR comment.
+# L2 of the auto-merge pipeline (VAPOR-467): Stage 2 (workflow_run) runs exclusively on trusted
+# `main` code using the pure-data artifact uploaded by `AI Review Prepare`. Claude reads the PR
+# tree from an isolated data-only directory (`$RUNNER_TEMP/pr-tree`) with no GitHub token in its
+# environment, then a separate step posts the review and updates the PR head Check Run via a
+# short-lived GitHub App token.
 
 on:
-    pull_request:
-        types: [opened, synchronize, reopened, ready_for_review]
+    workflow_run:
+        workflows: ['AI Review Prepare']
+        types: [completed]
 
 concurrency:
-    group: >-
-        ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{
-            contains(github.event.pull_request.labels.*.name, 'skip: ai-review') && 'skipped' || 'review'
-        }}
+    group: ${{ github.workflow }}-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_branch }}
     cancel-in-progress: true
 
 permissions:
     contents: read
+    actions: read
 
 jobs:
     review:
         name: AI Code Review
-        if: >-
-            !github.event.pull_request.draft &&
-            !contains(github.event.pull_request.labels.*.name, 'skip: ai-review') &&
-            github.event.pull_request.user.type != 'Bot' &&
-            github.event.pull_request.user.login != 'vapor-ui' &&
-            github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event.workflow_run.conclusion == 'success'
         runs-on: ubuntu-latest
         # Above the review's own 14-minute deadline, so a slow review fails the check instead of being cancelled.
         timeout-minutes: 20
         steps:
-            - name: Checkout branch
+            - name: Generate GitHub App token
+              id: app-token
+              uses: actions/create-github-app-token@v2
+              with:
+                  app-id: ${{ secrets.VAPOR_BOT_APP_ID }}
+                  private-key: ${{ secrets.VAPOR_BOT_APP_PRIVATE_KEY }}
+                  permission-checks: write
+                  permission-contents: read
+                  permission-pull-requests: write
+
+            - name: Download PR context artifact
+              uses: actions/download-artifact@v4
+              with:
+                  run-id: ${{ github.event.workflow_run.id }}
+                  github-token: ${{ secrets.GITHUB_TOKEN }}
+                  name: pr-review-context
+                  path: ${{ runner.temp }}/pr-context
+
+            - name: Verify PR metadata
+              id: meta
+              env:
+                  GH_TOKEN: ${{ steps.app-token.outputs.token }}
+                  REPO: ${{ github.repository }}
+              run: |
+                  META_FILE="$RUNNER_TEMP/pr-context/pr-meta.json"
+                  PR_NUMBER=$(jq -r '.pr // empty' "$META_FILE")
+                  META_HEAD_SHA=$(jq -r '.head_sha // empty' "$META_FILE")
+                  if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ || ! "$META_HEAD_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+                      echo "Invalid PR metadata in artifact; skipping."
+                      echo "should_run=false" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+
+                  PR_JSON=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}")
+                  STATE=$(jq -r '.state' <<< "$PR_JSON")
+                  DRAFT=$(jq -r '.draft' <<< "$PR_JSON")
+                  HEAD_REPO=$(jq -r '.head.repo.full_name // empty' <<< "$PR_JSON")
+                  HEAD_SHA=$(jq -r '.head.sha' <<< "$PR_JSON")
+                  BASE_SHA=$(jq -r '.base.sha' <<< "$PR_JSON")
+                  USER_TYPE=$(jq -r '.user.type // empty' <<< "$PR_JSON")
+                  USER_LOGIN=$(jq -r '.user.login // empty' <<< "$PR_JSON")
+                  SKIP_AI_REVIEW=$(jq -r '[.labels[].name] | index("skip: ai-review") != null' <<< "$PR_JSON")
+
+                  if [[ "$STATE" != "open" || "$DRAFT" == "true" || "${HEAD_REPO,,}" != "${REPO,,}" || "$HEAD_SHA" != "$META_HEAD_SHA" ]]; then
+                      echo "PR #${PR_NUMBER} is not an active same-repo head match; skipping."
+                      echo "should_run=false" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  if [[ "$USER_TYPE" == "Bot" || "$USER_LOGIN" == "vapor-ui" || "$SKIP_AI_REVIEW" == "true" ]]; then
+                      echo "Skipping AI Code Review for PR #${PR_NUMBER} (user=${USER_LOGIN}, type=${USER_TYPE}, skip=${SKIP_AI_REVIEW})."
+                      echo "should_run=false" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+
+                  {
+                      echo "should_run=true"
+                      echo "pr=${PR_NUMBER}"
+                      echo "base_sha=${BASE_SHA}"
+                      echo "head_sha=${HEAD_SHA}"
+                  } >> "$GITHUB_OUTPUT"
+
+            - name: Start Check Run
+              id: check-run
+              if: steps.meta.outputs.should_run == 'true'
+              env:
+                  GH_TOKEN: ${{ steps.app-token.outputs.token }}
+                  REPO: ${{ github.repository }}
+                  HEAD_SHA: ${{ steps.meta.outputs.head_sha }}
+                  DETAILS_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+              run: |
+                  CHECK_ID=$(gh api --method POST "repos/${REPO}/check-runs" \
+                      -f name="AI Code Review" \
+                      -f head_sha="$HEAD_SHA" \
+                      -f status="in_progress" \
+                      -f details_url="$DETAILS_URL" \
+                      --jq '.id')
+                  echo "id=${CHECK_ID}" >> "$GITHUB_OUTPUT"
+
+            - name: Checkout trusted default branch
+              if: steps.meta.outputs.should_run == 'true'
               uses: actions/checkout@v4
               with:
-                  fetch-depth: 0
-                  # The reviewer can read files in the checkout; keep the token out of .git/config.
+                  ref: ${{ github.event.repository.default_branch }}
                   persist-credentials: false
 
+            - name: Export PR source tree (data-only)
+              if: steps.meta.outputs.should_run == 'true'
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  BASE_SHA: ${{ steps.meta.outputs.base_sha }}
+                  HEAD_SHA: ${{ steps.meta.outputs.head_sha }}
+              run: |
+                  AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+                  GIT_CONFIG_COUNT=1 \
+                  GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+                  GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${AUTH}" \
+                  git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
+                  mkdir -p "$RUNNER_TEMP/pr-tree"
+                  git archive "$HEAD_SHA" | tar -x -C "$RUNNER_TEMP/pr-tree"
+
             - name: Install
+              if: steps.meta.outputs.should_run == 'true'
               uses: ./.github/composite/install
 
-            # Lockfile, changelogs and generated files (synced icons, API JSON) say nothing the reviewer can act on.
-            - name: Collect diff
-              run: >-
-                  git -c core.quotePath=false diff
-                  "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}"
-                  -- . ':!pnpm-lock.yaml' ':!**/CHANGELOG.md' ':!packages/icons/src/**'
-                  ':!apps/website/content/docs/**/api/**/*.json'
-                  > "$RUNNER_TEMP/pr.diff"
-
             # No GitHub token here: the review agent can read its environment.
-            # Read REVIEW.md and CLAUDE.md from the base commit so a PR cannot weaken its own review.
+            # Guides are read from BASE_SHA in the trusted checkout; Claude's Read/Grep/Glob tools
+            # are restricted to the data-only `$RUNNER_TEMP/pr-tree` directory.
             - name: Review
+              id: review
+              if: steps.meta.outputs.should_run == 'true'
               run: >-
-                  pnpm --silent --filter @repo/ai-code-review review "$RUNNER_TEMP/pr.diff"
-                  --guide-ref "${{ github.event.pull_request.base.sha }}"
+                  pnpm --silent --filter @repo/ai-code-review review "$RUNNER_TEMP/pr-context/review.diff"
+                  --guide-ref "${{ steps.meta.outputs.base_sha }}"
+                  --workspace "$RUNNER_TEMP/pr-tree"
                   > "$RUNNER_TEMP/review.json"
               env:
                   CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
             - name: Post review
+              id: post
+              if: steps.meta.outputs.should_run == 'true'
               run: >-
                   pnpm --silent --filter @repo/ai-code-review post "$RUNNER_TEMP/review.json"
                   --repo "${{ github.repository }}"
-                  --pr "${{ github.event.pull_request.number }}"
-                  --sha "${{ github.event.pull_request.head.sha }}"
+                  --pr "${{ steps.meta.outputs.pr }}"
+                  --sha "${{ steps.meta.outputs.head_sha }}"
               env:
-                  GITHUB_TOKEN: ${{ secrets.VAPOR_BOT_TOKEN }}
+                  GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+
+            - name: Complete Check Run
+              if: always() && steps.check-run.outputs.id != ''
+              env:
+                  GH_TOKEN: ${{ steps.app-token.outputs.token }}
+                  REPO: ${{ github.repository }}
+                  CHECK_ID: ${{ steps.check-run.outputs.id }}
+                  POST_OUTCOME: ${{ steps.post.outcome }}
+                  JOB_STATUS: ${{ job.status }}
+              run: |
+                  if [[ "$JOB_STATUS" == "cancelled" ]]; then
+                      CONCLUSION="cancelled"
+                  elif [[ "$POST_OUTCOME" == "success" ]]; then
+                      CONCLUSION="success"
+                  else
+                      CONCLUSION="failure"
+                  fi
+                  gh api --method PATCH "repos/${REPO}/check-runs/${CHECK_ID}" \
+                      -f status="completed" \
+                      -f conclusion="$CONCLUSION" \
+                      -f completed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"

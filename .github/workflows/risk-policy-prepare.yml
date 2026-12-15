@@ -1,0 +1,68 @@
+name: 'Risk Policy Prepare'
+
+# Stage 1 (untrusted pull_request label events, zero secrets): triggers Risk Policy on `main`
+# when a human modifies a `risk: ` label, without cancelling in-progress AI Review workflows.
+
+on:
+    pull_request:
+        types: [labeled, unlabeled]
+
+concurrency:
+    group: >-
+        ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{
+            (
+                startsWith(github.event.label.name, 'risk: ') &&
+                github.event.sender.type != 'Bot' &&
+                github.actor != 'vapor-ui'
+            ) && 'run' || 'ignored'
+        }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    prepare:
+        name: Prepare Risk Label Context
+        if: >-
+            !github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            startsWith(github.event.label.name, 'risk: ') &&
+            github.event.sender.type != 'Bot' &&
+            github.actor != 'vapor-ui'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Checkout PR commits
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Collect PR metadata and diff
+              env:
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+                  EVENT_ACTION: ${{ github.event.action }}
+              run: |
+                  mkdir -p "$RUNNER_TEMP/pr-context"
+                  jq -n \
+                      --argjson pr "$PR_NUMBER" \
+                      --arg base_sha "$BASE_SHA" \
+                      --arg head_sha "$HEAD_SHA" \
+                      --arg action "$EVENT_ACTION" \
+                      '{ pr: $pr, base_sha: $base_sha, head_sha: $head_sha, action: $action }' \
+                      > "$RUNNER_TEMP/pr-context/pr-meta.json"
+
+                  git -c core.quotePath=false diff -M --name-status -z "${BASE_SHA}...${HEAD_SHA}" \
+                      > "$RUNNER_TEMP/pr-context/name-status.z"
+                  git -c core.quotePath=false diff "${BASE_SHA}...${HEAD_SHA}" \
+                      > "$RUNNER_TEMP/pr-context/pr.diff"
+
+            - name: Upload PR context artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: pr-review-context
+                  path: ${{ runner.temp }}/pr-context
+                  retention-days: 1
