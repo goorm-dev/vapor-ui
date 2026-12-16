@@ -78,6 +78,14 @@
             "automerge": false,
             "dependencyDashboardApproval": false,
             "matchPackageNames": ["@base-ui/*"]
+        },
+        {
+            "description": "Playwright - keep npm packages and Docker image in sync",
+            "groupName": "Playwright",
+            "matchPackageNames": ["@playwright/test", "playwright", "mcr.microsoft.com/playwright"],
+            "labels": ["type: dependencies"],
+            "dependencyDashboardApproval": false,
+            "minimumReleaseAge": null
         }
     ]
 }
