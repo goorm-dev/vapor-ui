@@ -6,6 +6,15 @@ import { componentRecipe } from './layer-style.css';
 
 const ratio = createVar('opacity-ratio');
 
+const FOCUS_RING_WIDTH = '2px';
+const FOCUS_RING_OFFSET = '2px';
+
+/**
+ * How far the focus ring of the default type reaches outside its element. A container that clips
+ * its overflow reserves this much room so the ring stays whole.
+ */
+export const focusRingOutset = calc.add(FOCUS_RING_WIDTH, FOCUS_RING_OFFSET);
+
 export const interaction = componentRecipe({
     base: {
         position: 'relative',
@@ -51,8 +60,10 @@ export const interaction = componentRecipe({
                 selectors: {
                     '&:active::before': { opacity: calc.multiply(ratio, 2) },
                     '&:focus-visible': {
-                        outline: `2px solid ${vars.color.foreground['normal']}`,
-                        outlineOffset: '2px',
+                        // NOTE: Lifts the ring above a later sibling, which paints over it otherwise.
+                        zIndex: 1,
+                        outline: `${FOCUS_RING_WIDTH} solid ${vars.color.foreground['normal']}`,
+                        outlineOffset: FOCUS_RING_OFFSET,
                     },
                 },
 
