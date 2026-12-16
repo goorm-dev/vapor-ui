@@ -2,13 +2,14 @@
 import { expect, test } from '@playwright/test';
 
 import manifest from '../storybook-static/index.json' with { type: 'json' };
+import { isTestBedStory } from './test-bed-stories.mjs';
 
 const targetComponent =
     process.env.COMPONENT ||
     process.argv.find((arg) => arg.startsWith('--component='))?.split('=')[1];
 
 const filterStories = (stories) => {
-    let filtered = stories.filter((story) => story.name.startsWith('Test Bed'));
+    let filtered = stories.filter(isTestBedStory);
 
     if (targetComponent) {
         filtered = filtered.filter((story) =>
@@ -26,26 +27,25 @@ function getStoryUrl(storybookUrl: string, id: string): string {
 }
 
 async function navigate(page, storybookUrl, id) {
-    try {
-        const url = getStoryUrl(storybookUrl, id);
-
-        await page.goto(url);
-        await page.waitForFunction(() => document.fonts.ready);
-        await page.waitForLoadState('networkidle');
-        await page.waitForSelector('#storybook-root');
-    } catch (error) {
-        console.error(`Failed to navigate to story: ${id}`, error);
-    }
+    await page.goto(getStoryUrl(storybookUrl, id));
+    await page.waitForSelector('body.sb-show-main');
+    await page.waitForFunction(() => document.fonts.ready);
+    await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete));
+    await page.waitForLoadState('networkidle');
+    // A story that throws still gets sb-show-main for a moment, then Storybook swaps it for sb-show-errordisplay.
+    // Only the settled state tells a healthy story from the error page.
+    await expect(page.locator('body.sb-show-main:not(.sb-show-errordisplay)')).toHaveCount(1);
 }
 
 const visualStories = filterStories(Object.values(manifest.entries));
 const BASE_URL = 'http://localhost:9999';
 
 visualStories.forEach((story) => {
-    test(story.id, async ({ page }, meta) => {
-        await navigate(page, BASE_URL, meta.title);
+    test(story.id, async ({ page }) => {
+        await navigate(page, BASE_URL, story.id);
 
-        await expect(page).toHaveScreenshot({
+        // Playwright trims a string name past 60 characters in the actual file name; an array name keeps it whole.
+        await expect(page).toHaveScreenshot([`${story.id}.png`], {
             fullPage: true,
             animations: 'disabled',
         });

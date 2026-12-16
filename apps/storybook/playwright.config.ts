@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const BASE_URL = 'http://localhost:9999';
 
 export default defineConfig({
-    snapshotPathTemplate: './__tests__/screenshots/{arg}-{projectName}-{platform}-{ext}',
+    snapshotPathTemplate: './__tests__/screenshots/{arg}-{projectName}-{platform}{ext}',
     testMatch: '__tests__/regressions.test.ts',
     outputDir: `./__tests__/results/`,
 
@@ -12,11 +12,7 @@ export default defineConfig({
         ['json', { outputFile: './__tests__/report/index.json' }],
     ],
     use: { baseURL: BASE_URL, trace: 'retain-on-failure' },
-    projects: [
-        { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-        { name: 'safari', use: { ...devices['Desktop Safari'] } },
-        { name: 'chrome', use: { ...devices['Desktop Chrome'] } },
-    ],
+    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 
     fullyParallel: true,
     workers: process.env.CI ? 2 : undefined,

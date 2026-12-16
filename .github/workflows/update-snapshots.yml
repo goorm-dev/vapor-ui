@@ -2,47 +2,156 @@ name: 'Update Visual Snapshots'
 
 on:
     workflow_dispatch:
+        inputs:
+            mode:
+                description: 'promote reuses the images of the last Visual Regression run. recapture takes every snapshot again.'
+                type: choice
+                options: [promote, recapture]
+                default: promote
 
 permissions:
     contents: read
+    actions: read
+    pull-requests: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+    TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+    CANDIDATES: apps/storybook/scripts/snapshot-candidates.mjs
+    SCREENSHOTS: apps/storybook/__tests__/screenshots
 
 jobs:
-    update-snapshots:
-        runs-on: macos-latest
+    prepare:
+        runs-on: ubuntu-latest
+        outputs:
+            head-sha: ${{ steps.head.outputs.sha }}
+            base-sha: ${{ steps.base.outputs.sha }}
+        steps:
+            - name: Git clone the repository
+              uses: actions/checkout@v4
+
+            - name: Resolve branch HEAD
+              id: head
+              run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+            - name: Download candidates of the Visual Regression run for HEAD
+              if: ${{ inputs.mode == 'promote' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  SHA: ${{ steps.head.outputs.sha }}
+              run: |
+                  RUN=$(gh run list --workflow test-regressions.yml --commit "$SHA" --status completed --limit 1 --json databaseId --jq '.[0].databaseId')
+                  if [ -z "$RUN" ]; then
+                      echo "::error::No finished Visual Regression run for $SHA. Wait for it to finish, or run this workflow with mode recapture."
+                      exit 1
+                  fi
+                  if ! gh run download "$RUN" --pattern 'candidate-snapshots-*' --dir candidates; then
+                      echo "::error::Run $RUN has no candidate snapshots. Nothing changed, or they expired after 7 days. Run this workflow with mode recapture."
+                      exit 1
+                  fi
+
+            - name: Resolve base branch tip
+              id: base
+              if: ${{ inputs.mode == 'recapture' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  BASE_REF=$(gh pr view "$GITHUB_REF_NAME" --json baseRefName -q .baseRefName || true)
+                  if [ -n "$BASE_REF" ]; then echo "sha=$(git ls-remote origin "refs/heads/$BASE_REF" | cut -f1)" >> "$GITHUB_OUTPUT"; fi
+
+            - name: Upload Linux candidates
+              if: ${{ inputs.mode == 'promote' }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: linux-candidates
+                  path: candidates
+                  retention-days: 1
+
+    capture-linux:
+        if: ${{ inputs.mode == 'recapture' }}
+        needs: [prepare]
+        runs-on: ubuntu-latest
+        container:
+            image: mcr.microsoft.com/playwright:v1.62.1-noble
+            options: --user 1001 --ipc=host
+        strategy:
+            fail-fast: true
+            matrix:
+                project: [chromium]
         steps:
             - name: Git clone the repository
               uses: actions/checkout@v4
               with:
+                  ref: ${{ needs.prepare.outputs.head-sha }}
                   fetch-depth: 0
-                  persist-credentials: false
+
+            - name: Merge the base branch
+              if: ${{ needs.prepare.outputs.base-sha != '' }}
+              env:
+                  BASE_SHA: ${{ needs.prepare.outputs.base-sha }}
+              run: |
+                  git fetch --no-tags origin "$BASE_SHA"
+                  git -c user.name=vrt -c user.email=vrt@users.noreply.github.com merge --no-edit FETCH_HEAD
 
             - name: Install Dependencies
               uses: ./.github/composite/install
 
-            - name: Install Playwright Browsers
-              uses: ./.github/composite/browser-install
-              with:
-                  working-directory: apps/storybook
-
-            - name: Configure Git
-              run: |
-                  git config user.name "$(git log -n 1 --pretty=format:%an)"
-                  git config user.email "$(git log -n 1 --pretty=format:%ae)"
-
-            - name: Build Icons
-              run: pnpm --filter "@vapor-ui/icons..." build
-
             - name: Build Storybook
               run: pnpm build:storybook
 
-            - name: Take a snapshot
+            - name: Take Linux snapshots
               run: |
-                  pnpm storybook test:regressions --update-snapshots
-                  git add apps/storybook/__tests__/screenshots
-                  git diff --cached --exit-code || git commit -m 'ci: update snapshots'
+                  rm -f "$SCREENSHOTS"/*-${{ matrix.project }}-linux.png
+                  pnpm storybook test:regressions --project="${{ matrix.project }}" --update-snapshots
 
-            - name: Update Snapshots
-              uses: ad-m/github-push-action@master
+            - name: Upload Linux snapshots
+              uses: actions/upload-artifact@v4
+              with:
+                  name: recapture-linux-${{ matrix.project }}
+                  path: ${{ env.SCREENSHOTS }}/*-${{ matrix.project }}-linux.png
+                  retention-days: 1
+
+    commit:
+        needs: [prepare, capture-linux]
+        if: ${{ !cancelled() && needs.prepare.result == 'success' && !contains(needs.*.result, 'failure') }}
+        runs-on: ubuntu-latest
+        steps:
+            - name: Git clone the repository
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ needs.prepare.outputs.head-sha }}
+                  persist-credentials: false
+
+            - name: Download snapshots
+              uses: actions/download-artifact@v4
+              with:
+                  path: artifacts
+
+            - name: Apply snapshots
+              env:
+                  HEAD_SHA: ${{ needs.prepare.outputs.head-sha }}
+              run: |
+                  mkdir -p "$SCREENSHOTS"
+                  if [ "${{ inputs.mode }}" = recapture ]; then
+                      rm -f "$SCREENSHOTS"/*-linux.png
+                      cp artifacts/recapture-linux-*/*.png "$SCREENSHOTS"/
+                  fi
+                  if [ -d artifacts/linux-candidates ]; then node "$CANDIDATES" apply --dir artifacts/linux-candidates --head-sha "$HEAD_SHA"; fi
+
+            - name: Commit snapshots
+              run: |
+                  git config user.name "$(git log -n 1 --pretty=format:%an)"
+                  git config user.email "$(git log -n 1 --pretty=format:%ae)"
+                  git add -A "$SCREENSHOTS"
+                  git diff --cached --quiet || git commit -m 'ci: update snapshots'
+
+            # Pushing HEAD from the tested commit fails as non-fast-forward if the branch moved meanwhile.
+            - name: Push snapshots
+              uses: ad-m/github-push-action@881a6320fdb16eb5318c5054f31c218aec2b324c # v1.3.0
               with:
                   github_token: ${{ secrets.VAPOR_BOT_TOKEN }}
                   branch: ${{ github.ref_name }}
