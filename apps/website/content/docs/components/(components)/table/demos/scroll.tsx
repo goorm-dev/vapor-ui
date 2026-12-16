@@ -27,7 +27,7 @@ export default function Scroll() {
                     const status = row.getValue<string>('status');
 
                     return (
-                        <Badge color={activeness[status]} shape="pill">
+                        <Badge colorPalette={activeness[status]} shape="pill">
                             {status.toUpperCase()}
                         </Badge>
                     );
@@ -61,7 +61,7 @@ export default function Scroll() {
             <Card.Body $css={{ overflow: 'auto', padding: '$000' }}>
                 <Table.Root $css={{ width: '200%' }}>
                     <Table.ColumnGroup>
-                        <Table.Column width="5%" />
+                        <Table.Column $css={{ width: '5%' }} />
                     </Table.ColumnGroup>
 
                     <Table.Header>
@@ -124,7 +124,7 @@ const datas: Data[] = [
     { name: 'Lucas Park', status: 'active', role: 'developer', 'last-active': '1 hour ago' },
 ];
 
-const activeness: Record<string, Badge.Props['color']> = {
+const activeness: Record<string, Badge.Props['colorPalette']> = {
     active: 'success',
     inactive: 'hint',
 };

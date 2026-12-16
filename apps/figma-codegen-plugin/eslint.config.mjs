@@ -5,11 +5,6 @@ export default [
     ...basePackage,
     {
         files: ['src/**/*.ts'],
-        languageOptions: {
-            parserOptions: {
-                project: './tsconfig.json',
-            },
-        },
         rules: {
             // Figma plugin specific rules
             'no-console': ['warn', { allow: ['warn', 'error'] }],

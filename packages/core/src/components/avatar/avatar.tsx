@@ -32,6 +32,7 @@ const [AvatarProvider, useAvatarContext] = createContext<AvatarContext>({
  * Combines `Avatar.ImagePrimitive` and `Avatar.FallbackPrimitive` into a single part that shows a user's profile image, falling back to the first letter of `alt` when the image is missing or fails to load. Pass the primitives as `children`, or use `imageElement` or `fallbackElement`, to replace the image or fallback. Renders a `<span>` element.
  */
 export const AvatarRoot = forwardRef<HTMLSpanElement, AvatarRoot.Props>((props, ref) => {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed (VAPOR-408)
     const { imageElement, fallbackElement, className, children, ...componentProps } =
         resolveStyles(props);
 

@@ -24,7 +24,8 @@ const useClipboard = (options?: UseClipboardOptions) => {
                     document.body.appendChild(textArea);
                     textArea.focus();
                     textArea.select();
-                    document.execCommand('copy'); // deprecated but needed for legacy browser support
+                    // eslint-disable-next-line @typescript-eslint/no-deprecated -- clipboard fallback for browsers without navigator.clipboard (VAPOR-408)
+                    document.execCommand('copy');
                     document.body.removeChild(textArea);
                 }
 

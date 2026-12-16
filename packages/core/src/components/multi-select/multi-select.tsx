@@ -171,6 +171,7 @@ const badgeSizeMap: Record<
  */
 export const MultiSelectPlaceholderPrimitive = forwardRef<
     HTMLSpanElement,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed (VAPOR-408)
     MultiSelectPlaceholderPrimitive.Props
 >((props, ref) => {
     const { className, ...componentProps } = resolveStyles(props);
@@ -179,11 +180,13 @@ export const MultiSelectPlaceholderPrimitive = forwardRef<
     return (
         <BaseSelect.Value
             ref={ref}
+            // eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed (VAPOR-408)
             className={cn(styles.placeholder({ size }), className)}
             {...componentProps}
         />
     );
 });
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- self-reference until the deprecated API is removed (VAPOR-408)
 MultiSelectPlaceholderPrimitive.displayName = 'MultiSelect.PlaceholderPrimitive';
 
 /* -------------------------------------------------------------------------------------------------

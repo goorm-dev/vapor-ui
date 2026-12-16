@@ -218,6 +218,7 @@ export const ColorSystemTab = () => {
                 textarea.value = css;
                 document.body.appendChild(textarea);
                 textarea.select();
+                // eslint-disable-next-line @typescript-eslint/no-deprecated -- clipboard fallback for browsers without navigator.clipboard (VAPOR-408)
                 document.execCommand('copy');
                 document.body.removeChild(textarea);
             }
@@ -416,7 +417,7 @@ export const ColorSystemTab = () => {
                             <Button
                                 onClick={handleCreateFigmaVariables}
                                 variant="outline"
-                                color="secondary"
+                                colorPalette="secondary"
                                 className="w-full"
                             >
                                 Create Figma Variables
@@ -424,7 +425,7 @@ export const ColorSystemTab = () => {
                             <Button
                                 onClick={handleCopyCssVariables}
                                 variant="outline"
-                                color="primary"
+                                colorPalette="primary"
                                 className="w-full"
                                 disabled={isCopying}
                             >

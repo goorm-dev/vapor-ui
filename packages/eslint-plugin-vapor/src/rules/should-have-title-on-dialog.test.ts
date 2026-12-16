@@ -110,6 +110,7 @@ const CORE_FILE_CONTENT = `
 const compilerOptions: ts.CompilerOptions = {
     jsx: ts.JsxEmit.React,
     target: ts.ScriptTarget.ESNext,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- rename to Node10 (VAPOR-408)
     moduleResolution: ts.ModuleResolutionKind.NodeJs,
     noLib: true,
     skipLibCheck: true,
