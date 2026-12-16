@@ -1,13 +1,12 @@
 import type { ReactElement } from 'react';
 import { cloneElement, createElement, createRef } from 'react';
 
+import { axe } from '@repo/test-utils/axe';
+import { nextMacrotask } from '@repo/test-utils/console';
 import type { RenderResult } from '@testing-library/react';
 import { act, render as defaultRender, screen } from '@testing-library/react';
-import { axe } from 'vitest-axe';
 
 import { sprinkles } from '~/styles/sprinkles.css';
-
-import { nextMacrotask } from './console';
 
 export type ConformanceTest = 'className' | 'style' | '$css' | 'ref' | 'render' | 'axe';
 
@@ -20,16 +19,6 @@ export interface ConformanceOptions {
 }
 
 const TARGET_ID = 'conformance-target';
-
-const isFocusGuard = (root: Element, target: unknown[]) => {
-    const [selector] = target;
-    if (target.length !== 1 || typeof selector !== 'string') return false;
-
-    return (
-        root.ownerDocument.querySelector(selector)?.hasAttribute('data-base-ui-focus-guard') ===
-        true
-    );
-};
 
 const expectOwnStyleKept = (target: HTMLElement, styleNames: string[]) => {
     for (const name of styleNames) {
@@ -134,22 +123,7 @@ export function describeConformance(
         axe: async () => {
             const { baseElement } = await mount();
 
-            // `region` asks for page landmarks, which a single component does not own.
-            const results = await axe(baseElement, { rules: { region: { enabled: false } } });
-            // Base UI focus guards are aria-hidden but tabbable by design; they move focus on arrival.
-            results.violations = results.violations
-                .map((violation) => ({
-                    ...violation,
-                    nodes:
-                        violation.id === 'aria-hidden-focus'
-                            ? violation.nodes.filter(
-                                  (node) => !isFocusGuard(baseElement, node.target),
-                              )
-                            : violation.nodes,
-                }))
-                .filter((violation) => violation.nodes.length > 0);
-
-            expect(results).toHaveNoViolations();
+            expect(await axe(baseElement)).toHaveNoViolations();
         },
     };
 
