@@ -23,10 +23,10 @@
     "devDependencies": {
         "@repo/eslint-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",
-        "@types/node": "^22.20.7",
+        "@types/node": "^22.20.8",
         "eslint": "catalog:",
         "happy-dom": "^21.0.4",
-        "rimraf": "^6.1.4",
+        "rimraf": "^6.1.5",
         "typescript": "catalog:",
         "vitest": "catalog:",
         "vitest-axe": "^1.0.0-pre.5"

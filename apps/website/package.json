@@ -63,10 +63,10 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "eslint": "catalog:",
-        "postcss": "^8.5.34",
+        "postcss": "^8.5.35",
         "shiki": "^3.23.0",
         "tailwindcss": "^4.3.5",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "typescript": "catalog:"
     }
 }
