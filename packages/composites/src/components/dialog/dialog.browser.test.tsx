@@ -21,7 +21,7 @@ const bodyOf = (contentTestId: string) =>
 
 const hasMask = (element: HTMLElement) => {
     const style = getComputedStyle(element);
-    return (style.maskImage || style.webkitMaskImage || 'none') !== 'none';
+    return style.maskImage !== 'none';
 };
 
 describe('Dialog body overflow', () => {
