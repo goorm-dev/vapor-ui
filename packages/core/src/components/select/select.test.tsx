@@ -77,6 +77,7 @@ describe('Select', () => {
     });
 
     describe('Select.PlaceholderPrimitive', () => {
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- conformance test for the deprecated part until it is removed (VAPOR-408)
         describeConformance(<Select.PlaceholderPrimitive />, () => ({
             refInstanceof: HTMLSpanElement,
             render: renderInTrigger,

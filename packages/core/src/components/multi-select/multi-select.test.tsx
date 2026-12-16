@@ -78,6 +78,7 @@ describe('MultiSelect', () => {
     });
 
     describe('MultiSelect.PlaceholderPrimitive', () => {
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- conformance test for the deprecated part until it is removed (VAPOR-408)
         describeConformance(<MultiSelect.PlaceholderPrimitive />, () => ({
             refInstanceof: HTMLSpanElement,
             render: renderInTrigger,

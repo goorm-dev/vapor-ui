@@ -17,7 +17,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 title: baseOptions.nav?.title,
             }}
             searchToggle={{ enabled: true }}
-            themeSwitch={{ component: <ThemeToggle size="md" /> }}
+            slots={{ themeSwitch: () => <ThemeToggle size="md" /> }}
             versionSelector={{ component: <VersionSelector /> }}
             containerProps={{ className: 'isolate' }}
             tree={source.pageTree}

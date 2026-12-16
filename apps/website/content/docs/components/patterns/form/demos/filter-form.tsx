@@ -1,6 +1,6 @@
 import './filter-form.css';
 
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useCallback, useRef, useState } from 'react';
 
 import {
@@ -84,8 +84,7 @@ export default function FilterForm() {
 
     const selectedSortCount = Object.values(getFieldValues('sort')).filter(Boolean).length;
 
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- replace the deprecated FormEvent type (VAPOR-408)
-    const handleReset = (event: FormEvent<HTMLFormElement>) => {
+    const handleReset = (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         setFormData({
