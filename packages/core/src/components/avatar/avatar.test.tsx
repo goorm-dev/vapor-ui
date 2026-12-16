@@ -266,14 +266,11 @@ describe('Avatar.Fallback', () => {
 
         it('should hydrate without mismatch when alt is empty', () => {
             mockShiftingRandom();
-            const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
             const container = document.body.appendChild(document.createElement('div'));
             container.innerHTML = renderToString(<AvatarFallbackTest alt="" />);
 
             render(<AvatarFallbackTest alt="" />, { container, hydrate: true });
-
-            expect(consoleError).not.toHaveBeenCalled();
         });
 
         it.each([

@@ -3,8 +3,11 @@ import storybook from 'eslint-plugin-storybook';
 
 import * as imports from './import.js';
 import * as base from './index.js';
+import { restrictedSyntax } from './libs/core-rule.js';
 import { vaporLocal } from './libs/vapor-local-plugin.js';
 import * as react from './react.js';
+
+export { restrictedSyntax };
 
 /** @type {import("eslint").Linter.Config[]} */
 export const configs = [
@@ -32,7 +35,7 @@ export const configs = [
         rules: {
             'no-restricted-syntax': [
                 'error',
-                'WithStatement',
+                ...restrictedSyntax,
                 {
                     selector: 'ExportAllDeclaration[exported=null]',
                     message: 'Re-export the public API by name.',

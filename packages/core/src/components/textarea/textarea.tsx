@@ -12,6 +12,7 @@ import { cn } from '~/utils/cn';
 import { composeRefs } from '~/utils/compose-refs';
 import { createSplitProps } from '~/utils/create-split-props';
 import { resolveStyles } from '~/utils/resolve-styles';
+import { adaptStatefulCallbacks } from '~/utils/stateful-props';
 import type { VaporUIComponentProps } from '~/utils/types';
 
 import type { TextareaVariants } from './textarea.css';
@@ -72,10 +73,12 @@ export const Textarea = forwardRef<HTMLElement, Textarea.Props>((props, ref) => 
         [disabled, readOnly, required, invalid],
     );
 
+    const { render: controlRender } = adaptStatefulCallbacks({ render }, () => state);
+
     return useRenderElement({
         ref: composedRef,
         state,
-        render: render || <BaseField.Control render={<textarea />} />,
+        render: <BaseField.Control render={controlRender ?? <textarea />} />,
         props: {
             ...(isControlled ? { value } : { defaultValue }),
             'aria-invalid': invalid,

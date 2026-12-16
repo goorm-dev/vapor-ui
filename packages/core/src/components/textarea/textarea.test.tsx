@@ -59,6 +59,51 @@ describe('Textarea', () => {
         );
     });
 
+    describe('prop: render', () => {
+        it('keeps Field.Control so onValueChange fires on a rendered element', async () => {
+            const onValueChange = vi.fn();
+            const rendered = render(
+                <Textarea
+                    aria-label="Message"
+                    onValueChange={onValueChange}
+                    render={<textarea data-custom="" />}
+                />,
+            );
+            const textarea = rendered.getByRole('textbox');
+
+            await userEvent.type(textarea, 'a');
+
+            expect(textarea).toHaveAttribute('data-custom');
+            expect(onValueChange).toHaveBeenCalledWith('a', expect.any(Object));
+        });
+
+        it('passes the part state and keeps Field.Control for a function render', async () => {
+            const onValueChange = vi.fn();
+            const renderFn = vi.fn((props: React.ComponentPropsWithRef<'textarea'>) => (
+                <textarea {...props} data-custom="" />
+            ));
+            const rendered = render(
+                <Textarea
+                    aria-label="Message"
+                    invalid
+                    required
+                    onValueChange={onValueChange}
+                    render={renderFn}
+                />,
+            );
+
+            await userEvent.type(rendered.getByRole('textbox'), 'a');
+
+            expect(renderFn).toHaveBeenCalledWith(expect.any(Object), {
+                disabled: false,
+                readOnly: false,
+                required: true,
+                invalid: true,
+            });
+            expect(onValueChange).toHaveBeenCalledWith('a', expect.any(Object));
+        });
+    });
+
     describe('prop: disabled', () => {
         it('should not have aria-disabled attribute when not disabled', () => {
             const rendered = render(<Textarea />);
