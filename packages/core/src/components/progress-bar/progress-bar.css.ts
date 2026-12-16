@@ -3,6 +3,7 @@ import type { RecipeVariants } from '@vanilla-extract/recipes';
 
 import { layers } from '~/styles/layers.css';
 import { componentRecipe, componentStyle } from '~/styles/mixins/layer-style.css';
+import { when } from '~/styles/mixins/logical-states';
 import { typography } from '~/styles/mixins/typography.css';
 import { vars } from '~/styles/themes.css';
 
@@ -133,7 +134,7 @@ export const indicator = componentRecipe({
         height: 'inherit',
 
         selectors: {
-            '&[data-indeterminate]': {
+            [when.indeterminate()]: {
                 position: 'absolute',
                 insetInlineStart: 0,
                 width: `${INDETERMINATE_WIDTH}%`,
@@ -144,7 +145,7 @@ export const indicator = componentRecipe({
         '@media': {
             '(prefers-reduced-motion: reduce)': {
                 selectors: {
-                    '&[data-indeterminate]': {
+                    [when.indeterminate()]: {
                         insetInlineStart: INDETERMINATE_REST,
                         animation: 'none',
                     },
@@ -184,7 +185,7 @@ export const indicator = componentRecipe({
                 backgroundColor: tokens.error,
                 minWidth: '100%',
                 selectors: {
-                    '&[data-indeterminate]': { insetInlineStart: 0, animation: 'none' },
+                    [when.indeterminate()]: { insetInlineStart: 0, animation: 'none' },
                 },
             },
         },

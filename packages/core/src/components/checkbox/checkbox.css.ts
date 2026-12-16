@@ -31,7 +31,7 @@ export const root = componentRecipe({
             overflow: 'hidden',
 
             selectors: {
-                '&[data-checked], &[data-indeterminate]': {
+                [`${when.checked()}, ${when.indeterminate()}`]: {
                     boxShadow: 'none',
                     backgroundColor: vars.color.background['primary'],
                 },

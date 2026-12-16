@@ -20,7 +20,7 @@ export const control = componentRecipe({
             cursor: 'pointer',
 
             selectors: {
-                '&[data-checked]': {
+                [when.checked()]: {
                     backgroundColor: vars.color.background['primary'],
                 },
 
@@ -82,7 +82,7 @@ export const indicator = componentRecipe({
         backgroundColor: 'white',
 
         selectors: {
-            '&[data-checked]': {
+            [when.checked()]: {
                 transform: 'translateX(100%)',
             },
             [when.readonly('&[data-readonly][data-unchecked]')]: {
