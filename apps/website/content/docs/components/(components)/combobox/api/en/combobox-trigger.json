@@ -48,6 +48,6 @@
         }
     ],
     "typeRefs": {
-        "Combobox.Trigger.State": "{\n  open: boolean;\n  disabled: boolean;\n  readOnly: boolean;\n  popupSide: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\" | null;\n  listEmpty: boolean;\n  placeholder: boolean;\n  touched: boolean;\n  dirty: boolean;\n  valid: boolean | null;\n  filled: boolean;\n  focused: boolean;\n}"
+        "Combobox.Trigger.State": "{\n  open: boolean;\n  disabled: boolean;\n  readOnly: boolean;\n  popupSide: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\" | null;\n  listEmpty: boolean;\n  placeholder: boolean;\n  touched: boolean;\n  dirty: boolean;\n  valid: boolean | null;\n  filled: boolean;\n  focused: boolean;\n}"
     }
 }

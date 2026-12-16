@@ -68,11 +68,25 @@
         },
         {
             "name": "align",
-            "type": ["center", "end", "start"],
-            "detailedType": "\"center\" | \"end\" | \"start\" | undefined",
+            "type": ["start", "center", "end"],
+            "detailedType": "\"start\" | \"center\" | \"end\" | undefined",
             "required": false,
             "description": "선택한 방향을 따라 팝업을 입력 그룹 또는 트리거에 맞춰 정렬하는 방식. `Combobox.PositionerPrimitive`에 자체 `align`이 없으면 이 값을 따릅니다.",
             "defaultValue": "start"
+        },
+        {
+            "name": "aria-label",
+            "type": ["string"],
+            "detailedType": "string | undefined",
+            "required": false,
+            "description": "Accessible name for the input or trigger, for use when there is no visible `Field.Label`."
+        },
+        {
+            "name": "aria-labelledby",
+            "type": ["string"],
+            "detailedType": "string | undefined",
+            "required": false,
+            "description": "Id of the element that labels the input or trigger, for use when there is no `Field.Label`."
         },
         {
             "name": "children",
@@ -90,8 +104,8 @@
         },
         {
             "name": "side",
-            "type": ["bottom", "left", "right", "top"],
-            "detailedType": "\"bottom\" | \"left\" | \"right\" | \"top\" | undefined",
+            "type": ["top", "bottom", "left", "right"],
+            "detailedType": "\"top\" | \"bottom\" | \"left\" | \"right\" | undefined",
             "required": false,
             "description": "팝업이 열리는 입력 그룹 또는 트리거의 방향. `Combobox.PositionerPrimitive`에 자체 `side`가 없으면 이 값을 따릅니다.",
             "defaultValue": "bottom"
@@ -318,6 +332,6 @@
     ],
     "typeRefs": {
         "Combobox.Root.Actions": "{\n  unmount: () => void;\n  close: () => void;\n}",
-        "Combobox.Root.ChangeEventDetails": "(\n  | { reason: \"trigger-press\"; event: KeyboardEvent | MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"outside-press\"; event: MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"escape-key\"; event: KeyboardEvent; }\n  | { reason: \"close-press\"; event: KeyboardEvent | MouseEvent | PointerEvent; }\n  | { reason: \"focus-out\"; event: FocusEvent | KeyboardEvent; }\n  | { reason: \"imperative-action\"; event: Event; }\n  | { reason: \"none\"; event: Event; }\n  | { reason: \"item-press\"; event: KeyboardEvent | MouseEvent | PointerEvent; }\n  | { reason: \"clear-press\"; event: KeyboardEvent | MouseEvent | PointerEvent; }\n  | { reason: \"chip-remove-press\"; event: KeyboardEvent | MouseEvent | PointerEvent; }\n  | { reason: \"input-change\"; event: Event | InputEvent; }\n  | { reason: \"input-clear\"; event: Event | FocusEvent | InputEvent; }\n  | { reason: \"input-press\"; event: KeyboardEvent | MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"list-navigation\"; event: KeyboardEvent; }\n  | { reason: \"cancel-open\"; event: MouseEvent; }\n) & {\n  cancel: () => void;\n  allowPropagation: () => void;\n  isCanceled: boolean;\n  isPropagationAllowed: boolean;\n  trigger: Element | undefined;\n  isItemPress?: boolean;\n}"
+        "Combobox.Root.ChangeEventDetails": "(\n  | { reason: \"trigger-press\"; event: KeyboardEvent | MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"input-press\"; event: KeyboardEvent | MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"outside-press\"; event: MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"item-press\"; event: KeyboardEvent | MouseEvent | PointerEvent; }\n  | { reason: \"close-press\"; event: KeyboardEvent | MouseEvent | PointerEvent; }\n  | { reason: \"escape-key\"; event: KeyboardEvent; }\n  | { reason: \"list-navigation\"; event: KeyboardEvent; }\n  | { reason: \"focus-out\"; event: FocusEvent | KeyboardEvent; }\n  | { reason: \"input-change\"; event: Event | InputEvent; }\n  | { reason: \"input-clear\"; event: Event | FocusEvent | InputEvent; }\n  | { reason: \"clear-press\"; event: KeyboardEvent | MouseEvent | PointerEvent; }\n  | { reason: \"chip-remove-press\"; event: KeyboardEvent | MouseEvent | PointerEvent; }\n  | { reason: \"cancel-open\"; event: MouseEvent; }\n  | { reason: \"imperative-action\"; event: Event; }\n  | { reason: \"none\"; event: Event; }\n) & {\n  cancel: () => void;\n  allowPropagation: () => void;\n  isCanceled: boolean;\n  isPropagationAllowed: boolean;\n  trigger: Element | undefined;\n  isItemPress?: boolean;\n}"
     }
 }

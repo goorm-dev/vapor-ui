@@ -33,6 +33,6 @@
         }
     ],
     "typeRefs": {
-        "Combobox.InputPrimitive.State": "{\n  open: boolean;\n  popupSide: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\" | null;\n  listEmpty: boolean;\n  readOnly: boolean;\n  disabled: boolean;\n  touched: boolean;\n  dirty: boolean;\n  valid: boolean | null;\n  filled: boolean;\n  focused: boolean;\n}"
+        "Combobox.InputPrimitive.State": "{\n  open: boolean;\n  popupSide: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\" | null;\n  listEmpty: boolean;\n  readOnly: boolean;\n  disabled: boolean;\n  touched: boolean;\n  dirty: boolean;\n  valid: boolean | null;\n  filled: boolean;\n  focused: boolean;\n}"
     }
 }
