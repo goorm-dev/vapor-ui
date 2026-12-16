@@ -135,6 +135,7 @@ User `className` always wins over component styles without `!important`.
 - Test files are colocated: `button.tsx` → `button.test.tsx`
 - Every part calls `describeConformance` from `~/test-utils/describe-conformance`. It checks function `className`/`style`, `$css` merge, ref, `render`, and axe, so the runtime contract lives in tests, not in this file
 - New public components must include a `vitest-axe` accessibility check. Full coverage of existing components is a pending backlog item — current gaps (`input-group`, `radio`) are not intentional exceptions and should be backfilled
+- Layout, real focus, pointer drag and scroll go in `*.browser.test.tsx` (Vitest Browser Mode, `pnpm core test:browser`); see `@.claude/rules/testing.md`
 - Use `vi.useFakeTimers()` for delay-driven behavior (tooltips, animations)
 - Visual regressions are in `__tests__/regressions.test.ts` via Playwright against Storybook "Test Bed" stories
 
