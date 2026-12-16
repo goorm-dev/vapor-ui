@@ -1,0 +1,75 @@
+---
+title: 'Link'
+description: '링크는 다른 페이지나 위치로 이동하는 텍스트 링크를 제공하는 컴포넌트입니다.'
+site_name: 'Link - Vapor Composites'
+---
+
+## Examples
+
+### 기본 링크
+
+`href`를 지정하면 `<a>` 요소로 렌더링됩니다. 링크 텍스트는 이동할 위치를 알 수 있게 작성합니다.
+
+<Demo file="composites/(components)/link/demos/basic.tsx" />
+
+### Variant로 강조 정도를 정합니다
+
+`accent`는 강조가 필요한 링크에, `default`는 본문 곁의 보조 링크에 사용합니다.
+
+<Demo file="composites/(components)/link/demos/variant.tsx" />
+
+### Underline으로 밑줄을 표시하는 시점을 정합니다
+
+`hover`는 마우스를 올리거나 누르거나 키보드로 포커스했을 때만 밑줄을 표시합니다. `always`는 항상 표시하고, `none`은 표시하지 않습니다.
+
+<Demo file="composites/(components)/link/demos/underline.tsx" />
+
+### Typography로 주변 텍스트와 크기를 맞춥니다
+
+링크가 문장 안에 놓일 때는 주변 텍스트와 같은 typography를 지정합니다. 기본값은 `body1`입니다.
+
+<Demo file="composites/(components)/link/demos/typography.tsx" />
+
+### 외부 링크는 새 탭에서 엽니다
+
+`target="_blank"`를 지정하면 새 탭에서 엽니다. 최신 브라우저는 이때 `noopener`를 기본으로 적용하므로 `rel`을 따로 지정하지 않아도 됩니다.
+
+<Demo file="composites/(components)/link/demos/external.tsx" />
+
+### 라우터 링크는 render로 넘깁니다
+
+Next.js `Link`나 React Router `Link`처럼 링크 요소는 `render`로 넘깁니다. `href`는 넘긴 요소에만 지정하고 Link에는 지정하지 않습니다. 둘 다 지정하면 넘긴 요소의 `href`가 우선합니다. `<button>` 같은 링크가 아닌 요소는 넘기지 않습니다.
+
+<Demo file="composites/(components)/link/demos/router.tsx" />
+
+## Props
+
+| Prop             | 타입                                            | 기본값   | 설명                                                                                                                                                     |
+| ---------------- | ----------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`        | `accent` `default`                              | `accent` | 링크의 색상을 정합니다. `accent`는 강조 링크, `default`는 본문 곁의 보조 링크에 사용합니다.                                                              |
+| `typography`     | `Text`의 `typography` 값                        | `body1`  | 링크 텍스트의 타이포그래피를 정합니다. 주변 본문과 같은 스타일을 지정하면 문장 속에 자연스럽게 섞입니다.                                                 |
+| `underline`      | `hover` `always` `none`                         | `hover`  | 밑줄을 표시하는 시점을 정합니다. `hover`는 호버, 눌림, 키보드 포커스일 때만, `always`는 항상, `none`은 표시하지 않습니다.                                |
+| `href`           | `string`                                        | -        | 이동할 URL을 지정합니다. `render`로 라우터 링크를 넘겼을 때 생략하면 그 요소의 `href`를 그대로 사용합니다. 둘 다 지정하면 render 요소의 값이 우선합니다. |
+| `target`         | `string`                                        | -        | 링크를 열 위치를 지정합니다.                                                                                                                             |
+| `rel`            | `string`                                        | -        | 현재 문서와 링크 대상의 관계를 지정합니다.                                                                                                               |
+| `download`       | `string` `boolean`                              | -        | 링크를 이동하지 않고 파일로 내려받습니다. 문자열을 주면 저장할 파일명으로 사용합니다.                                                                    |
+| `hrefLang`       | `string`                                        | -        | 링크 대상 문서의 언어를 지정합니다.                                                                                                                      |
+| `referrerPolicy` | `ReferrerPolicy`                                | -        | 링크를 따라갈 때 요청에 담을 리퍼러 정보의 범위를 지정합니다.                                                                                            |
+| `onClick`        | `MouseEventHandler<HTMLAnchorElement>`          | -        | 링크를 클릭했을 때 호출합니다.                                                                                                                           |
+| `render`         | `ReactElement` `(props, state) => ReactElement` | `<a />`  | 기본 `<a>` 대신 렌더링할 링크 요소를 지정합니다. Next.js `Link`, React Router `Link`처럼 링크 요소만 넘기고 `<button>`은 넘기지 않습니다.                |
+| `id`             | `string`                                        | -        | 요소의 `id`를 지정합니다.                                                                                                                                |
+| `tabIndex`       | `number`                                        | -        | 키보드 탭 순서를 지정합니다.                                                                                                                             |
+| `title`          | `string`                                        | -        | 마우스를 올렸을 때 표시할 보조 설명을 지정합니다.                                                                                                        |
+| `children`       | `ReactNode`                                     | -        | 링크에 표시할 내용입니다. 필수입니다.                                                                                                                    |
+
+`aria-*`, `data-*` 속성과 `ref`는 `<a>` 요소로 그대로 전달됩니다. `className`, `style`, `$css`는 지원하지 않습니다.
+
+## Guidelines
+
+### Link와 Button
+
+페이지나 위치를 이동할 때는 Link를 사용합니다. 현재 화면에서 동작을 실행할 때는 Link 대신 Button을 사용합니다.
+
+### 문장 안에서 사용
+
+문장 안에 링크를 넣을 때는 `typography`를 주변 텍스트와 맞추고, 색상만으로 링크를 구분하지 않도록 `underline="always"`를 고려합니다.

@@ -134,6 +134,11 @@ export const LIGHT_SEMANTIC_COLORS = {
             default: colorRef('gray', '500'),
         },
     },
+    interaction: {
+        text: {
+            focus: colorRef('gray', '900'),
+        },
+    },
     border: {
         normal: colorRef('gray', '100'),
         primary: colorRef('blue', '500'),
@@ -259,6 +264,11 @@ export const DARK_SEMANTIC_COLORS = {
         foreground: {
             accent: colorRef('blue', '700'),
             default: colorRef('gray', '500'),
+        },
+    },
+    interaction: {
+        text: {
+            focus: colorRef('gray', '900'),
         },
     },
     border: {

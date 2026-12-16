@@ -25,7 +25,7 @@ const dimensionTokens = vars.size.dimension;
 const borderRadiusTokens = vars.size.borderRadius;
 const boxShadowTokens = vars.shadow;
 
-const { foreground, border, black, white, ...colors } = vars.color;
+const { foreground, border, interaction, black, white, ...colors } = vars.color;
 
 const basicColorTokens = {
     // Blue colors with prefix
@@ -266,6 +266,9 @@ const colorTokens = {
     'fg-inverse': foreground.inverse,
     'fg-staticWhite': foreground.staticWhite,
     'fg-staticBlack': foreground.staticBlack,
+
+    'fg-link-accent': colors.link.foreground.accent,
+    'fg-link-default': colors.link.foreground.default,
 };
 
 const borderColorTokens = {
@@ -405,7 +408,10 @@ const sprinkleProperties = defineProperties({
         caretColor: colorTokens,
         cursor: true,
         outline: true,
-        outlineColor: borderColorTokens,
+        outlineColor: {
+            ...borderColorTokens,
+            'interaction-text-focus': interaction.text.focus,
+        },
         outlineOffset: true,
         outlineStyle: true,
         outlineWidth: true,
