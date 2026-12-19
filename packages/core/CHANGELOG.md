@@ -1,5 +1,49 @@
 # @vapor-ui/core
 
+## 1.8.0
+
+### Core
+
+- Add the `--vapor-color-interaction-border-focus` and `--vapor-color-interaction-border-focusInverse` color tokens. The shared focus ring now reads `interaction-border-focus`, which keeps its old color (gray-900). `TopBanner` with `colorPalette="contrast"` sets it to `interaction-border-focusInverse` (gray-050), so focus rings inside the dark banner stay visible. ([#929](https://github.com/goorm-dev/vapor-ui/pull/929)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Add `TopBanner` (`TopBanner.Root`, `TopBanner.Icon`, `TopBanner.Close`), a full-width notice strip for the top of a page. `TopBanner.Root` sets the colors and padding and leaves the layout of its content to you. `TopBanner.Icon` is one line of text tall, so an icon next to a multi-line message lines up with its first line. It replaces the `vapor-components` `TopBanner`. `TopBanner.Root` takes `colorPalette` (`primary`, `danger`, `contrast`) and keeps no open state, so render it conditionally. `TopBanner.Close` is an `IconButton` with a close icon and `aria-label="Close banner"` by default, and it closes with Enter and Space as well as a click. ([#929](https://github.com/goorm-dev/vapor-ui/pull/929)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- feat(Skeleton): default `shape` is now `square` (pass `shape="rounded"` for the previous pill), `aria-hidden` by default, and per-theme shimmer colors ([#927](https://github.com/goorm-dev/vapor-ui/pull/927)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `FloatingBar.PositionerPrimitive` ignoring a function `style`. It now calls the function and merges the result with its position styles. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Grid.Root` and `Grid.Item` dropping a function `style`. They now call the function and merge the result with their grid variables. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `HStack` losing its row direction when `$css` is passed. `$css` now merges with the direction, and a `$css` `flexDirection` still overrides it. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Menu.PositionerPrimitive` dropping the `$css` prop. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Pagination.Root`, `Pagination.RootPrimitive`, `Pagination.ListPrimitive`, `Pagination.ItemPrimitive`, and `Pagination.ButtonPrimitive` dropping the `$css` prop. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `SegmentedControl.IndicatorPrimitive` dropping a function `style`. It now calls the function and merges the result with its position variables. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Toast.IconPrimitive` ignoring the `render` prop. A custom `render` now replaces the default icon. ([#903](https://github.com/goorm-dev/vapor-ui/pull/903)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- fix(HStack): keep `row-reverse` when `reverse` and `$css` are passed together ([#901](https://github.com/goorm-dev/vapor-ui/pull/901)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+- Fix `Textarea` dropping `Field.Control` when `render` is passed. `render` now replaces only the underlying `<textarea>`, so `onValueChange` and `Field` integration keep working. ([#923](https://github.com/goorm-dev/vapor-ui/pull/923)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+### Spinner
+
+- Fix `Spinner` dropping a function `className`. `<Spinner className={() => 'x'} />` now applies `x`, like every other component. ([#899](https://github.com/goorm-dev/vapor-ui/pull/899)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+### Tokens
+
+- Align token names with the Figma Foundation codeSyntax (VAPOR-373). ([#906](https://github.com/goorm-dev/vapor-ui/pull/906)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
+    - Rename `--vapor-color-progressbar-indicator-*` to `--vapor-color-progressBar-indicator-*`.
+    - Add `--vapor-color-background-canvas-backdrop` (`vars.color.background['canvas-backdrop']`, sprinkle `bg-canvas-backdrop`). `--vapor-color-background-canvas-dim`, `vars.color.background['canvas-dim']` and the `bg-canvas-dim` sprinkle are deprecated aliases that resolve to `canvas-backdrop`.
+    - Add `--vapor-size-dimension-350` (28px), `--vapor-size-borderRadius-circle` (999px), `--vapor-color-link-foreground-accent` (blue-700) and `--vapor-color-link-foreground-default` (gray-500).
+
+### Etc.
+
+- Add `'use client'` to internal hooks that call React client APIs (`useVaporId`, `useForcedRerendering`, `useOpenChangeComplete`, `useResizeNotifier`), so the directive survives in the built output. ([#922](https://github.com/goorm-dev/vapor-ui/pull/922)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
 ## 1.7.1
 
 ### Button
