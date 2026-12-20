@@ -1,0 +1,27 @@
+export {
+    ComboboxRoot as Root,
+    ComboboxInputGroup as InputGroup,
+    ComboboxTrigger as Trigger,
+    ComboboxPopup as Popup,
+    ComboboxItem as Item,
+    ComboboxGroup as Group,
+    ComboboxGroupLabel as GroupLabel,
+    ComboboxSeparator as Separator,
+    ComboboxEmpty as Empty,
+
+    // primitives
+    ComboboxInputGroupPrimitive as InputGroupPrimitive,
+    ComboboxInputIconPrimitive as InputIconPrimitive,
+    ComboboxInputPrimitive as InputPrimitive,
+    ComboboxClearPrimitive as ClearPrimitive,
+    ComboboxClearInputPrimitive as ClearInputPrimitive,
+    ComboboxTriggerPrimitive as TriggerPrimitive,
+    ComboboxValuePrimitive as ValuePrimitive,
+    ComboboxTriggerIconPrimitive as TriggerIconPrimitive,
+    ComboboxPortalPrimitive as PortalPrimitive,
+    ComboboxPositionerPrimitive as PositionerPrimitive,
+    ComboboxPopupPrimitive as PopupPrimitive,
+    ComboboxListPrimitive as ListPrimitive,
+    ComboboxItemPrimitive as ItemPrimitive,
+    ComboboxItemIndicatorPrimitive as ItemIndicatorPrimitive,
+} from './combobox';
