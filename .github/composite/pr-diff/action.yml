@@ -1,0 +1,61 @@
+name: 'PR Diff'
+description: 'Fetches verified PR base/head commits into the trusted checkout and writes the PR diffs (and optionally the head tree)'
+
+inputs:
+    base-sha:
+        description: 'Verified PR base SHA'
+        required: true
+    head-sha:
+        description: 'Verified PR head SHA'
+        required: true
+    token:
+        description: 'Token used to fetch the PR commits'
+        required: true
+    out-dir:
+        description: 'Directory that receives name-status.z, pr.diff and review.diff'
+        required: true
+    tree-dir:
+        description: 'If set, the PR head tree is extracted here as data only'
+        required: false
+        default: ''
+
+runs:
+    using: composite
+    steps:
+        - name: Fetch PR commits and write diffs
+          shell: bash
+          env:
+              GH_TOKEN: ${{ inputs.token }}
+              BASE_SHA: ${{ inputs.base-sha }}
+              HEAD_SHA: ${{ inputs.head-sha }}
+              OUT_DIR: ${{ inputs.out-dir }}
+              TREE_DIR: ${{ inputs.tree-dir }}
+          run: |
+              # Auth applies to every git call below, including lazy blob fetches of the blobless clone.
+              AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+              export GIT_CONFIG_COUNT=1
+              export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+              export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${AUTH}"
+
+              # The 3-dot diff needs the merge base, so the shallow trusted checkout is unshallowed (commits and trees only).
+              UNSHALLOW=()
+              if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+                  UNSHALLOW=(--unshallow)
+              fi
+              git fetch --no-tags --filter=blob:none "${UNSHALLOW[@]}" origin "$BASE_SHA" "$HEAD_SHA"
+
+              mkdir -p "$OUT_DIR"
+              git -c core.quotePath=false diff -M --name-status -z "${BASE_SHA}...${HEAD_SHA}" \
+                  > "$OUT_DIR/name-status.z"
+              git -c core.quotePath=false diff "${BASE_SHA}...${HEAD_SHA}" \
+                  > "$OUT_DIR/pr.diff"
+              # Lockfile, changelogs and generated files (synced icons, API JSON) say nothing the reviewer can act on.
+              git -c core.quotePath=false diff "${BASE_SHA}...${HEAD_SHA}" \
+                  -- . ':!pnpm-lock.yaml' ':!**/CHANGELOG.md' ':!packages/icons/src/**' \
+                  ':!apps/website/content/docs/**/api/**/*.json' \
+                  > "$OUT_DIR/review.diff"
+
+              if [[ -n "$TREE_DIR" ]]; then
+                  mkdir -p "$TREE_DIR"
+                  git archive "$HEAD_SHA" | tar -x -C "$TREE_DIR"
+              fi
