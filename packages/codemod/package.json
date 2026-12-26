@@ -46,7 +46,7 @@
         "@vapor-ui/core": "workspace:*",
         "@vapor-ui/icons": "workspace:*",
         "eslint": "catalog:",
-        "rimraf": "^6.1.5",
+        "rimraf": "^6.1.6",
         "tsup": "^8.5.1",
         "vitest": "catalog:"
     },
