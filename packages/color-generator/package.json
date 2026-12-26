@@ -55,7 +55,7 @@
         "@types/culori": "^4.0.1",
         "@types/node": "^22.20.8",
         "eslint": "catalog:",
-        "rimraf": "^6.1.5",
+        "rimraf": "^6.1.6",
         "tsup": "^8.5.1",
         "tsx": "^4.23.16",
         "typescript": "catalog:",

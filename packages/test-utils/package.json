@@ -32,7 +32,7 @@
         "@vitest/utils": "catalog:",
         "eslint": "catalog:",
         "happy-dom": "^21.0.4",
-        "rimraf": "^6.1.5",
+        "rimraf": "^6.1.6",
         "typescript": "catalog:",
         "vitest": "catalog:",
         "vitest-axe": "^1.0.0-pre.5"

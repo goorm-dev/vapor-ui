@@ -29,7 +29,7 @@
         "@repo/eslint-config": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "eslint": "catalog:",
-        "rimraf": "^6.1.5",
+        "rimraf": "^6.1.6",
         "rolldown": "catalog:",
         "tinyglobby": "^0.2.17",
         "typescript": "catalog:"

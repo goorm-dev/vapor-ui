@@ -54,7 +54,7 @@
         "eslint": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
-        "rimraf": "^6.1.5",
+        "rimraf": "^6.1.6",
         "tsup": "^8.5.1",
         "typescript": "catalog:"
     },
