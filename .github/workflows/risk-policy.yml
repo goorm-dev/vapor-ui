@@ -94,6 +94,7 @@ jobs:
                   GH_TOKEN: ${{ steps.app-token.outputs.token }}
                   REPO: ${{ github.repository }}
                   RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+                  SOURCE_WORKFLOW: ${{ github.event.workflow_run.name }}
               run: |
                   META_FILE="$RUNNER_TEMP/pr-context/pr-meta.json"
                   PR_NUMBER=$(jq -r '.pr // empty' "$META_FILE")
@@ -122,8 +123,9 @@ jobs:
                       exit 0
                   fi
 
+                  # A human `risk: ` label change (Risk Policy Prepare) is the new input: reclassifying would undo it.
                   SHOULD_CLASSIFY="true"
-                  if [[ "$USER_TYPE" == "Bot" || "$USER_LOGIN" == "vapor-ui" ]]; then
+                  if [[ "$SOURCE_WORKFLOW" == "Risk Policy Prepare" || "$USER_TYPE" == "Bot" || "$USER_LOGIN" == "vapor-ui" ]]; then
                       SHOULD_CLASSIFY="false"
                   fi
 
@@ -193,9 +195,12 @@ jobs:
         # reports `pending` (waiting) or `success` for Ruleset merge gating.
         name: Evaluate Approval Gate
         needs: [classify]
+        # Off until auto-merge ships: reviews and risk labels run alone. Set the repository variable
+        # `APPROVAL_GATE_ENABLED` to `true` to turn the gate on.
         if: >-
             always() &&
             !cancelled() &&
+            vars.APPROVAL_GATE_ENABLED == 'true' &&
             (
                 (
                     github.event_name == 'workflow_run' &&

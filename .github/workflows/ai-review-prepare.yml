@@ -3,7 +3,8 @@ name: 'AI Review Prepare'
 # Stage 1 (untrusted pull_request, zero secrets): only uploads PR identifiers (`pr`, `head_sha`) to wake
 # Stage 2 workflow_run workflows (AI Code Review, AI Security Review, Risk Policy). A PR can rewrite this
 # file, so Stage 2 trusts nothing else from it: it checks `head_sha` against `workflow_run.head_sha` and
-# extracts the diff itself on trusted `main` code.
+# extracts the diff itself on trusted `main` code. Bot pushes to a human's PR run too, on purpose: each new
+# head needs its own review checks, even if that cancels a review of the previous head.
 
 on:
     pull_request:

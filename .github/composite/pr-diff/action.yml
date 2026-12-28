@@ -52,7 +52,7 @@ runs:
               # Lockfile, changelogs and generated files (synced icons, API JSON) say nothing the reviewer can act on.
               git -c core.quotePath=false diff "${BASE_SHA}...${HEAD_SHA}" \
                   -- . ':!pnpm-lock.yaml' ':!**/CHANGELOG.md' ':!packages/icons/src/**' \
-                  ':!apps/website/content/docs/**/api/**/*.json' \
+                  ':!apps/website/content/docs/**/api/**' \
                   > "$OUT_DIR/review.diff"
 
               if [[ -n "$TREE_DIR" ]]; then
