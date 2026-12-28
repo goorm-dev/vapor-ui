@@ -244,6 +244,10 @@ export async function fetchPrFiles(
 ): Promise<ChangedFile[]> {
     const url = `${api.apiUrl}/repos/${repo}/pulls/${pr}/files?per_page=100`;
     const rawFiles = await fetchPaginated<RawGitHubPrFile>(url, api);
+    // The API stops at 3000 files without an error, which could hide a Tier 1 path.
+    if (rawFiles.length >= 3000) {
+        throw new Error(`GitHub fetchPrFiles(${repo}#${pr}) hit the 3000-file API limit`);
+    }
     return rawFiles.map((file) =>
         file.previous_filename
             ? { filename: file.filename, previousFilename: file.previous_filename }

@@ -261,8 +261,10 @@ export function loadRiskPolicy(policyPath = DEFAULT_POLICY_PATH): RiskPolicy {
 }
 
 export function normalizePath(raw: string): string | null {
+    // Control characters and line separators would slip past the glob matcher's `.` and the prompt's line format.
+    if (/[\p{Cc}\u2028\u2029]/u.test(raw)) return null;
     const trimmed = raw.trim();
-    if (!trimmed || trimmed.includes('\0') || trimmed.includes('\\')) return null;
+    if (!trimmed || trimmed.includes('\\')) return null;
 
     const stripped = trimmed.replace(/^(\.\/)+/, '');
     if (!stripped || stripped.startsWith('/')) return null;
@@ -422,19 +424,17 @@ export function parseGitNameStatusZ(output: string): ChangedFile[] {
         if (code === 'R' || code === 'C') {
             const oldPath = tokens[i + 1];
             const newPath = tokens[i + 2];
-            if (newPath !== undefined) {
-                files.push(
-                    code === 'R' && oldPath !== undefined
-                        ? { filename: newPath, previousFilename: oldPath }
-                        : { filename: newPath },
-                );
-            }
+            if (!oldPath || !newPath) throw new Error(`Truncated git name-status entry: ${status}`);
+            files.push(
+                code === 'R'
+                    ? { filename: newPath, previousFilename: oldPath }
+                    : { filename: newPath },
+            );
             i += 3;
         } else {
             const path = tokens[i + 1];
-            if (path !== undefined) {
-                files.push({ filename: path });
-            }
+            if (!path) throw new Error(`Truncated git name-status entry: ${status}`);
+            files.push({ filename: path });
             i += 2;
         }
     }
