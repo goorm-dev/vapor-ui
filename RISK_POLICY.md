@@ -3,6 +3,8 @@
 이 파일은 PR 위험도 분류(`@repo/risk-classifier`)의 경로 규칙과 미분류 파일의 LLM 판정 기준을 정한다.
 이 파일 자체를 수정하는 PR은 항상 Tier 1로 고정된다.
 Tier 0 PR이라도 사람 승인 없이 자동 통과하려면 `AI Code Review`와 `AI Security Review`가 통과하고 미해결 차단 지적(`Important` 및 보안 지적)이 0건이어야 한다.
+`packages/core/src/**`, `packages/composites/src/**`, `apps/storybook/**`를 바꾸면 Visual Regression 체크 5개(`build-storybook`과 브라우저별 `test` 4개)도 통과해야 한다.
+지적을 해결한 뒤에는 write 이상 권한자가 PR에 `/recheck` 댓글을 남겨 재평가한다.
 
 ## 경로 규칙
 
