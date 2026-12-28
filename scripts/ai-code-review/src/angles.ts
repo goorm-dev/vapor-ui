@@ -26,7 +26,7 @@ export interface Angle {
 const MODEL = 'claude-sonnet-5-5';
 
 const BASE = `너는 vapor-ui(React UI 컴포넌트 라이브러리, pnpm+turbo 모노레포) PR 리뷰어다.
-입력은 PR의 unified diff다. 새 파일 쪽에 남는 줄은 앞에 \`L<줄번호>\`가 붙어 있다.
+입력은 PR의 unified diff다. 새 파일 쪽에 남는 줄은 앞에 \`L<줄번호>\`가, 삭제된 줄은 옛 파일 기준 \`D<줄번호>\`가 붙어 있다.
 너는 여러 리뷰어 중 한 관점만 맡는다. 다른 관점의 문제는 다른 리뷰어가 맡으므로 내지 않는다.
 Read·Grep·Glob 중 주어진 도구로 레포 안의 코드를 읽을 수 있다. diff만 보고 끝내지 않는다.`;
 
@@ -35,7 +35,8 @@ const OUTPUT = `## 무엇을 내는가
 - 최대 6개. 넘으면 important부터 남긴다. 개수를 채우려고 지어내지 않는다.
 - 칭찬, 요약, 근거 없는 취향 차이는 쓰지 않는다. 보안 취약점은 별도 리뷰가 맡으므로 다루지 않는다.
 - 같은 실수가 여러 곳에 있으면 한 번만 내고 message에 다른 위치를 적는다.
-- 각 지적은 diff 헤더의 새 파일 경로(\`b/\` 제외)와 \`L\` 줄번호를 그대로 쓴다.
+- 각 지적은 diff 헤더의 새 파일 경로(\`b/\` 제외, 삭제된 파일은 \`a/\` 쪽 경로)와 줄번호를 그대로 쓴다. \`L\` 줄이면 side를 \`new\`, \`D\` 줄이면 \`old\`로 쓴다.
+- 삭제가 원인이고 그 자리를 대신한 \`L\` 줄이 없으면(파일 삭제 포함) 깨지는 사용처가 아니라 삭제된 \`D\` 줄을 가리키고, 사용처는 message에 적는다. diff에 보이지 않는 줄을 가리킨 지적은 \`nit\`으로 낮아진다.
 - failure_scenario에는 실패 시나리오를, message에는 한국어 한두 문장으로 무엇이 문제이고 어떻게 고칠지 쓴다.
 - severity는 이 변경이 만들거나 악화시킨 버그로 머지 전에 고쳐야 하면 \`important\`(드물게 일어나도 낮추지 않는다), 고치면 좋지만 머지를 막지 않으면 \`nit\`이다.
 - 실패 시나리오를 댈 후보가 없을 때만 findings를 빈 배열로 둔다.
@@ -77,8 +78,8 @@ failure_scenario는 반드시 구체적인 입력 리터럴로 시작한다(예:
         scope: 'chunk',
         tools: ['Read', 'Grep'],
         guides: 'review',
-        // numberDiff indents removed lines by six spaces before their `-`.
-        skip: (numbered) => !/^ {6}-/m.test(numbered),
+        // numberDiff puts `D<line>` before removed lines.
+        skip: (numbered) => !/^D\d+ +-/m.test(numbered),
         focus: `## 이번 관점: 지워진 동작
 삭제·교체된 줄(\`-\`)만 본다. 줄마다 그 줄이 지키던 불변식(가드, 입력 검증, 에러 경로, 기본값, 정리 코드, 테스트 케이스)을 한 문장으로 말한다.
 그다음 새 코드에서 같은 불변식을 다시 지키는 곳을 diff와 Read·Grep로 찾는다. 못 찾으면 후보다.

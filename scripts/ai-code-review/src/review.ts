@@ -39,11 +39,19 @@ export const DEFAULT_FORMAT: ReviewFormat = {
     },
 };
 
+/** Which version of the file a line number counts in. */
+export const SIDES = ['new', 'old'] as const;
+export type Side = (typeof SIDES)[number];
+
+const isOld = ({ side }: { side?: Side }) => side === 'old';
+
 export interface Finding {
     category: string;
     severity: string;
     file: string;
     line: number;
+    /** `old` counts `line` in the file before the PR (a removed line); absent means `new`. */
+    side?: Side;
     failure_scenario: string;
     message: string;
 }
@@ -72,33 +80,40 @@ function blockPath(block: string, marker: '---' | '+++'): string | undefined {
 }
 
 /**
- * Prefixes every line the PR leaves in the new file with its line number (`L12 `),
- * so the model can cite `file:line` without counting hunk offsets itself.
- * Removed lines get blank padding: they have no line in the new file.
- * `locations` holds every `file:line` the model saw, so findings can be checked against it.
+ * Prefixes every line the PR leaves in the new file with its line number (`L12 `) and every removed
+ * line with its number in the old file (`D12 `), so the model can cite a line without counting hunk offsets.
+ * `locations` holds every line the model saw, `file:12` or `file:D12`, so findings can be checked against it.
+ * Removed lines go under the new path, as GitHub expects for renames, or the old path of a deleted file.
  */
 export function numberDiff(diff: string): { text: string; locations: Set<string> } {
     const locations = new Set<string>();
     let file: string | undefined;
     let line = 0;
+    let oldLine = 0;
     let inHunk = false;
     const text = diff
         .split('\n')
         .map((text) => {
-            const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
+            const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
             if (hunk) {
-                line = Number(hunk[1]);
+                oldLine = Number(hunk[1]);
+                line = Number(hunk[2]);
                 inHunk = true;
                 return text;
             }
             if (!inHunk) {
-                if (text.startsWith('+++ ')) file = headerPath(text);
+                if (text.startsWith('--- ')) file = headerPath(text);
+                if (text.startsWith('+++ ')) file = headerPath(text) ?? file;
                 return text;
             }
             if (text.startsWith('\\')) return text;
-            if (text.startsWith('-')) return `      ${text}`;
+            if (text.startsWith('-')) {
+                if (file !== undefined) locations.add(`${file}:D${oldLine}`);
+                return `${`D${oldLine++}`.padEnd(5)} ${text}`;
+            }
             if (text.startsWith('+') || text.startsWith(' ')) {
                 if (file !== undefined) locations.add(`${file}:${line}`);
+                if (text.startsWith(' ')) oldLine++;
                 // At least one space after the number, so `L100000` never runs into the diff marker.
                 return `${`L${line++}`.padEnd(5)} ${text}`;
             }
@@ -273,7 +288,8 @@ export function skippedNote(skipped: string[]): string {
 
 /**
  * Sorts each finding by where it points (see `Tier`). A wrong file:line misleads more than a
- * missing one, so only `dropped` findings stay off the PR.
+ * missing one, so only `dropped` findings stay off the PR. Outside the diff an `important` becomes a
+ * `nit`: it is not this PR's change, and the review body gives it no thread to resolve.
  */
 export function classifyLocations(
     findings: Finding[],
@@ -289,10 +305,17 @@ export function classifyLocations(
 ): Located[] {
     return findings.map((finding) => {
         const { file, line } = finding;
-        if (locations.has(`${file}:${line}`)) return { ...finding, tier: 'inline' };
+        if (locations.has(`${file}:${isOld(finding) ? 'D' : ''}${line}`)) {
+            return { ...finding, tier: 'inline' };
+        }
+        if (isOld(finding)) return { ...finding, tier: 'dropped' };
         const count = lineCount(file);
         if (count === undefined || line < 1 || line > count) return { ...finding, tier: 'dropped' };
-        return { ...finding, tier: diffFiles.has(file) ? 'file' : 'summary' };
+        return {
+            ...finding,
+            severity: finding.severity === 'important' ? 'nit' : finding.severity,
+            tier: diffFiles.has(file) ? 'file' : 'summary',
+        };
     });
 }
 
@@ -338,6 +361,7 @@ export function mergeFindings<T extends Finding>(
             const same = merged.find(
                 ({ finding: other }) =>
                     other.file === finding.file &&
+                    isOld(other) === isOld(finding) &&
                     other.category === finding.category &&
                     Math.abs(other.line - finding.line) <= 1,
             );
@@ -399,13 +423,14 @@ export interface Marker {
     line: number;
     category: string;
     severity?: string;
+    side?: 'old';
 }
 
 /** Findings already on the PR: first comments of review threads, and items in the bot's review bodies. */
 export interface Existing {
     viewer: string;
-    threads: { path: string; line: number; category: string; author: string }[];
-    bodyItems: { path: string; line: number; category: string }[];
+    threads: { path: string; line: number; category: string; side?: 'old'; author: string }[];
+    bodyItems: { path: string; line: number; category: string; side?: 'old' }[];
     /** The notes hash in the bot's latest review, null when it had no notes. */
     lastNotesHash: string | null;
 }
@@ -413,18 +438,28 @@ export interface Existing {
 /** The body and inline comments of one `POST /pulls/{pr}/reviews` call. */
 export interface ReviewPayload {
     body: string;
-    comments: { path: string; line: number; side: 'RIGHT'; body: string }[];
+    comments: { path: string; line: number; side: 'LEFT' | 'RIGHT'; body: string }[];
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export const fingerprint = ({ file, category, line }: Finding) =>
-    createHash('sha1').update(`${file}\n${category}\n${line}`).digest('hex').slice(0, 12);
+export const fingerprint = ({ file, category, line, side }: Finding) =>
+    createHash('sha1')
+        .update(`${file}\n${category}\n${isOld({ side }) ? 'D' : ''}${line}`)
+        .digest('hex')
+        .slice(0, 12);
 
 function marker(finding: Finding, markerName: string): string {
     const { file: path, line, category, severity } = finding;
     // `>` escaped so a path holding `-->` cannot close the HTML comment.
-    const json = JSON.stringify({ fp: fingerprint(finding), path, line, category, severity });
+    const json = JSON.stringify({
+        fp: fingerprint(finding),
+        path,
+        line,
+        category,
+        severity,
+        ...(isOld(finding) ? { side: 'old' } : {}),
+    });
     return `<!-- ${markerName} ${json.replace(/>/g, '\\u003e')} -->`;
 }
 
@@ -436,7 +471,7 @@ export function parseMarkers(text: string, markerName = DEFAULT_FORMAT.marker): 
     const pattern = new RegExp(`^\\s*<!-- ${escapeRegExp(markerName)} (\\{.*\\}) -->$`, 'gm');
     return [...text.matchAll(pattern)].flatMap(([, json]) => {
         try {
-            const { fp, path, line, category, severity } = JSON.parse(json);
+            const { fp, path, line, category, severity, side } = JSON.parse(json);
             const valid =
                 typeof fp === 'string' &&
                 typeof path === 'string' &&
@@ -444,7 +479,16 @@ export function parseMarkers(text: string, markerName = DEFAULT_FORMAT.marker): 
                 typeof category === 'string' &&
                 (severity === undefined || typeof severity === 'string');
             return valid
-                ? [{ fp, path, line, category, ...(severity !== undefined ? { severity } : {}) }]
+                ? [
+                      {
+                          fp,
+                          path,
+                          line,
+                          category,
+                          ...(severity !== undefined ? { severity } : {}),
+                          ...(side === 'old' ? { side } : {}),
+                      },
+                  ]
                 : [];
         } catch {
             return [];
@@ -471,14 +515,17 @@ export function parseNotesHash(
     }
 }
 
-/** A bot thread or bot review item from `fetchExisting` in the same file and category, within 3 lines. */
-export function isDuplicate({ file, category, line }: Finding, existing: Existing): boolean {
+/** A bot thread or bot review item from `fetchExisting` on the same side of the same file and category, within 3 lines. */
+export function isDuplicate({ file, category, line, side }: Finding, existing: Existing): boolean {
     return [
         ...existing.threads.filter(({ author }) => author === existing.viewer),
         ...existing.bodyItems,
     ].some(
         (item) =>
-            item.path === file && item.category === category && Math.abs(item.line - line) <= 3,
+            item.path === file &&
+            item.category === category &&
+            isOld(item) === isOld({ side }) &&
+            Math.abs(item.line - line) <= 3,
     );
 }
 
@@ -511,7 +558,7 @@ export function threadBody(finding: Finding, format: ReviewFormat = DEFAULT_FORM
     ].join('\n\n');
 }
 
-/** A finding listed in the review body, its `file:line` linked to the head commit. */
+/** A finding listed in the review body, its `file:line` linked to the head commit, where removed lines no longer exist. */
 function bodyItem(
     finding: Located,
     { repo, sha }: { repo: string; sha: string },
@@ -519,7 +566,9 @@ function bodyItem(
 ): string {
     const { file, line } = finding;
     const path = file.split('/').map(encodeURIComponent).join('/');
-    const link = `[\`${file}:${line}\`](https://github.com/${repo}/blob/${sha}/${path}#L${line})`;
+    const link = isOld(finding)
+        ? `\`${file}:${line}\` (삭제된 줄)`
+        : `[\`${file}:${line}\`](https://github.com/${repo}/blob/${sha}/${path}#L${line})`;
     return [
         `- ${heading(finding, format)} ${link} ${sanitize(finding.message, 500)}`,
         details(finding, format.scenarioLabel, '  '),
@@ -570,7 +619,7 @@ export function planReview(
             .map((finding) => ({
                 path: finding.file,
                 line: finding.line,
-                side: 'RIGHT' as const,
+                side: isOld(finding) ? ('LEFT' as const) : ('RIGHT' as const),
                 body: threadBody(finding, format),
             })),
     };
