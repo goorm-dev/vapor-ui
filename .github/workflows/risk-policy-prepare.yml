@@ -1,0 +1,52 @@
+name: 'Risk Policy Prepare'
+
+# Stage 1 (untrusted pull_request label events, zero secrets): triggers Risk Policy on `main`
+# when a human modifies a `risk: ` label, without cancelling in-progress AI Review workflows.
+# Uploads only PR identifiers (`pr`, `head_sha`); Stage 2 verifies them and extracts the diff itself.
+
+on:
+    pull_request:
+        types: [labeled, unlabeled]
+
+concurrency:
+    group: >-
+        ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{
+            (
+                startsWith(github.event.label.name, 'risk: ') &&
+                github.event.sender.type != 'Bot' &&
+                github.actor != 'vapor-ui'
+            ) && 'run' || 'ignored'
+        }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    prepare:
+        name: Prepare Risk Label Context
+        if: >-
+            !github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            startsWith(github.event.label.name, 'risk: ') &&
+            github.event.sender.type != 'Bot' &&
+            github.actor != 'vapor-ui'
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        steps:
+            - name: Write PR identifiers
+              env:
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+              run: |
+                  mkdir -p "$RUNNER_TEMP/pr-context"
+                  jq -n --argjson pr "$PR_NUMBER" --arg head_sha "$HEAD_SHA" \
+                      '{ pr: $pr, head_sha: $head_sha }' \
+                      > "$RUNNER_TEMP/pr-context/pr-meta.json"
+
+            - name: Upload PR context artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: pr-review-context
+                  path: ${{ runner.temp }}/pr-context
+                  retention-days: 1

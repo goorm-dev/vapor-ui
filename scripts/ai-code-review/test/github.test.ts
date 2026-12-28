@@ -37,10 +37,12 @@ interface Request {
 
 /** GitHub stand-in: GraphQL pages of review threads and reviews, then the reviews REST endpoint. */
 async function mockGitHub({
+    viewer = 'vapor-ui',
     threadPages = [[]],
     reviews = [],
     statuses = [],
 }: {
+    viewer?: string;
     threadPages?: Thread[][];
     reviews?: { author: string; body: string }[];
     statuses?: number[];
@@ -80,7 +82,7 @@ async function mockGitHub({
                 }
                 res.end(
                     JSON.stringify({
-                        data: { viewer: { login: 'vapor-ui' }, repository: { pullRequest } },
+                        data: { viewer: { login: viewer }, repository: { pullRequest } },
                     }),
                 );
                 return;
@@ -474,5 +476,54 @@ describe('post', () => {
         );
 
         expect(sameCategoryL3.posts()).toHaveLength(1);
+    });
+
+    it('GitHub App 토큰의 viewer([bot])와 GraphQL Bot author(접미사 없음)를 같은 봇으로 인식해 중복을 건너뛴다', async () => {
+        const github = await mockGitHub({
+            viewer: 'vapor-ui-bot[bot]',
+            threadPages: [
+                [
+                    thread({
+                        path: 'a.ts',
+                        line: 10,
+                        author: 'vapor-ui-bot',
+                        body: markerOf('a.ts', 10),
+                    }),
+                ],
+            ],
+            reviews: [
+                {
+                    author: 'vapor-ui-bot',
+                    body: `## AI 코드 리뷰\n\n${markerOf('b.ts', 5)}`,
+                },
+            ],
+        });
+
+        await post(
+            {
+                findings: [located({ file: 'a.ts', line: 10 }), located({ file: 'b.ts', line: 5 })],
+                notes: [],
+            },
+            prTarget,
+            github.api,
+        );
+
+        expect(github.posts()).toHaveLength(0);
+    });
+
+    it('봇의 직전 리뷰 본문에서 head와 관점 실패를 읽어 같은 head의 재실행을 건너뛴다', async () => {
+        const sha = 'a'.repeat(40);
+        const body = `## AI 코드 리뷰\n\nhead ${sha}`;
+        const run = async (reviews: { author: string; body: string }[]) => {
+            const github = await mockGitHub({ reviews });
+            await post({ findings: [located({})], notes: [] }, { ...prTarget, sha }, github.api);
+            return github.posts().length;
+        };
+
+        expect(await run([{ author: 'vapor-ui', body }])).toBe(0);
+        expect(await run([{ author: 'someone', body }])).toBe(1);
+        expect(
+            await run([{ author: 'vapor-ui', body: `${body}\n\n> 일부 관점(bugs)의 리뷰가 실패` }]),
+        ).toBe(1);
     });
 });

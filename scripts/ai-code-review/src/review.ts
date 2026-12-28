@@ -433,7 +433,28 @@ export interface Existing {
     bodyItems: { path: string; line: number; category: string; side?: 'old' }[];
     /** The notes hash in the bot's latest review, null when it had no notes. */
     lastNotesHash: string | null;
+    /** The head commit of the bot's latest review, null before its first one. */
+    reviewedHead: string | null;
+    /** Whether that latest review reported failed angles, so a re-run on the same head may add to it. */
+    partial: boolean;
 }
+
+/** The state of a PR the bot has not reviewed yet. */
+export const emptyExisting = (): Existing => ({
+    viewer: '',
+    threads: [],
+    bodyItems: [],
+    lastNotesHash: null,
+    reviewedHead: null,
+    partial: false,
+});
+
+/** Starts the note for failed angles; `fetchExisting` looks for it to tell a partial review. */
+export const PARTIAL_NOTE = '일부 관점(';
+
+/** The commit on a review body's `head` line, null when there is none. */
+export const parseHead = (body: string): string | null =>
+    /^head ([0-9a-f]{40})$/m.exec(body)?.[1] ?? null;
 
 /** The body and inline comments of one `POST /pulls/{pr}/reviews` call. */
 export interface ReviewPayload {
@@ -515,10 +536,19 @@ export function parseNotesHash(
     }
 }
 
+/** Normalizes REST/GraphQL actor logins so `<app>[bot]` matches GraphQL Bot's `<app>`. */
+export function normalizeActorLogin(login: string): string {
+    return login
+        .trim()
+        .toLowerCase()
+        .replace(/\[bot\]$/, '');
+}
+
 /** A bot thread or bot review item from `fetchExisting` on the same side of the same file and category, within 3 lines. */
 export function isDuplicate({ file, category, line, side }: Finding, existing: Existing): boolean {
+    const viewer = normalizeActorLogin(existing.viewer);
     return [
-        ...existing.threads.filter(({ author }) => author === existing.viewer),
+        ...existing.threads.filter(({ author }) => normalizeActorLogin(author) === viewer),
         ...existing.bodyItems,
     ].some(
         (item) =>
@@ -580,6 +610,9 @@ function bodyItem(
  * The review to post: findings not already on the PR, inline ones as threads and the rest
  * (diff 밖·hunk 밖) in the body. Null when there is nothing new to say: no new finding, and
  * no notes or the same notes as the bot's latest review.
+ *
+ * Model output varies between runs, so a re-run finds something else. A head already reviewed in
+ * full therefore gets no second review.
  */
 export function planReview(
     { findings, notes }: ReviewResult,
@@ -587,6 +620,7 @@ export function planReview(
     target: { repo: string; sha: string },
     format: ReviewFormat = DEFAULT_FORMAT,
 ): ReviewPayload | null {
+    if (existing.reviewedHead === target.sha && !existing.partial) return null;
     const fresh = findings.filter((finding) => !isDuplicate(finding, existing));
     const hash = notes.length ? notesHash(notes) : null;
     if (fresh.length === 0 && (hash === null || hash === existing.lastNotesHash)) return null;

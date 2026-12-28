@@ -9,12 +9,14 @@ import { post } from './github';
 import { type ReviewProfile, parseProfile } from './profiles';
 import {
     type Finding,
+    PARTIAL_NOTE,
     type ReviewResult,
     SIDES,
     changedFiles,
     chunkPrompt,
     classifyLocations,
     createGuideReader,
+    emptyExisting,
     formatGuides,
     guideFiles,
     includeSkippedNote,
@@ -87,6 +89,7 @@ async function review(
     abortController: AbortController,
     profile: ReviewProfile,
     schema: Record<string, unknown>,
+    workspaceRoot: string,
 ): Promise<{ findings: Finding[]; cost: number }> {
     for await (const message of query({
         prompt: numbered,
@@ -96,7 +99,7 @@ async function review(
             maxBudgetUsd: angle.maxBudgetUsd,
             abortController,
             systemPrompt: profile.systemPrompt(angle, guides),
-            cwd: ROOT,
+            cwd: workspaceRoot,
             tools: angle.tools,
             // The PR text can steer the agent, so every read stays inside the checkout:
             // outside it sit the runner's env (/proc/self/environ) and the OAuth token.
@@ -110,7 +113,7 @@ async function review(
                                         ? pathOutside(
                                               input.tool_name,
                                               input.tool_input as Record<string, unknown>,
-                                              ROOT,
+                                              workspaceRoot,
                                           )
                                         : undefined;
                                 if (!outside) return {};
@@ -158,6 +161,7 @@ async function reviewDiff(
     diffPath: string,
     profile: ReviewProfile,
     guideRef?: string,
+    workspaceRoot: string = ROOT,
 ): Promise<ReviewResult> {
     const full = readFileSync(diffPath, 'utf8');
     const { chunks, skipped } = splitDiffChunks(full, {
@@ -197,6 +201,7 @@ async function reviewDiff(
             abortController,
             profile,
             schema,
+            workspaceRoot,
         );
         console.error(
             `[${tag}] ${result.findings.length} findings, $${result.cost.toFixed(4)}, ${Math.round((Date.now() - start) / 1000)}s`,
@@ -251,8 +256,9 @@ async function reviewDiff(
     if (all.length > 0 && failed.length === all.length) throw new Error('Every review run failed');
 
     const lineCount = (file: string) => {
-        const path = resolve(ROOT, file);
-        if (isAbsolute(file) || pathOutside('Read', { file_path: file }, ROOT)) return undefined;
+        const path = resolve(workspaceRoot, file);
+        if (isAbsolute(file) || pathOutside('Read', { file_path: file }, workspaceRoot))
+            return undefined;
         if (!existsSync(path) || !statSync(path).isFile()) return undefined;
         const text = readFileSync(path, 'utf8');
         return text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
@@ -283,7 +289,7 @@ async function reviewDiff(
         skippedNote(skipped),
         includeSkippedNote(guideReader.skipped()),
         failedNames.length
-            ? `일부 관점(${failedNames.join(', ')})의 리뷰가 실패해 결과에서 빠졌습니다.`
+            ? `${PARTIAL_NOTE}${failedNames.join(', ')})의 리뷰가 실패해 결과에서 빠졌습니다.`
             : '',
         dropped ? `위치를 확인할 수 없는 지적 ${dropped}건 제외.` : '',
     ].filter(Boolean);
@@ -291,7 +297,7 @@ async function reviewDiff(
 }
 
 const USAGE = `Usage:
-  ai-code-review review <diff-file> [--profile code|security] [--guide-ref <ref>] [--out <json>]
+  ai-code-review review <diff-file> [--profile code|security] [--guide-ref <ref>] [--workspace <dir>] [--out <json>]
   ai-code-review post <review-json> [--profile code|security] --repo <owner/repo> --pr <n> --sha <head-sha> [--dry-run]`;
 
 async function main() {
@@ -300,6 +306,7 @@ async function main() {
         options: {
             profile: { type: 'string' },
             'guide-ref': { type: 'string' },
+            workspace: { type: 'string' },
             out: { type: 'string' },
             repo: { type: 'string' },
             pr: { type: 'string' },
@@ -312,7 +319,15 @@ async function main() {
     const profile = parseProfile(values.profile);
 
     if (command === 'review') {
-        const json = JSON.stringify(await reviewDiff(input, profile, values['guide-ref']), null, 2);
+        const workspaceRoot = values.workspace ? resolve(values.workspace) : ROOT;
+        if (!existsSync(workspaceRoot) || !statSync(workspaceRoot).isDirectory()) {
+            throw new Error(`Invalid --workspace directory: ${workspaceRoot}`);
+        }
+        const json = JSON.stringify(
+            await reviewDiff(input, profile, values['guide-ref'], workspaceRoot),
+            null,
+            2,
+        );
         if (values.out) writeFileSync(values.out, json);
         else process.stdout.write(json);
         return;
@@ -324,9 +339,12 @@ async function main() {
             throw new Error(USAGE);
         const result = JSON.parse(readFileSync(input, 'utf8')) as ReviewResult;
         if (values['dry-run']) {
-            const empty = { viewer: '', threads: [], bodyItems: [], lastNotesHash: null };
             process.stdout.write(
-                JSON.stringify(planReview(result, empty, { repo, sha }, profile), null, 2),
+                JSON.stringify(
+                    planReview(result, emptyExisting(), { repo, sha }, profile),
+                    null,
+                    2,
+                ),
             );
             return;
         }
