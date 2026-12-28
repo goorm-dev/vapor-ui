@@ -29,7 +29,7 @@ export default function Basic() {
                     const status = row.getValue<string>('status');
 
                     return (
-                        <Badge color={activeness[status]} shape="pill">
+                        <Badge colorPalette={activeness[status]} shape="pill">
                             {status.toUpperCase()}
                         </Badge>
                     );
@@ -63,9 +63,9 @@ export default function Basic() {
             <Card.Body $css={{ overflow: 'auto', padding: '$000' }}>
                 <Table.Root $css={{ width: '200%' }}>
                     <Table.ColumnGroup>
-                        <Table.Column width="0" />
-                        <Table.Column width="0" />
-                        <Table.Column width="0" />
+                        <Table.Column $css={{ width: '0' }} />
+                        <Table.Column $css={{ width: '0' }} />
+                        <Table.Column $css={{ width: '0' }} />
                     </Table.ColumnGroup>
                     <Table.Header>
                         {table.getHeaderGroups().map((headerGroup) => (
@@ -147,7 +147,7 @@ const getCommonPinningStyles = (column: Column<Data>): CSSProperties => {
     };
 };
 
-const activeness: Record<string, Badge.Props['color']> = {
+const activeness: Record<string, Badge.Props['colorPalette']> = {
     active: 'success',
     inactive: 'hint',
 };

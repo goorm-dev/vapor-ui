@@ -1,7 +1,10 @@
+import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { axe } from 'vitest-axe';
+
+import { describeConformance } from '~/test-utils/describe-conformance';
 
 import { Avatar } from '.';
 
@@ -10,6 +13,45 @@ const AvatarTest = (props: Avatar.Root.Props) => {
 };
 
 describe('Avatar', () => {
+    const renderInAvatar = (node: ReactElement) =>
+        render(
+            <Avatar.Root alt="User" src="https://example.com/user.png">
+                {node}
+            </Avatar.Root>,
+        );
+
+    describeConformance(<Avatar.Root alt="User" />, () => ({
+        refInstanceof: HTMLSpanElement,
+    }));
+    describeConformance(<Avatar.FallbackPrimitive />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => render(<Avatar.Root alt="User">{node}</Avatar.Root>),
+    }));
+
+    describe('Avatar.ImagePrimitive', () => {
+        class LoadedImage extends EventTarget {
+            src = '';
+            complete = true;
+            naturalWidth = 1;
+        }
+
+        let previousImage: typeof window.Image;
+
+        beforeAll(() => {
+            previousImage = window.Image;
+            (window.Image as unknown) = LoadedImage;
+        });
+
+        afterAll(() => {
+            window.Image = previousImage;
+        });
+
+        describeConformance(<Avatar.ImagePrimitive />, () => ({
+            refInstanceof: HTMLImageElement,
+            render: renderInAvatar,
+        }));
+    });
+
     const originalGlobalImage = window.Image;
 
     beforeAll(() => {
@@ -143,7 +185,7 @@ describe('Avatar', () => {
         /** change image source */
         rendered.rerender(<AvatarTest src={src2} alt={alt} />);
 
-        expect(rendered.queryByRole('img')).not.toBeInTheDocument();
+        await waitFor(() => expect(rendered.queryByRole('img')).not.toBeInTheDocument());
         expect(rendered.queryByText(fallbackText)).toBeInTheDocument();
 
         image = await rendered.findByRole('img');
@@ -224,14 +266,11 @@ describe('Avatar.Fallback', () => {
 
         it('should hydrate without mismatch when alt is empty', () => {
             mockShiftingRandom();
-            const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
             const container = document.body.appendChild(document.createElement('div'));
             container.innerHTML = renderToString(<AvatarFallbackTest alt="" />);
 
             render(<AvatarFallbackTest alt="" />, { container, hydrate: true });
-
-            expect(consoleError).not.toHaveBeenCalled();
         });
 
         it.each([

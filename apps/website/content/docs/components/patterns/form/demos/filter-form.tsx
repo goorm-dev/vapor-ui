@@ -1,6 +1,6 @@
 import './filter-form.css';
 
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useCallback, useRef, useState } from 'react';
 
 import {
@@ -84,7 +84,7 @@ export default function FilterForm() {
 
     const selectedSortCount = Object.values(getFieldValues('sort')).filter(Boolean).length;
 
-    const handleReset = (event: FormEvent<HTMLFormElement>) => {
+    const handleReset = (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         setFormData({

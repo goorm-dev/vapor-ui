@@ -50,7 +50,17 @@
             "outputs": [".next/**", "!.next/cache/**", "dist/**"]
         },
         "typecheck": { "dependsOn": ["^build"] },
+        "check:package": {
+            "dependsOn": ["build"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/check-package.mjs"],
+            "outputs": []
+        },
         "test": { "outputs": [], "dependsOn": ["^build"] },
+        "test:browser": {
+            "outputs": [],
+            "dependsOn": ["^build"],
+            "env": ["VITEST_BROWSERS"]
+        },
         "test:regressions": {
             "dependsOn": ["storybook#build:storybook"],
             "cache": false

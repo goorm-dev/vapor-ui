@@ -28,6 +28,9 @@ jobs:
             - name: Build packages
               run: pnpm build
 
+            - name: Check package output
+              run: pnpm check:package
+
     eslint:
         name: ESLint
         runs-on: ubuntu-latest
@@ -81,6 +84,29 @@ jobs:
 
             - name: Run Vitest
               run: pnpm test
+
+    vitest-browser:
+        name: Vitest Browser (${{ matrix.browser }})
+        needs: build
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                browser: [chromium, firefox, webkit]
+        steps:
+            - name: Checkout branch
+              uses: actions/checkout@v4
+
+            - name: Install
+              uses: ./.github/composite/install
+
+            - name: Install Playwright browser
+              run: pnpm --filter @vapor-ui/core exec playwright install --with-deps ${{ matrix.browser }}
+
+            - name: Run Vitest browser tests
+              run: pnpm test:browser
+              env:
+                  VITEST_BROWSERS: ${{ matrix.browser }}
 
     docs-api:
         name: Docs API

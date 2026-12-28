@@ -42,7 +42,7 @@
         "next": "16.4.6",
         "react": "catalog:",
         "react-dom": "catalog:",
-        "react-error-boundary": "^6.1.6",
+        "react-error-boundary": "^6.1.7",
         "react-live": "^4.1.8",
         "react-markdown": "^10.1.0",
         "remark": "^15.0.1",
@@ -63,10 +63,10 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "eslint": "catalog:",
-        "postcss": "^8.5.34",
+        "postcss": "^8.5.35",
         "shiki": "^3.23.0",
         "tailwindcss": "^4.3.5",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "typescript": "catalog:"
     }
 }

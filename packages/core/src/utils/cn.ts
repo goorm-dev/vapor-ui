@@ -1,5 +1,3 @@
-import clsx from 'clsx';
-
 import type { ClassNameParams } from './stateful-props';
 import { resolveClassName } from './stateful-props';
 
@@ -11,9 +9,12 @@ export function cn<State extends object>(...classNames: ClassNameParams<State>[]
     const hasStateResolver = classNames.some((value) => typeof value === 'function');
 
     if (!hasStateResolver) {
-        return clsx(...classNames);
+        return classNames.filter(Boolean).join(' ');
     }
 
     return (state: State) =>
-        clsx(...classNames.map((className) => resolveClassName(className, state)));
+        classNames
+            .map((className) => resolveClassName(className, state))
+            .filter(Boolean)
+            .join(' ');
 }

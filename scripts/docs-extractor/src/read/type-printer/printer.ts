@@ -13,9 +13,11 @@ import {
 import { formatObject, formatObjectUnion, isObjectLike } from '#read/type-printer/definition';
 import { formatFunction, parametersOf } from '#read/type-printer/function';
 import {
+    inWrittenOrder,
     keepsUnionName,
     kindOf,
     tidyMembers,
+    writtenLiteralOrder,
     writtenUnionMembers,
 } from '#read/type-printer/members';
 import { TYPE_FORMAT_FLAGS, type TypePrinterOptions } from '#read/type-printer/shared';
@@ -155,7 +157,12 @@ export function createTypePrinter({ publicNames, namespace }: TypePrinterOptions
             return [toMember(type)];
         }
 
-        return tidyMembers(writtenUnionMembers(type).map(toMember));
+        const written = inWrittenOrder(
+            writtenUnionMembers(type),
+            writtenLiteralOrder(location),
+            (member) => (member.isStringLiteral() ? String(member.getLiteralValue()) : undefined),
+        );
+        return tidyMembers(written.map(toMember));
     }
 
     /** `name?: T;` per property, each read at its own declaration. Optional properties leave out `| undefined`. */
@@ -177,7 +184,17 @@ export function createTypePrinter({ publicNames, namespace }: TypePrinterOptions
 
         const unionMembers = type.isUnion() ? type.getUnionTypes() : [];
         if (unionMembers.length > 0 && unionMembers.every(isObjectLike)) {
-            return formatObjectUnion(unionMembers.map((member) => properties(member, location)));
+            const order = writtenLiteralOrder(type.getAliasSymbol()?.getDeclarations()[0]);
+            const ordered = inWrittenOrder(unionMembers, order, (member) => {
+                const reason = member.getProperty('reason');
+                const reasonType = reason?.getTypeAtLocation(
+                    reason.getDeclarations()[0] ?? location,
+                );
+                return reasonType?.isStringLiteral()
+                    ? String(reasonType.getLiteralValue())
+                    : undefined;
+            });
+            return formatObjectUnion(ordered.map((member) => properties(member, location)));
         }
 
         // ponytail: read without a location, as before the printer existed; passing

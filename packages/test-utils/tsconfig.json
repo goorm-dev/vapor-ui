@@ -1,0 +1,15 @@
+{
+    "extends": "@repo/typescript-config/base",
+    "compilerOptions": {
+        "outDir": "dist",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "rewriteRelativeImportExtensions": true,
+        "allowImportingTsExtensions": true,
+        "target": "ES2022",
+        "declarationMap": false,
+        "types": ["node", "vitest/globals", "vitest-axe/extend-expect"]
+    },
+    "include": ["src/**/*", "vitest.config.ts", "vitest.setup.ts"],
+    "exclude": ["dist", "node_modules"]
+}

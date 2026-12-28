@@ -7,6 +7,7 @@ import { useRenderElement } from '~/hooks/use-render-element';
 import { cn } from '~/utils/cn';
 import { createRender } from '~/utils/create-renderer';
 import { resolveStyles } from '~/utils/resolve-styles';
+import { mergeStatefulProps } from '~/utils/stateful-props';
 import type { VaporUIComponentProps } from '~/utils/types';
 
 import * as styles from './floating-bar.css';
@@ -88,13 +89,14 @@ export const FloatingBarPositionerPrimitive = forwardRef<
     HTMLDivElement,
     FloatingBarPositionerPrimitive.Props
 >((props, ref) => {
-    const { style, className, ...componentProps } = resolveStyles(props);
+    const { style: styleProp, className, ...componentProps } = resolveStyles(props);
+    const { style } = mergeStatefulProps({ style: positions }, { style: styleProp });
 
     return (
         <Popover.Positioner
             ref={ref}
             positionMethod="fixed"
-            style={{ ...positions, ...style }}
+            style={style}
             className={cn(styles.positioner, className)}
             {...componentProps}
         />
