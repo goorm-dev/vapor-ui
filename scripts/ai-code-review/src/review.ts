@@ -471,7 +471,7 @@ export function parseNotesHash(
     }
 }
 
-/** A bot thread or bot review item in the same file and category, within 3 lines, resolved or not. */
+/** A bot thread or bot review item from `fetchExisting` in the same file and category, within 3 lines. */
 export function isDuplicate({ file, category, line }: Finding, existing: Existing): boolean {
     return [
         ...existing.threads.filter(({ author }) => author === existing.viewer),
