@@ -117,8 +117,12 @@ function splitByLines(text: string, budget: number): string[] {
                 parts.push(current);
                 current = '';
             }
-            for (let i = 0; i < line.length; i += budget) {
-                parts.push(line.slice(i, i + budget));
+            for (let start = 0; start < line.length;) {
+                let end = start + budget;
+                // Step back off a high surrogate so a cut never splits a surrogate pair.
+                if (end - 1 > start && /[\uD800-\uDBFF]/.test(line[end - 1] ?? '')) end -= 1;
+                parts.push(line.slice(start, end));
+                start = end;
             }
             continue;
         }
@@ -239,15 +243,27 @@ export function buildClassifierSystemPrompt(llmGuide: string): string {
     ].join('\n');
 }
 
+/** Escapes the `<` of our own section tags so untrusted text cannot close or open a prompt section. */
+function neutralizeSectionTags(text: string): string {
+    return text.replace(
+        /<(?=\s*\/?\s*(?:unclassified_files|changed_files|chunk|untrusted_diff|risk_policy_guide)\b)/gi,
+        '&lt;',
+    );
+}
+
 export function buildClassifierUserPrompt(
     input: Pick<LlmJudgeInput, 'files' | 'ambiguousFiles' | 'diff' | 'chunkIndex' | 'totalChunks'>,
 ): string {
     const fileLines = input.files.map((file) =>
-        file.previousFilename
-            ? `- ${file.previousFilename} -> ${file.filename}`
-            : `- ${file.filename}`,
+        neutralizeSectionTags(
+            file.previousFilename
+                ? `- ${file.previousFilename} -> ${file.filename}`
+                : `- ${file.filename}`,
+        ),
     );
-    const unclassifiedLines = input.ambiguousFiles.map((file) => `- ${file}`);
+    const unclassifiedLines = input.ambiguousFiles.map(
+        (file) => `- ${neutralizeSectionTags(file)}`,
+    );
 
     const sections = [
         '<unclassified_files>',
@@ -266,7 +282,7 @@ export function buildClassifierUserPrompt(
         );
     }
 
-    sections.push('', '<untrusted_diff>', input.diff, '</untrusted_diff>');
+    sections.push('', '<untrusted_diff>', neutralizeSectionTags(input.diff), '</untrusted_diff>');
 
     return sections.join('\n');
 }
@@ -361,6 +377,31 @@ export async function callLlmJudge(input: LlmJudgeInput): Promise<LlmJudgeOutput
     }
 }
 
+/**
+ * Drops the blocks of files whose every path is Tier 0 by rule, so they neither cost LLM calls nor hit the chunk cap.
+ * Splits on `\n` only: `^` with the `m` flag also matches after a lone CR or U+2028 inside a changed line.
+ */
+function selectUnclassifiedDiff(
+    diff: string,
+    files: readonly ChangedFile[],
+    tier0Paths: readonly string[],
+): string {
+    const tier0 = new Set(tier0Paths);
+    const excluded = new Set(
+        files
+            .filter(
+                ({ filename, previousFilename }) =>
+                    tier0.has(filename) &&
+                    (previousFilename === undefined || tier0.has(previousFilename)),
+            )
+            .map(({ filename }) => filename),
+    );
+    return diff
+        .split(/(?<=\n)(?=diff --git )/)
+        .filter((block) => !excluded.has(extractBlockPath(block)))
+        .join('');
+}
+
 export async function classifyPr(
     files: readonly ChangedFile[],
     diff: string,
@@ -393,10 +434,26 @@ export async function classifyPr(
         };
     }
 
+    const unclassifiedDiff = selectUnclassifiedDiff(diff, files, pathEval.matchedFiles);
+    if (!unclassifiedDiff.trim()) {
+        return {
+            tier: 1,
+            label: RISK_LABELS[1],
+            source: 'path-rule',
+            reason: '미분류 파일의 diff가 비어 있어 판정 근거가 없으므로 Tier 1로 판정했습니다.',
+            escalatedFiles: [],
+            matchedFiles: pathEval.matchedFiles,
+            ambiguousFiles: pathEval.ambiguousFiles,
+        };
+    }
+
     const model = options.model ?? process.env.RISK_CLASSIFIER_MODEL ?? DEFAULT_CLASSIFIER_MODEL;
     const maxChunkChars = options.maxChunkChars ?? MAX_CHUNK_CHARS;
     const maxChunks = options.maxChunks ?? MAX_CHUNKS;
-    const { chunks, skippedFiles } = splitDiffChunks(diff, { maxChars: maxChunkChars, maxChunks });
+    const { chunks, skippedFiles } = splitDiffChunks(unclassifiedDiff, {
+        maxChars: maxChunkChars,
+        maxChunks,
+    });
     const judge = options.judge ?? callLlmJudge;
 
     const chunkOutputs = await mapWithConcurrency(

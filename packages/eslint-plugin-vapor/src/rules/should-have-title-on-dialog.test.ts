@@ -110,7 +110,7 @@ const CORE_FILE_CONTENT = `
 const compilerOptions: ts.CompilerOptions = {
     jsx: ts.JsxEmit.React,
     target: ts.ScriptTarget.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeJs,
+    moduleResolution: ts.ModuleResolutionKind.Node10,
     noLib: true,
     skipLibCheck: true,
 };

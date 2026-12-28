@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { Mock } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Button } from './button';
 
 const BUTTON_LABEL = 'Click Me';
@@ -12,6 +14,8 @@ const ButtonTest = (props: Button.Props) => {
 };
 
 describe('Button', () => {
+    describeConformance(<ButtonTest />, () => ({ refInstanceof: HTMLButtonElement }));
+
     it('should have no a11y violations', async () => {
         const rendered = render(<ButtonTest />);
         const result = await axe(rendered.container);

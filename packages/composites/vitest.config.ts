@@ -1,3 +1,4 @@
+import { createVitestProjects } from '@repo/test-utils/vitest';
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
@@ -8,15 +9,15 @@ export default defineConfig({
             '~': path.resolve(__dirname, 'src'),
         },
     },
+    optimizeDeps: {
+        include: ['@vapor-ui/core', '@vapor-ui/icons'],
+    },
     ssr: {
         noExternal: ['@vapor-ui/icons', '@vapor-ui/core'],
     },
     test: {
-        setupFiles: ['./vitest.setup.ts'],
-        environment: 'happy-dom',
-        exclude: ['node_modules', 'dist'],
-        include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx}'],
         globals: true,
+        projects: createVitestProjects(),
         coverage: {
             provider: 'v8',
             include: ['src/components/**/*.tsx'],

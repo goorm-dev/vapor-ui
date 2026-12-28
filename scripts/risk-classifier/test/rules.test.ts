@@ -45,6 +45,12 @@ describe('normalizePath', () => {
         expect(normalizePath('docs\\guide.md')).toBeNull();
         expect(normalizePath('docs//guide.md')).toBeNull();
     });
+
+    it.each(['\n', '\r', '\t', '\u2028', '\u2029'])('rejects paths containing %j', (ch) => {
+        expect(normalizePath(`scripts/a${ch}b.ts`)).toBeNull();
+        expect(normalizePath(`docs/a.md${ch}`)).toBeNull();
+        expect(evaluatePaths([{ filename: `docs/a${ch}b.md` }]).decision).toBe('tier-1');
+    });
 });
 
 describe('evaluatePaths', () => {
@@ -365,4 +371,19 @@ describe('parseGitNameStatusZ', () => {
             { filename: 'docs/b.md' },
         ]);
     });
+
+    it('handles empty output, type changes, unmerged entries, and newlines in names', () => {
+        expect(parseGitNameStatusZ('')).toEqual([]);
+        expect(parseGitNameStatusZ('T\0packages/core/src/x.ts\0U\0a\nb.ts\0')).toEqual([
+            { filename: 'packages/core/src/x.ts' },
+            { filename: 'a\nb.ts' },
+        ]);
+    });
+
+    it.each(['M', 'M\0', 'R100\0packages/core/src/old.tsx', 'R100\0packages/core/src/old.tsx\0'])(
+        'throws on truncated output %j',
+        (raw) => {
+            expect(() => parseGitNameStatusZ(`M\0docs/a.md\0${raw}`)).toThrow('Truncated');
+        },
+    );
 });

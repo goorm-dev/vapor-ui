@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 
-import { expect } from 'vitest';
-import * as axeMatchers from 'vitest-axe/matchers';
+import { installAxeMatchers } from '@repo/test-utils/axe';
+import { installConsoleGuard } from '@repo/test-utils/console';
 
-expect.extend(axeMatchers);
+installAxeMatchers();
+installConsoleGuard();

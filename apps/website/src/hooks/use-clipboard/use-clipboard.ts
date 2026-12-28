@@ -12,21 +12,7 @@ const useClipboard = (options?: UseClipboardOptions) => {
     const copyToClipboard = useCallback(
         async (text: string): Promise<boolean> => {
             try {
-                if (navigator.clipboard && window.isSecureContext) {
-                    await navigator.clipboard.writeText(text);
-                } else {
-                    // NOTE: Fallback for older browsers - using deprecated execCommand
-                    const textArea = document.createElement('textarea');
-                    textArea.value = text;
-                    textArea.style.position = 'fixed';
-                    textArea.style.left = '-999999px';
-                    textArea.style.top = '-999999px';
-                    document.body.appendChild(textArea);
-                    textArea.focus();
-                    textArea.select();
-                    document.execCommand('copy'); // deprecated but needed for legacy browser support
-                    document.body.removeChild(textArea);
-                }
+                await navigator.clipboard.writeText(text);
 
                 setCopied(true);
                 onSuccess?.(text);

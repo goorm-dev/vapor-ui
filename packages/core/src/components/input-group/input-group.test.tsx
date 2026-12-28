@@ -4,10 +4,20 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { InputGroup } from '.';
 import { TextInput } from '../text-input';
 
 describe('InputGroup', () => {
+    describeConformance(<InputGroup.Root>Content</InputGroup.Root>, () => ({
+        refInstanceof: HTMLDivElement,
+    }));
+    describeConformance(<InputGroup.Counter />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => render(<InputGroup.Root>{node}</InputGroup.Root>),
+    }));
+
     describe('functionality', () => {
         it('should display character count when TextInput has value', async () => {
             render(

@@ -1,8 +1,7 @@
 import { forwardRef } from 'react';
 
-import clsx from 'clsx';
-
 import { useRenderElement } from '~/hooks/use-render-element';
+import { cn } from '~/utils/cn';
 import { createSplitProps } from '~/utils/create-split-props';
 import { resolveStyles } from '~/utils/resolve-styles';
 import type { VaporUIComponentProps } from '~/utils/types';
@@ -29,7 +28,7 @@ export const Spinner = forwardRef<HTMLSpanElement, Spinner.Props>((props, ref) =
         props: {
             role: 'status',
             'aria-label': 'Loading',
-            className: clsx(styles.root({ size }), className),
+            className: cn(styles.root({ size }), className),
             children: (
                 <svg aria-hidden className={styles.icon}>
                     <circle pathLength="100" className={styles.indicator({ colorPalette })} />

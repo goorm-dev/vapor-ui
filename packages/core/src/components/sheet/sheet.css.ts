@@ -15,7 +15,7 @@ export const overlay = componentStyle({
 
     opacity: 0.32,
     backdropFilter: 'blur(1.5px)',
-    backgroundColor: vars.color.background['canvas-dim'],
+    backgroundColor: vars.color.background['canvas-backdrop'],
 
     selectors: {
         '&[data-starting-style], &[data-ending-style]': {

@@ -52,6 +52,7 @@ export const rules = {
     ],
 
     '@typescript-eslint/no-explicit-any': ERROR,
+    '@typescript-eslint/no-deprecated': ERROR,
 
     // https://github.com/typescript-eslint/typescript-eslint/issues/10338#issuecomment-2483750053
     // '@typescript-eslint/no-unsafe-return': ERROR,

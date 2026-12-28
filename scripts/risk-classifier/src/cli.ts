@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import {
     type CommitStatusPayload,
     type GateDecision,
+    type GateInput,
     evaluateGate,
     getLatestDecisiveReviews,
     getRequiredTier0Checks,
@@ -13,6 +14,7 @@ import {
     toGateCommitStatus,
 } from './gate';
 import {
+    type GitHubApi,
     createGitHubApi,
     ensureRiskLabels,
     fetchAiReviewFindings,
@@ -318,6 +320,40 @@ function needsTier0AutoApprovalChecks(decision: GateDecision): boolean {
     );
 }
 
+/** Current reviews plus the users whose CHANGES_REQUESTED counts as blocking. */
+async function fetchReviewerState(
+    repo: string,
+    pr: number,
+    author: string,
+    codeowners: ReadonlySet<string>,
+    api: GitHubApi,
+): Promise<Pick<GateInput, 'reviews' | 'writePermissionUsers'>> {
+    const reviews = await fetchPrReviews(repo, pr, api);
+    const latestDecisive = getLatestDecisiveReviews(reviews, author);
+    const changesRequestedEntries = [...latestDecisive.entries()].filter(
+        ([, review]) => review.state === 'CHANGES_REQUESTED',
+    );
+
+    const writePermissionUsers = new Set<string>();
+    await Promise.all(
+        changesRequestedEntries.map(async ([reviewer, review]) => {
+            if (codeowners.has(reviewer)) {
+                writePermissionUsers.add(reviewer);
+                return;
+            }
+            const permitted = await hasWritePermission(repo, reviewer, api);
+            if (
+                permitted === true ||
+                (permitted === null && WRITE_ASSOCIATIONS.has(review.authorAssociation ?? ''))
+            ) {
+                writePermissionUsers.add(reviewer);
+            }
+        }),
+    );
+
+    return { reviews, writePermissionUsers };
+}
+
 async function runGate(values: {
     repo?: string;
     pr?: string;
@@ -418,9 +454,8 @@ async function runGate(values: {
         return;
     }
 
-    const [changedFiles, reviews, codeownersContent, remotePolicyContent] = await Promise.all([
+    const [changedFiles, codeownersContent, remotePolicyContent] = await Promise.all([
         fetchPrFiles(repo, pr, api),
-        fetchPrReviews(repo, pr, api),
         values.codeowners
             ? Promise.resolve(readFileSync(values.codeowners, 'utf8'))
             : fetchCodeownersAtRef(repo, prInfo.baseSha, api),
@@ -435,27 +470,7 @@ async function runGate(values: {
             : loadRiskPolicy(values.policy);
 
     const codeowners = parseCodeowners(codeownersContent);
-    const latestDecisive = getLatestDecisiveReviews(reviews, prInfo.author);
-    const changesRequestedEntries = [...latestDecisive.entries()].filter(
-        ([, review]) => review.state === 'CHANGES_REQUESTED',
-    );
-
-    const writePermissionUsers = new Set<string>();
-    await Promise.all(
-        changesRequestedEntries.map(async ([reviewer, review]) => {
-            if (codeowners.has(reviewer)) {
-                writePermissionUsers.add(reviewer);
-                return;
-            }
-            const permitted = await hasWritePermission(repo, reviewer, api);
-            if (
-                permitted === true ||
-                (permitted === null && WRITE_ASSOCIATIONS.has(review.authorAssociation ?? ''))
-            ) {
-                writePermissionUsers.add(reviewer);
-            }
-        }),
-    );
+    const reviewerState = await fetchReviewerState(repo, pr, prInfo.author, codeowners, api);
 
     const baseGateInput = {
         author: prInfo.author,
@@ -463,10 +478,9 @@ async function runGate(values: {
         headSha: prInfo.headSha,
         labels: prInfo.labels,
         changedFiles,
-        reviews,
         codeowners,
-        writePermissionUsers,
         policy,
+        ...reviewerState,
     };
 
     let decision = evaluateGate(baseGateInput);
@@ -534,8 +548,16 @@ async function runGate(values: {
         const unresolvedBlockingFindings = await fetchAiReviewFindings(repo, pr, api, {
             headSha: prInfo.headSha,
         });
+        // Reviews, labels and the head can change during the wait; a stale snapshot must not overwrite a newer status.
+        const latestPr = await fetchPr(repo, pr, api);
+        if (latestPr.headSha !== prInfo.headSha) {
+            console.error(`Skipping PR #${pr}: head moved to ${latestPr.headSha.slice(0, 7)}.`);
+            return;
+        }
         decision = evaluateGate({
             ...baseGateInput,
+            labels: latestPr.labels,
+            ...(await fetchReviewerState(repo, pr, prInfo.author, codeowners, api)),
             aiReview: { checks, unresolvedBlockingFindings },
         });
     }

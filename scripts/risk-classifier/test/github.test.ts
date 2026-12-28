@@ -127,6 +127,14 @@ describe('GitHub API client', () => {
         expect(fetchFn).toHaveBeenCalledTimes(2);
     });
 
+    it('throws when the PR files list reaches the GitHub API limit and may be truncated', async () => {
+        const page = Array.from({ length: 3000 }, (_, i) => ({ filename: `docs/${i}.md` }));
+        const fetchFn = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(page));
+        const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
+
+        await expect(fetchPrFiles('org/repo', 1, api)).rejects.toThrow('3000');
+    });
+
     it('fetches unified diff with v3.diff accept header', async () => {
         const fetchFn = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('diff --git ...'));
         const api = createGitHubApi('tok', 'https://api.github.com', fetchFn);
@@ -447,6 +455,22 @@ describe('GitHub API client', () => {
                 source: 'body',
                 fp: 'j',
             },
+        ]);
+    });
+
+    it('does not carry a heading severity over to the next marker', () => {
+        const body = [
+            '- 🟡 **Nit · 스타일**',
+            '<!-- ai-code-review:v2 {"fp":"a","path":"a.ts","line":1,"category":"스타일"} -->',
+            '<!-- ai-code-review:v2 {"fp":"b","path":"b.ts","line":2,"category":"버그"} -->',
+        ].join('\n');
+
+        const findings = extractBlockingAiFindings(
+            [],
+            [{ author: 'vapor-ui', authorIsBot: false, body }],
+        );
+        expect(findings.map(({ path, severity }) => [path, severity])).toEqual([
+            ['b.ts', 'important'],
         ]);
     });
 
