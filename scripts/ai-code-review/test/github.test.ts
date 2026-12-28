@@ -191,6 +191,30 @@ describe('post', () => {
         );
     });
 
+    it('422로 본문에 옮긴 diff 안 지적은 important를 유지한다', async () => {
+        const github = await mockGitHub({ statuses: [422] });
+
+        await post(
+            { findings: [located({ severity: 'important' })], notes: [] },
+            prTarget,
+            github.api,
+        );
+
+        expect(github.posts()[1].body.comments).toEqual([]);
+        expect(github.posts()[1].body.body).toContain('"severity":"important"');
+    });
+
+    it('삭제된 줄의 기존 스레드를 마커의 side로 알아보고 다시 올리지 않는다', async () => {
+        const body = markerOf('a.ts', 10).replace('"fp":"x"', '"fp":"x","side":"old"');
+        const github = await mockGitHub({ threadPages: [[thread({ body })]] });
+        const findings = [located({ side: 'old' }), located({ side: 'new' })];
+
+        await post({ findings, notes: [] }, prTarget, github.api);
+
+        const sides = github.posts()[0].body.comments.map(({ side }: { side: string }) => side);
+        expect(sides).toEqual(['RIGHT']);
+    });
+
     it('재시도도 실패하면 throw한다', async () => {
         const github = await mockGitHub({ statuses: [422, 422] });
 

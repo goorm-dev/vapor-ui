@@ -117,11 +117,12 @@ export async function fetchExisting(
                 const [first] = comments.nodes;
                 const at = line ?? originalLine;
                 if (!first?.author || at === null) continue;
-                for (const { category } of parseMarkers(first.body, format.marker)) {
+                for (const { category, side } of parseMarkers(first.body, format.marker)) {
                     existing.threads.push({
                         path,
                         line: at,
                         category,
+                        side,
                         author: normalizeActorLogin(first.author.login),
                     });
                 }
@@ -132,8 +133,8 @@ export async function fetchExisting(
         if (withReviews && reviews) {
             for (const { author, body } of reviews.nodes) {
                 if (!author || normalizeActorLogin(author.login) !== existing.viewer) continue;
-                for (const { path, line, category } of parseMarkers(body, format.marker)) {
-                    existing.bodyItems.push({ path, line, category });
+                for (const { path, line, category, side } of parseMarkers(body, format.marker)) {
+                    existing.bodyItems.push({ path, line, category, side });
                 }
                 if (belongsToProfile(body, format)) {
                     existing.lastNotesHash = parseNotesHash(body, format.notesMarker);
