@@ -108,8 +108,14 @@ export async function fetchExisting({ repo, pr }: Target, api: Api): Promise<Exi
                 const [first] = comments.nodes;
                 const at = line ?? originalLine;
                 if (!first?.author || at === null) continue;
-                for (const { category } of parseMarkers(first.body)) {
-                    existing.threads.push({ path, line: at, category, author: first.author.login });
+                for (const { category, side } of parseMarkers(first.body)) {
+                    existing.threads.push({
+                        path,
+                        line: at,
+                        category,
+                        side,
+                        author: first.author.login,
+                    });
                 }
             }
             withThreads = reviewThreads.pageInfo.hasNextPage;
@@ -118,8 +124,8 @@ export async function fetchExisting({ repo, pr }: Target, api: Api): Promise<Exi
         if (withReviews && reviews) {
             for (const { author, body } of reviews.nodes) {
                 if (author?.login !== existing.viewer) continue;
-                for (const { path, line, category } of parseMarkers(body)) {
-                    existing.bodyItems.push({ path, line, category });
+                for (const { path, line, category, side } of parseMarkers(body)) {
+                    existing.bodyItems.push({ path, line, category, side });
                 }
                 // Reviews come oldest first, so the last bot review read is the latest one.
                 existing.lastNotesHash = parseNotesHash(body);
