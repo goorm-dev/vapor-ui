@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 export const CATEGORIES = [
     '버그',
@@ -333,7 +333,7 @@ export function mergeFindings<T extends Finding>(groups: T[][], max = 10, maxNit
  * would vanish) and `@` broken with a zero-width space (no mention pings).
  */
 function sanitize(text: string, max: number): string {
-    const chars = Array.from(text.replace(/\s*\n\s*/g, ' '));
+    const chars = Array.from(text.replace(/\s*[\r\n\u2028\u2029]\s*/g, ' '));
     const cut = chars.length > max ? `${chars.slice(0, max).join('')}…` : chars.join('');
     return cut
         .split(/(`[^`]*`)/)
@@ -525,9 +525,21 @@ export function planReview(
     };
 }
 
-/** Paths the PR leaves in the new tree, read from `+++` headers (the new path for renames, deleted files left out). */
+/**
+ * Paths the PR leaves in the new tree (the new path for renames, deleted files left out). Blocks without
+ * hunks (pure rename, binary, mode change) have no `+++` line, so their path comes from `rename to` or `diff --git`.
+ */
 export function changedFiles(diff: string): string[] {
-    return fileBlocks(diff).flatMap((block) => blockPath(block, '+++') ?? []);
+    return fileBlocks(diff).flatMap((block) => {
+        const [header] = block.split(/^@@ /m);
+        if (/^deleted file mode /m.test(header)) return [];
+        return (
+            blockPath(block, '+++') ??
+            /^rename to (.+)$/m.exec(header)?.[1] ??
+            /^diff --git a\/(.+) b\/\1$/m.exec(header)?.[1] ??
+            []
+        );
+    });
 }
 
 // Code Review skips a subdirectory REVIEW.md under these names (whole segment, any case).
@@ -668,7 +680,7 @@ export function pathOutside(
         if (typeof value !== 'string') continue;
         const target = realish(resolve(root, value.split(/[*?[{]/)[0]));
         const rel = relative(realRoot, target);
-        if (rel.startsWith('..') || isAbsolute(rel)) return value;
+        if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return value;
     }
     return undefined;
 }
