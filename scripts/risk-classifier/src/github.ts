@@ -636,6 +636,7 @@ function parseBlockingMarkersFromText(
                 typeof parsed.severity === 'string' && parsed.severity.trim()
                     ? parsed.severity.trim().toLowerCase()
                     : inferSeverityFromHeading(currentHeadingSeverity, profile);
+            currentHeadingSeverity = undefined;
 
             // Code review: only non-nit (important / unknown) findings block Tier 0 auto-merge.
             // Security review: every finding (critical, high, medium) blocks until resolved.

@@ -437,7 +437,8 @@ describe('evaluateGate', () => {
         );
         expect(decision.passed).toBe(false);
         expect(decision.reason).toContain('verification:important:typecheck');
-        expect(decision.reason).toContain('/recheck');
+        expect(decision.reason).toContain('Push a fix');
+        expect(decision.reason).not.toContain('/recheck');
     });
 
     it('requires all 5 Visual Regression checks for Tier 0 PRs touching Storybook or package src paths', () => {

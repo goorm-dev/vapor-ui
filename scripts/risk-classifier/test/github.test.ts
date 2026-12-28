@@ -458,6 +458,22 @@ describe('GitHub API client', () => {
         ]);
     });
 
+    it('does not carry a heading severity over to the next marker', () => {
+        const body = [
+            '- 🟡 **Nit · 스타일**',
+            '<!-- ai-code-review:v2 {"fp":"a","path":"a.ts","line":1,"category":"스타일"} -->',
+            '<!-- ai-code-review:v2 {"fp":"b","path":"b.ts","line":2,"category":"버그"} -->',
+        ].join('\n');
+
+        const findings = extractBlockingAiFindings(
+            [],
+            [{ author: 'vapor-ui', authorIsBot: false, body }],
+        );
+        expect(findings.map(({ path, severity }) => [path, severity])).toEqual([
+            ['b.ts', 'important'],
+        ]);
+    });
+
     it('clears body findings via ai-review-resolution:v1 markers according to profile, bot author, and PR commit SHA rules', () => {
         const validSha = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
         const unknownSha = '9999999999999999999999999999999999999999';

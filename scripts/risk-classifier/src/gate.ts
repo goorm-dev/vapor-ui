@@ -272,7 +272,10 @@ export function evaluateGate(input: GateInput): GateDecision {
     if (pathEval.decision !== 'tier-1' && hasTier0 && !hasTier1) {
         tier = 0;
         tierSource = 'tier-0-label';
-        tierReason = 'Tier 0 verified by path rules and risk: tier-0 label';
+        tierReason =
+            pathEval.decision === 'tier-0'
+                ? 'Tier 0 verified by path rules and risk: tier-0 label'
+                : 'Tier 0 by risk: tier-0 label (unclassified paths, no Tier 1 path)';
     } else {
         tier = 1;
         if (hasTier0 && hasTier1) {
@@ -373,10 +376,12 @@ export function evaluateGate(input: GateInput): GateDecision {
                     `${blockingAiFindings.length} unresolved blocking AI finding(s) [${formatBlockingFindingsPreview(blockingAiFindings)}]`,
                 );
             }
-            const actionHint =
-                blockingAiFindings.length > 0
-                    ? `Resolve findings then comment /recheck, or obtain CODEOWNERS approval at ${shortSha}`
-                    : `Re-run checks or obtain CODEOWNERS approval at ${shortSha}`;
+            // Verification failures clear only on a new head; /recheck on the same SHA reads the same marker.
+            const actionHint = blockingAiFindings.some(({ profile }) => profile === 'verification')
+                ? `Push a fix, or obtain CODEOWNERS approval at ${shortSha}`
+                : blockingAiFindings.length > 0
+                  ? `Resolve findings then comment /recheck, or obtain CODEOWNERS approval at ${shortSha}`
+                  : `Re-run checks or obtain CODEOWNERS approval at ${shortSha}`;
             return {
                 passed: false,
                 status: 'blocked',
