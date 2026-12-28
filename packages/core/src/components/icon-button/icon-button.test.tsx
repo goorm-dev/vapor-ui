@@ -6,6 +6,8 @@ import user from '@testing-library/user-event';
 import type { Mock } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { IconButton } from '.';
 import { Tooltip } from '../tooltip';
 
@@ -20,6 +22,15 @@ const IconButtonTest = forwardRef<HTMLButtonElement, IconButton.Props>((props, r
 });
 
 describe('IconButton', () => {
+    describeConformance(
+        <IconButton aria-label={ARIA_LABEL}>
+            <svg />
+        </IconButton>,
+        () => ({
+            refInstanceof: HTMLButtonElement,
+        }),
+    );
+
     afterEach(cleanup);
 
     it('should have no a11y violations', async () => {

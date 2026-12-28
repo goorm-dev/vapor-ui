@@ -1,6 +1,6 @@
 'use client';
 
-import type { ElementRef, ReactNode } from 'react';
+import type { ComponentRef, ReactNode } from 'react';
 import { createContext, forwardRef, useContext } from 'react';
 
 import type {
@@ -112,7 +112,7 @@ const Panel = ({ className, children, ...props }: PanelProps) => {
     );
 };
 
-export type ButtonElement = ElementRef<typeof TabsButton>;
+export type ButtonElement = ComponentRef<typeof TabsButton>;
 export type ButtonProps = TabsTriggerProps;
 
 export const SIZE_TO_TEXT_TYPO = {

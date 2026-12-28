@@ -12,7 +12,7 @@ export default function SkeletonComposition() {
             }}
         >
             <HStack $css={{ gap: '$150', alignItems: 'center' }}>
-                <Skeleton shape="rounded" $css={{ width: '40px', height: '40px' }} />
+                <Skeleton shape="rounded" $css={{ width: '40px', height: '40px', flexShrink: 0 }} />
                 <VStack $css={{ gap: '$075' }}>
                     <Skeleton shape="rounded" size="sm" $css={{ width: '120px' }} />
                     <Skeleton shape="rounded" size="sm" $css={{ width: '80px' }} />

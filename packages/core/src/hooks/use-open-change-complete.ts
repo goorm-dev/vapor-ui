@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect } from 'react';
 
 import { useStableCallback } from '@base-ui/utils/useStableCallback';

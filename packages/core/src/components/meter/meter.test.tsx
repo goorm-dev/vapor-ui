@@ -1,6 +1,9 @@
+import type { ReactElement } from 'react';
+
 import { cleanup, render, screen } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
 import { warn } from '~/utils/warn';
 
 import { Meter } from '.';
@@ -23,6 +26,37 @@ const MeterTest = ({ children, ...props }: Partial<Meter.Root.Props>) => (
 );
 
 describe('Meter', () => {
+    const renderInMeter = (node: ReactElement) =>
+        render(
+            <Meter.Root value={42} aria-label="Storage used">
+                {node}
+            </Meter.Root>,
+        );
+
+    describeConformance(<Meter.Root value={42} aria-label="Storage used" />, () => ({
+        refInstanceof: HTMLDivElement,
+    }));
+    describeConformance(<Meter.Label>Storage used</Meter.Label>, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => render(<Meter.Root value={42}>{node}</Meter.Root>),
+    }));
+    describeConformance(<Meter.TrackPrimitive />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInMeter,
+    }));
+    describeConformance(<Meter.Track />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInMeter,
+    }));
+    describeConformance(<Meter.IndicatorPrimitive />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) => renderInMeter(<Meter.TrackPrimitive>{node}</Meter.TrackPrimitive>),
+    }));
+    describeConformance(<Meter.Value />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: renderInMeter,
+    }));
+
     afterEach(cleanup);
 
     it('should keep the value-text path open on the root', () => {

@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
 import { warn } from '~/utils/warn';
 
 import { ProgressBar } from '.';
@@ -31,6 +32,42 @@ const getIndicator = (container: HTMLElement) =>
     getTrack(container)?.firstElementChild as HTMLElement | null;
 
 describe('<ProgressBar />', () => {
+    const renderInProgressBar = (node: ReactElement) =>
+        render(
+            <ProgressBar.Root value={30} aria-label="File upload">
+                {node}
+            </ProgressBar.Root>,
+        );
+
+    describeConformance(<ProgressBar.Root value={30} aria-label="File upload" />, () => ({
+        refInstanceof: HTMLDivElement,
+    }));
+    describeConformance(<ProgressBar.Label>File upload</ProgressBar.Label>, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => render(<ProgressBar.Root value={30}>{node}</ProgressBar.Root>),
+    }));
+    describeConformance(<ProgressBar.TrackPrimitive />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInProgressBar,
+    }));
+    describeConformance(<ProgressBar.Track />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: renderInProgressBar,
+    }));
+    describeConformance(<ProgressBar.IndicatorPrimitive />, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) =>
+            renderInProgressBar(<ProgressBar.TrackPrimitive>{node}</ProgressBar.TrackPrimitive>),
+    }));
+    describeConformance(<ProgressBar.Value />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: renderInProgressBar,
+    }));
+    describeConformance(<ProgressBar.Description>Uploading</ProgressBar.Description>, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: renderInProgressBar,
+    }));
+
     afterEach(cleanup);
     beforeEach(() => vi.mocked(warn).mockClear());
 

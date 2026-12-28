@@ -27,7 +27,7 @@
         {
             "name": "alignOffset",
             "type": ["number", "function"],
-            "detailedType": "number | ((data: { side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\"; align: \"center\" | \"end\" | \"start\"; anchor: { width: number; height: number; }; positioner: { width: number; height: number; }; }) => number) | undefined",
+            "detailedType": "number | ((data: { side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\"; align: \"start\" | \"center\" | \"end\"; anchor: { width: number; height: number; }; positioner: { width: number; height: number; }; }) => number) | undefined",
             "required": false,
             "description": "Additional offset along the alignment axis in pixels.\nAlso accepts a function that returns the offset to read the dimensions of the anchor\nand positioner elements, along with its side and alignment.\n\nThe function takes a `data` object parameter with the following properties:\n- `data.anchor`: the dimensions of the anchor element with properties `width` and `height`.\n- `data.positioner`: the dimensions of the positioner element with properties `width` and `height`.\n- `data.side`: which side of the anchor element the positioner is aligned against.\n- `data.align`: how the positioner is aligned relative to the specified side.",
             "defaultValue": "0"
@@ -86,8 +86,8 @@
         },
         {
             "name": "positionMethod",
-            "type": ["fixed", "absolute"],
-            "detailedType": "\"fixed\" | \"absolute\" | undefined",
+            "type": ["absolute", "fixed"],
+            "detailedType": "\"absolute\" | \"fixed\" | undefined",
             "required": false,
             "description": "Determines which CSS `position` property to use.",
             "defaultValue": "absolute"
@@ -103,7 +103,7 @@
         {
             "name": "sideOffset",
             "type": ["number", "function"],
-            "detailedType": "number | ((data: { side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\"; align: \"center\" | \"end\" | \"start\"; anchor: { width: number; height: number; }; positioner: { width: number; height: number; }; }) => number) | undefined",
+            "detailedType": "number | ((data: { side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\"; align: \"start\" | \"center\" | \"end\"; anchor: { width: number; height: number; }; positioner: { width: number; height: number; }; }) => number) | undefined",
             "required": false,
             "description": "Distance between the anchor and the popup in pixels.\nAlso accepts a function that returns the distance to read the dimensions of the anchor\nand positioner elements, along with its side and alignment.\n\nThe function takes a `data` object parameter with the following properties:\n- `data.anchor`: the dimensions of the anchor element with properties `width` and `height`.\n- `data.positioner`: the dimensions of the positioner element with properties `width` and `height`.\n- `data.side`: which side of the anchor element the positioner is aligned against.\n- `data.align`: how the positioner is aligned relative to the specified side.",
             "defaultValue": "4"
@@ -125,6 +125,6 @@
         }
     ],
     "typeRefs": {
-        "Menu.PositionerPrimitive.State": "{\n  open: boolean;\n  side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  anchorHidden: boolean;\n  nested: boolean;\n  instant: string | undefined;\n}"
+        "Menu.PositionerPrimitive.State": "{\n  open: boolean;\n  side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\";\n  align: \"start\" | \"center\" | \"end\";\n  anchorHidden: boolean;\n  nested: boolean;\n  instant: string | undefined;\n}"
     }
 }

@@ -33,7 +33,7 @@ export interface ReviewProfile extends ReviewFormat {
 const SECURITY_CRITICAL_FILES = /^\.github\/|(^|\/)(package\.json|\.npmrc)$/;
 
 function securityFileRank(path: string | undefined): number {
-    if (path !== undefined && SECURITY_CRITICAL_FILES.test(path)) return 0;
+    if (path !== undefined && SECURITY_CRITICAL_FILES.test(path)) return -1;
     return defaultFileRank(path);
 }
 

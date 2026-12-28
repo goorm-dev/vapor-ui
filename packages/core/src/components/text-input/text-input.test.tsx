@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { TextInput } from './text-input';
 
 const LABEL_TEXT = 'Label';
@@ -16,6 +18,10 @@ const TextInputTest = (props: TextInput.Props) => {
 };
 
 describe('TextInput', () => {
+    describeConformance(<TextInput aria-label="Name" />, () => ({
+        refInstanceof: HTMLInputElement,
+    }));
+
     it('should have no a11y violations', async () => {
         const rendered = render(<TextInputTest />);
         const result = await axe(rendered.container);

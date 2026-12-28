@@ -11,23 +11,6 @@ All styles use **Vanilla Extract** — zero-runtime, type-safe CSS-in-JS. No inl
 
 Which token to reference, and how to name one, is in [`tokens.md`](./tokens.md).
 
-## How Styling Works
-
-Every component follows the same three-step flow at runtime:
-
-```text
-resolveStyles(props)           $css / deprecated flat props → sprinkles() → className + style
-                               remaining props pass through untouched
-
-cn(recipe className, sprinkles className + user className)
-                               merge all classNames into one string
-
-<BaseComponent className={...} {...otherProps} />
-                               only standard HTML props reach the DOM element
-```
-
-`resolveStyles` normalizes Vapor-specific style props (`$css`, deprecated flat props like `padding`, `color`) into className/style, then removes them from props so they never reach `<BaseComponent>`. The `cn()` call merges the recipe className with the sprinkles className and any user-supplied `className`.
-
 ## CSS Definition — Three Primitives
 
 ### `componentRecipe` — variant styles
@@ -138,25 +121,7 @@ export const root = componentRecipe({
 });
 ```
 
-## Passing Variants to `recipe` — Two Patterns
-
-### Direct — standalone components or parts that own their variants
-
-```tsx
-// *.tsx
-const { className, ...componentProps } = resolveStyles(props);
-const [variantsProps, otherProps] = createSplitProps<ButtonVariants>()(componentProps, [
-    'colorPalette',
-    'size',
-    'variant',
-]);
-
-<BaseButton className={cn(styles.root(variantsProps), className)} {...otherProps} />;
-```
-
-`createSplitProps` extracts variant keys from props so they never reach the DOM element.
-
-### Via Context — compound components where Root owns the variants
+## Passing Variants via Context — compound components where Root owns the variants
 
 ```tsx
 // Root: extract variants + shared props, store in Context
@@ -174,7 +139,7 @@ const { variant, size, orientation } = useTabsContext();
 
 Context is used when the same variant value must style multiple sub-parts simultaneously. The sub-part's Props type uses `Omit` to remove Context-managed props, preventing users from passing them directly.
 
-#### Typing Root-owned variants
+### Typing Root-owned variants
 
 Type the Root's variants from the recipe of the sub-part that actually consumes them. Do not declare a Root recipe just to host the type, and do not hand-write the union — the recipe is the single source and the type must follow it.
 
