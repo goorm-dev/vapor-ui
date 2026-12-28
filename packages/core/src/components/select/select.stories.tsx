@@ -79,10 +79,10 @@ export const ObjectItems: StoryObj<typeof Select.Root> = {
     render: (args) => {
         const toastManager = Toast.createToastManager();
 
-        const handleSubmit = (e: React.FormEvent) => {
+        const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
             e.preventDefault();
 
-            const formData = new FormData(e.currentTarget as HTMLFormElement);
+            const formData = new FormData(e.currentTarget);
             const stringifiedFormData = new URLSearchParams(formData as never).toString();
 
             const [_name, value] = stringifiedFormData.split('=');

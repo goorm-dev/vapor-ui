@@ -34,7 +34,10 @@ export const arrayToObjectByKey = <T, K extends keyof T>(
 };
 
 export function sortByNumericKey(a: { name: string }, b: { name: string }) {
-    const numA = parseInt(a.name.split('-').pop() || '0', 10);
-    const numB = parseInt(b.name.split('-').pop() || '0', 10);
-    return numA - numB;
+    // Named keys such as borderRadius-circle sort after every numeric scale step.
+    const toNumber = (name: string) => {
+        const num = parseInt(name.split('-').pop() || '0', 10);
+        return Number.isNaN(num) ? Infinity : num;
+    };
+    return toNumber(a.name) - toNumber(b.name);
 }
