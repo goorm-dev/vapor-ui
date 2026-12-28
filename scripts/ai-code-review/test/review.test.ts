@@ -101,6 +101,10 @@ describe('mergeFindings', () => {
         expect(mergeFindings([nits])).toHaveLength(5);
     });
 
+    it('같은 줄번호라도 삭제된 줄과 새 줄의 지적은 합치지 않는다', () => {
+        expect(mergeFindings([[finding({}), finding({ side: 'old' })]])).toHaveLength(2);
+    });
+
     it('입력이 비면 빈 배열을 낸다', () => {
         expect(mergeFindings([])).toEqual([]);
         expect(mergeFindings([[], []])).toEqual([]);
@@ -312,7 +316,7 @@ describe('mapLimit', () => {
 });
 
 describe('numberDiff', () => {
-    it('새 파일 쪽 줄에 줄번호를 붙이고 삭제 줄은 비워 둔다', () => {
+    it('새 파일 쪽 줄에는 L, 삭제 줄에는 옛 파일의 D 줄번호를 붙인다', () => {
         const diff = [
             'diff --git a/a.ts b/a.ts',
             '--- a/a.ts',
@@ -336,7 +340,7 @@ describe('numberDiff', () => {
             '+++ b/a.ts',
             '@@ -10,3 +10,3 @@ fn',
             'L10    keep',
-            '      -old',
+            'D11   -old',
             'L11   +new',
             'L12    tail',
             'diff --git a/b.ts b/b.ts',
@@ -348,7 +352,7 @@ describe('numberDiff', () => {
         ]);
     });
 
-    it('새 파일 쪽에 보이는 줄만 file:line 위치로 모은다', () => {
+    it('새 줄은 file:line, 삭제 줄은 file:D<line> 위치로 모으고 삭제된 파일은 옛 경로를 쓴다', () => {
         const diff = [
             'diff --git a/a.ts b/a.ts',
             '--- a/a.ts',
@@ -367,8 +371,30 @@ describe('numberDiff', () => {
 
         const { text, locations } = numberDiff(diff);
 
-        expect([...locations]).toEqual(['a.ts:10', 'a.ts:11']);
-        expect(text.split('\n').at(-1)).toBe('      -bye');
+        expect([...locations]).toEqual(['a.ts:D10', 'a.ts:10', 'a.ts:11', 'gone.ts:D1']);
+        expect(text.split('\n').at(-1)).toBe('D1    -bye');
+    });
+
+    it('이름이 바뀐 파일의 삭제 줄은 새 경로로, 옛 줄번호는 앞선 추가 줄과 무관하게 센다', () => {
+        const diff = [
+            'diff --git a/old.ts b/new.ts',
+            '--- a/old.ts',
+            '+++ b/new.ts',
+            '@@ -5,3 +5,4 @@',
+            '+a',
+            '+b',
+            ' keep',
+            '--- sql comment',
+            ' tail',
+        ].join('\n');
+
+        expect([...numberDiff(diff).locations]).toEqual([
+            'new.ts:5',
+            'new.ts:6',
+            'new.ts:7',
+            'new.ts:D6',
+            'new.ts:8',
+        ]);
     });
 
     it('빈 diff는 그대로 둔다', () => {
@@ -416,6 +442,44 @@ describe('classifyLocations', () => {
             'dropped',
             'dropped',
         ]);
+    });
+
+    it('삭제된 줄은 diff에 보인 것만 inline이고, 새 파일의 같은 줄번호와 섞지 않는다', () => {
+        const context = {
+            locations: new Set(['a.ts:10', 'gone.ts:D3']),
+            diffFiles: new Set(['a.ts']),
+            lineCount: () => 20,
+        };
+        const tiers = classifyLocations(
+            [
+                finding({ file: 'gone.ts', line: 3, side: 'old', severity: 'important' }),
+                finding({ file: 'a.ts', line: 10, side: 'old' }),
+            ],
+            context,
+        ).map(({ tier, severity }) => [tier, severity]);
+
+        expect(tiers).toEqual([
+            ['inline', 'important'],
+            ['dropped', 'nit'],
+        ]);
+    });
+
+    it('diff 밖 important는 nit으로 낮추고 다른 severity는 그대로 둔다', () => {
+        const severities = classifyLocations(
+            [
+                finding({ file: 'a.ts', line: 10, severity: 'important' }),
+                finding({ file: 'a.ts', line: 15, severity: 'important' }),
+                finding({ file: 'other.ts', line: 5, severity: 'important' }),
+                finding({ file: 'other.ts', line: 5, severity: 'high' as Finding['severity'] }),
+            ],
+            {
+                locations: new Set(['a.ts:10']),
+                diffFiles: new Set(['a.ts']),
+                lineCount: () => 20,
+            },
+        ).map(({ severity }) => severity);
+
+        expect(severities).toEqual(['important', 'nit', 'nit', 'high']);
     });
 });
 
@@ -502,6 +566,14 @@ describe('isDuplicate', () => {
         expect(isDuplicate(finding({ line: 6 }), prior)).toBe(false);
     });
 
+    it('삭제된 줄의 지적은 삭제된 줄의 기존 지적하고만 비교한다', () => {
+        const old = { ...thread, side: 'old' as const };
+
+        expect(isDuplicate(finding({ side: 'old' }), existing({ threads: [thread] }))).toBe(false);
+        expect(isDuplicate(finding({}), existing({ threads: [old] }))).toBe(false);
+        expect(isDuplicate(finding({ side: 'old' }), existing({ threads: [old] }))).toBe(true);
+    });
+
     it('카테고리나 파일이 다르면 중복이 아니다', () => {
         const prior = existing({ threads: [thread] });
 
@@ -579,6 +651,22 @@ describe('threadBody', () => {
 });
 
 describe('planReview', () => {
+    it('삭제된 줄의 지적은 LEFT 스레드로, 본문으로 옮기면 head 링크 없이 싣고 마커에 side를 남긴다', () => {
+        const removed = located({ file: 'gone.ts', line: 3, side: 'old', severity: 'important' });
+        const plan = (finding: Located) =>
+            planReview({ findings: [finding], notes: [] }, existing(), target);
+
+        const [comment] = plan(removed)?.comments ?? [];
+        expect(comment).toMatchObject({ path: 'gone.ts', line: 3, side: 'LEFT' });
+        expect(parseMarkers(comment.body)).toMatchObject([{ path: 'gone.ts', side: 'old' }]);
+        expect(fingerprint(removed)).not.toBe(fingerprint({ ...removed, side: 'new' }));
+
+        const body = plan({ ...removed, tier: 'file' })?.body ?? '';
+        expect(body).toContain('🔴 **Important · 버그** `gone.ts:3` (삭제된 줄) m');
+        expect(body).not.toContain('/blob/');
+        expect(parseMarkers(body)).toMatchObject([{ severity: 'important', side: 'old' }]);
+    });
+
     it('inline 지적은 스레드로, file·summary 지적은 head 퍼머링크와 함께 본문으로 보낸다', () => {
         const inline = located({ severity: 'important', line: 5 });
         const payload = planReview(
@@ -692,6 +780,34 @@ describe('planReview', () => {
         expect(kept).toBeGreaterThanOrEqual(9);
         expect(body).toContain(`### diff 밖·hunk 밖 지적 (${kept})`);
         expect(body).toContain(`> 본문 길이 한도로 지적 ${10 - kept}건을 싣지 못했습니다.`);
+    });
+});
+
+describe('보안 지적의 위치별 처리', () => {
+    it('diff 밖이어도 등급을 유지하고, 삭제된 줄은 LEFT 스레드로 올린다', () => {
+        const high = 'high' as Finding['severity'];
+        const findings = classifyLocations(
+            [
+                finding({ file: 'other.ts', line: 1, severity: high }),
+                finding({ file: 'gone.ts', line: 1, side: 'old', severity: high }),
+            ],
+            { locations: new Set(['gone.ts:D1']), diffFiles: new Set(), lineCount: () => 5 },
+        );
+        const payload = planReview({ findings, notes: [] }, existing(), target, SECURITY_PROFILE);
+
+        expect(payload?.comments).toMatchObject([{ path: 'gone.ts', side: 'LEFT' }]);
+        expect(payload?.body).toContain('**High · 버그** [`other.ts:1`]');
+    });
+});
+
+describe('removed-behavior 관점', () => {
+    it('삭제된 줄이 있는 diff에서만 돈다', () => {
+        const skip = ANGLES.find(({ id }) => id === 'removed-behavior')?.skip;
+        const numbered = (line: string) =>
+            numberDiff(['--- a/a.ts', '+++ b/a.ts', '@@ -1 +1 @@', line].join('\n')).text;
+
+        expect(skip?.(numbered('-old'))).toBe(false);
+        expect(skip?.(numbered('+D1    -new'))).toBe(true);
     });
 });
 
