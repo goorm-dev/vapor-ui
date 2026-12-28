@@ -27,7 +27,7 @@ export default function Ordering() {
                     const status = getValue<string>();
 
                     return (
-                        <Badge color={activeness[status]} shape="pill">
+                        <Badge colorPalette={activeness[status]} shape="pill">
                             {status.toUpperCase()}
                         </Badge>
                     );
@@ -61,7 +61,7 @@ export default function Ordering() {
             <Card.Body $css={{ padding: '$000' }}>
                 <Table.Root $css={{ width: '100%' }}>
                     <Table.ColumnGroup>
-                        <Table.Column width="10%" />
+                        <Table.Column $css={{ width: '10%' }} />
                     </Table.ColumnGroup>
 
                     <Table.Header $css={{ backgroundColor: '$basic-gray-050' }}>
@@ -121,7 +121,7 @@ const datas: Data[] = [
     { name: 'Lucas Park', status: 'active', role: 'developer', 'last-active': '1 hour ago' },
 ];
 
-const activeness: Record<string, Badge.Props['color']> = {
+const activeness: Record<string, Badge.Props['colorPalette']> = {
     active: 'success',
     inactive: 'hint',
 };

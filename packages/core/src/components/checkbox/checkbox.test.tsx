@@ -5,9 +5,19 @@ import { cleanup, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Checkbox } from '.';
 
 describe('Checkbox', () => {
+    describeConformance(<Checkbox.Root aria-label="Accept terms" />, () => ({
+        refInstanceof: HTMLSpanElement,
+    }));
+    describeConformance(<Checkbox.IndicatorPrimitive />, () => ({
+        refInstanceof: HTMLSpanElement,
+        render: (node) => render(<Checkbox.Root aria-label="Accept terms">{node}</Checkbox.Root>),
+    }));
+
     afterEach(cleanup);
 
     describe('given a default Checkbox', () => {

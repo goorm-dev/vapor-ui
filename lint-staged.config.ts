@@ -2,7 +2,8 @@ import { defineConfig } from 'lint-staged/config';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-const quote = (file: string) => JSON.stringify(file);
+// lint-staged's `string-argv` parser has no escapes: quotes are the only syntax, so a `"` goes in single quotes.
+const quote = (file: string) => `"${file.replaceAll('"', `"'"'"`)}"`;
 
 const runPackageEslint = (files: readonly string[]) => {
     const byPackage = new Map<string, string[]>();

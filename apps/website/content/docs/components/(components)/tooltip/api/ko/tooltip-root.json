@@ -77,8 +77,8 @@
         },
         {
             "name": "trackCursorAxis",
-            "type": ["none", "both", "x", "y"],
-            "detailedType": "\"none\" | \"both\" | \"x\" | \"y\" | undefined",
+            "type": ["none", "x", "y", "both"],
+            "detailedType": "\"none\" | \"x\" | \"y\" | \"both\" | undefined",
             "required": false,
             "description": "Tooltip이 커서를 따라갈 축.",
             "defaultValue": "none"
@@ -92,7 +92,7 @@
         }
     ],
     "typeRefs": {
-        "Tooltip.Root.ChangeEventDetails": "(\n  | { reason: \"trigger-press\"; event: KeyboardEvent | MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"outside-press\"; event: MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"escape-key\"; event: KeyboardEvent; }\n  | { reason: \"imperative-action\"; event: Event; }\n  | { reason: \"none\"; event: Event; }\n  | { reason: \"trigger-hover\"; event: MouseEvent; }\n  | { reason: \"trigger-focus\"; event: FocusEvent; }\n  | { reason: \"disabled\"; event: Event; }\n) & {\n  cancel: () => void;\n  allowPropagation: () => void;\n  isCanceled: boolean;\n  isPropagationAllowed: boolean;\n  trigger: Element | undefined;\n  preventUnmountOnClose: () => void;\n}",
+        "Tooltip.Root.ChangeEventDetails": "(\n  | { reason: \"trigger-hover\"; event: MouseEvent; }\n  | { reason: \"trigger-focus\"; event: FocusEvent; }\n  | { reason: \"trigger-press\"; event: KeyboardEvent | MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"outside-press\"; event: MouseEvent | TouchEvent | PointerEvent; }\n  | { reason: \"escape-key\"; event: KeyboardEvent; }\n  | { reason: \"disabled\"; event: Event; }\n  | { reason: \"imperative-action\"; event: Event; }\n  | { reason: \"none\"; event: Event; }\n) & {\n  cancel: () => void;\n  allowPropagation: () => void;\n  isCanceled: boolean;\n  isPropagationAllowed: boolean;\n  trigger: Element | undefined;\n  preventUnmountOnClose: () => void;\n}",
         "Tooltip.Root.Actions": "{\n  unmount: () => void;\n  close: () => void;\n}"
     }
 }

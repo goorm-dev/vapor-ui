@@ -39,6 +39,6 @@
         }
     ],
     "typeRefs": {
-        "Menu.PopupPrimitive.State": "{\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  open: boolean;\n  nested: boolean;\n  instant: \"group\" | \"dismiss\" | \"click\" | \"trigger-change\" | undefined;\n}"
+        "Menu.PopupPrimitive.State": "{\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\";\n  align: \"start\" | \"center\" | \"end\";\n  open: boolean;\n  nested: boolean;\n  instant: \"dismiss\" | \"click\" | \"group\" | \"trigger-change\" | undefined;\n}"
     }
 }

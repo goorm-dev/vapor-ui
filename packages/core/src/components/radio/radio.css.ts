@@ -32,7 +32,7 @@ export const root = componentRecipe({
             padding: vars.size.space['000'],
 
             selectors: {
-                '&[data-checked]': {
+                [when.checked()]: {
                     boxShadow: 'none',
                     backgroundColor: vars.color.background['primary'],
                 },
@@ -90,7 +90,7 @@ export const indicator = componentStyle({
     scale: 0,
 
     selectors: {
-        '&[data-checked]': { scale: 0.5 },
+        [when.checked()]: { scale: 0.5 },
         [when.readonly()]: {
             backgroundColor: vars.color.foreground['hint'],
         },

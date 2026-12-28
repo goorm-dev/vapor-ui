@@ -40,25 +40,25 @@ same shape with the component slots empty, so there is never a second form to ch
 --vapor-{type}-[component]-[part]-{property}-[specialty]-[variant]-[modifier]-[scale]
 ```
 
-| Slot        | Required                                | What goes in it                                                        |
-| ----------- | --------------------------------------- | ---------------------------------------------------------------------- |
-| `type`      | yes                                     | Foundation property: `color`, `size`, `typography`, `shadow`           |
-| `component` | component tokens only                   | The component the token belongs to, one lowercase word (`progressbar`) |
-| `part`      | when the part is separately addressable | The exported sub-part, spelled as it is exported (`Track` → `track`)   |
-| `property`  | yes                                     | `background`, `foreground`, `border`, `interaction` — a closed list    |
-| `specialty` | rarely                                  | A subject that is not a library component (`canvas`, `link`, `logo`)   |
-| `variant`   | when not default                        | The meaning of the color (`primary`, `success`, `error`)               |
-| `modifier`  | rarely                                  | A qualifier on the value's shape (`gradientFrom`, `gradientTo`)        |
-| `scale`     | when not default                        | Intensity: `bold`, _(omitted)_, `subtle`, `subtlest`                   |
+| Slot        | Required                                | What goes in it                                                      |
+| ----------- | --------------------------------------- | -------------------------------------------------------------------- |
+| `type`      | yes                                     | Foundation property: `color`, `size`, `typography`, `shadow`         |
+| `component` | component tokens only                   | The component the token belongs to, camelCase (`progressBar`)        |
+| `part`      | when the part is separately addressable | The exported sub-part, spelled as it is exported (`Track` → `track`) |
+| `property`  | yes                                     | `background`, `foreground`, `border`, `interaction` — a closed list  |
+| `specialty` | rarely                                  | A subject that is not a library component (`canvas`, `link`, `logo`) |
+| `variant`   | when not default                        | The meaning of the color (`primary`, `success`, `error`)             |
+| `modifier`  | rarely                                  | A qualifier on the value's shape (`gradientFrom`, `gradientTo`)      |
+| `scale`     | when not default                        | Intensity: `bold`, _(omitted)_, `subtle`, `subtlest`                 |
 
 ```text
 --vapor-color-background-primary-bold                                 foundation
 --vapor-color-background-canvas-base                                  foundation, specialty
 --vapor-color-foreground-staticWhite                                  foundation
---vapor-color-progressbar-indicator-background                        component, default variant
---vapor-color-progressbar-indicator-background-error                  component, error variant
---vapor-color-progressbar-indicator-background-gradientFrom           component, modifier
---vapor-size-progressbar-track-height                                 component, non-color
+--vapor-color-progressBar-indicator-background                        component, default variant
+--vapor-color-progressBar-indicator-background-error                  component, error variant
+--vapor-color-progressBar-indicator-background-gradientFrom           component, modifier
+--vapor-size-progressBar-track-height                                 component, non-color
 ```
 
 Foundation token names are generated mechanically from the object path in
@@ -71,7 +71,7 @@ aligned.
 
 - **Omit a slot rather than filling it with a default.** `type="default"` produces no variant
   segment; a token with no intensity variation produces no scale segment.
-- **A multi-word slot value is camelCase**, never hyphenated — `staticWhite`, `gradientFrom`. The
+- **A multi-word slot value is camelCase**, never hyphenated — `progressBar`, `staticWhite`, `gradientFrom`. The
   hyphen separates slots and nothing else, so a value that eats it destroys the slot boundaries.
 - **A component name may not collide with a `property` word** (`background`, `foreground`, `border`,
   `interaction`). This keeps the second segment enough to tell a component token from a foundation one.
@@ -94,7 +94,7 @@ const boxShadowColor = createVar('box-shadow-color');
 
 // Public, overridable component token — the name is stable and documented. Grammar applies.
 const tokens = {
-    background: createGlobalVar('vapor-color-progressbar-indicator-background'),
+    background: createGlobalVar('vapor-color-progressBar-indicator-background'),
 };
 ```
 
