@@ -53,6 +53,6 @@
         }
     ],
     "typeRefs": {
-        "Popover.Popup.State": "{\n  open: boolean;\n  side: \"bottom\" | \"left\" | \"right\" | \"top\" | \"inline-end\" | \"inline-start\";\n  align: \"center\" | \"end\" | \"start\";\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  instant: \"dismiss\" | \"click\" | \"focus\" | \"trigger-change\" | undefined;\n}"
+        "Popover.Popup.State": "{\n  open: boolean;\n  side: \"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\";\n  align: \"start\" | \"center\" | \"end\";\n  transitionStatus: \"starting\" | \"ending\" | \"idle\" | undefined;\n  instant: \"dismiss\" | \"click\" | \"focus\" | \"trigger-change\" | undefined;\n}"
     }
 }

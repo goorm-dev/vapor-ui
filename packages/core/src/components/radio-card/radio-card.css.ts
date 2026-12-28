@@ -24,7 +24,7 @@ export const root = componentRecipe({
             color: vars.color.foreground['normal'],
 
             selectors: {
-                '&[data-checked]': { vars: { [boxShadowColor]: vars.color.border.primary } },
+                [when.checked()]: { vars: { [boxShadowColor]: vars.color.border.primary } },
                 [when.invalid()]: { vars: { [boxShadowColor]: vars.color.border.danger } },
                 [when.readonly()]: { backgroundColor: vars.color.gray['200'] },
                 [when.disabled()]: { opacity: 0.32, pointerEvents: 'none' },

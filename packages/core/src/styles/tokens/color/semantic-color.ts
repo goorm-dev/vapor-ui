@@ -70,7 +70,9 @@ export const LIGHT_SEMANTIC_COLORS = {
         'canvas-base': baseRef('white'),
         'canvas-sunken': colorRef('gray', '050'),
         'canvas-raised': colorRef('gray', '025'),
-        'canvas-dim': baseRef('black'),
+        'canvas-backdrop': baseRef('black'),
+        /** @deprecated Use `canvas-backdrop` instead. */
+        'canvas-dim': 'var(--vapor-color-background-canvas-backdrop)',
         'canvas-overlay': baseRef('white'),
         'canvas-inverse': colorRef('gray', '800'),
     },
@@ -126,6 +128,12 @@ export const LIGHT_SEMANTIC_COLORS = {
         staticWhite: baseRef('white'),
         staticBlack: baseRef('black'),
     },
+    link: {
+        foreground: {
+            accent: colorRef('blue', '700'),
+            default: colorRef('gray', '500'),
+        },
+    },
     border: {
         normal: colorRef('gray', '100'),
         primary: colorRef('blue', '500'),
@@ -135,6 +143,12 @@ export const LIGHT_SEMANTIC_COLORS = {
         danger: colorRef('red', '500'),
         hint: colorRef('gray', '600'),
         contrast: colorRef('gray', '800'),
+    },
+    interaction: {
+        border: {
+            focus: colorRef('gray', '900'),
+            focusInverse: colorRef('gray', '050'),
+        },
     },
 };
 
@@ -189,7 +203,9 @@ export const DARK_SEMANTIC_COLORS = {
         'canvas-base': colorRef('gray', '050'),
         'canvas-sunken': colorRef('gray', '025'),
         'canvas-raised': colorRef('gray', '100'),
-        'canvas-dim': baseRef('black'),
+        'canvas-backdrop': baseRef('black'),
+        /** @deprecated Use `canvas-backdrop` instead. */
+        'canvas-dim': 'var(--vapor-color-background-canvas-backdrop)',
         'canvas-overlay': colorRef('gray', '100'),
         'canvas-inverse': colorRef('gray', '900'),
     },
@@ -245,6 +261,12 @@ export const DARK_SEMANTIC_COLORS = {
         staticWhite: baseRef('white'),
         staticBlack: baseRef('black'),
     },
+    link: {
+        foreground: {
+            accent: colorRef('blue', '700'),
+            default: colorRef('gray', '500'),
+        },
+    },
     border: {
         normal: colorRef('gray', '300'),
         primary: colorRef('blue', '400'),
@@ -254,5 +276,11 @@ export const DARK_SEMANTIC_COLORS = {
         danger: colorRef('red', '400'),
         hint: colorRef('gray', '400'),
         contrast: colorRef('gray', '400'),
+    },
+    interaction: {
+        border: {
+            focus: colorRef('gray', '900'),
+            focusInverse: colorRef('gray', '050'),
+        },
     },
 };

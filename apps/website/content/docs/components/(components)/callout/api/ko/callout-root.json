@@ -4,8 +4,8 @@
     "props": [
         {
             "name": "colorPalette",
-            "type": ["hint", "primary", "success", "warning", "danger", "contrast"],
-            "detailedType": "\"hint\" | \"primary\" | \"success\" | \"warning\" | \"danger\" | \"contrast\" | undefined",
+            "type": ["primary", "success", "warning", "danger", "hint", "contrast"],
+            "detailedType": "\"primary\" | \"success\" | \"warning\" | \"danger\" | \"hint\" | \"contrast\" | undefined",
             "required": false,
             "description": "Callout의 색상 팔레트. 테두리, 배경, 텍스트에 적용됩니다.",
             "defaultValue": "primary"

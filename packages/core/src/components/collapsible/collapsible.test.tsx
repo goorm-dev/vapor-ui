@@ -2,6 +2,8 @@ import { act, cleanup, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Collapsible } from '.';
 
 const CollapsibleTest = (props: Collapsible.Root.Props) => {
@@ -14,6 +16,34 @@ const CollapsibleTest = (props: Collapsible.Root.Props) => {
 };
 
 describe('<Collapsible />', () => {
+    describeConformance(
+        <Collapsible.Root defaultOpen>
+            <Collapsible.Trigger>Toggle</Collapsible.Trigger>
+            <Collapsible.Panel>Panel</Collapsible.Panel>
+        </Collapsible.Root>,
+        () => ({ refInstanceof: HTMLDivElement }),
+    );
+    describeConformance(<Collapsible.Trigger>Toggle</Collapsible.Trigger>, () => ({
+        refInstanceof: HTMLButtonElement,
+        render: (node) =>
+            render(
+                <Collapsible.Root defaultOpen>
+                    {node}
+                    <Collapsible.Panel>Panel</Collapsible.Panel>
+                </Collapsible.Root>,
+            ),
+    }));
+    describeConformance(<Collapsible.Panel keepMounted>Panel</Collapsible.Panel>, () => ({
+        refInstanceof: HTMLDivElement,
+        render: (node) =>
+            render(
+                <Collapsible.Root>
+                    <Collapsible.Trigger>Toggle</Collapsible.Trigger>
+                    {node}
+                </Collapsible.Root>,
+            ),
+    }));
+
     afterEach(cleanup);
 
     it('should have no a11y violations', async () => {

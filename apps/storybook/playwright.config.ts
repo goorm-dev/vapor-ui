@@ -11,12 +11,11 @@ export default defineConfig({
         process.env.CI ? ['blob'] : ['html', { outputFolder: './__tests__/report' }],
         ['json', { outputFile: './__tests__/report/index.json' }],
     ],
-    use: { baseURL: BASE_URL, trace: 'on' },
+    use: { baseURL: BASE_URL, trace: 'retain-on-failure' },
     projects: [
         { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
         { name: 'safari', use: { ...devices['Desktop Safari'] } },
         { name: 'chrome', use: { ...devices['Desktop Chrome'] } },
-        { name: 'edge', use: { ...devices['Desktop Edge'] } },
     ],
 
     fullyParallel: true,

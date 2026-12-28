@@ -2,7 +2,6 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { mergeProps } from '@base-ui/react';
 import type { ComponentRenderFn, HTMLProps } from '@base-ui/react/types';
-import clsx from 'clsx';
 
 export type StyleParams<State> =
     CSSProperties | ((state: State) => CSSProperties | undefined) | undefined;
@@ -37,8 +36,11 @@ export const mergeStatefulProps = <State>(
 
     const className =
         typeof externalClassName === 'function'
-            ? (state: State) => clsx(inputClassName, resolveClassName(externalClassName, state))
-            : clsx(inputClassName, externalClassName);
+            ? (state: State) =>
+                  [inputClassName, resolveClassName(externalClassName, state)]
+                      .filter(Boolean)
+                      .join(' ')
+            : [inputClassName, externalClassName].filter(Boolean).join(' ');
 
     const style =
         typeof externalStyle === 'function'

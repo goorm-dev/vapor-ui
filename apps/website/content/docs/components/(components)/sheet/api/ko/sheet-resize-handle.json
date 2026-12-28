@@ -41,6 +41,6 @@
         }
     ],
     "typeRefs": {
-        "Sheet.ResizeHandle.State": "{\n  side: \"bottom\" | \"left\" | \"right\" | \"top\";\n  disabled: boolean;\n}"
+        "Sheet.ResizeHandle.State": "{\n  side: \"top\" | \"right\" | \"bottom\" | \"left\";\n  disabled: boolean;\n}"
     }
 }

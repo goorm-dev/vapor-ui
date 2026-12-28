@@ -1,12 +1,122 @@
+import type { ReactElement } from 'react';
 import { useState } from 'react';
 
 import { cleanup, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
+import { describeConformance } from '~/test-utils/describe-conformance';
+
 import { Pagination } from '.';
 
 describe('<Pagination />', () => {
+    const inPagination = (node: ReactElement) =>
+        render(
+            <Pagination.Root totalPages={10} defaultPage={5}>
+                {node}
+            </Pagination.Root>,
+        );
+    const inItem = (node: ReactElement) =>
+        inPagination(<Pagination.ItemPrimitive>{node}</Pagination.ItemPrimitive>);
+
+    describe('conformance by part', () => {
+        // Pagination.Items renders no element of its own, only the generated items.
+
+        describe('Root', () => {
+            describeConformance(
+                <Pagination.Root totalPages={10} defaultPage={5}>
+                    <Pagination.Previous />
+                    <Pagination.Items />
+                    <Pagination.Next />
+                </Pagination.Root>,
+                () => ({ refInstanceof: HTMLElement }),
+            );
+        });
+
+        describe('RootPrimitive', () => {
+            describeConformance(
+                <Pagination.RootPrimitive totalPages={10} defaultPage={5}>
+                    <Pagination.ListPrimitive>
+                        <Pagination.Previous />
+                        <Pagination.Items />
+                        <Pagination.Next />
+                    </Pagination.ListPrimitive>
+                </Pagination.RootPrimitive>,
+                () => ({ refInstanceof: HTMLElement }),
+            );
+        });
+
+        describe('ListPrimitive', () => {
+            describeConformance(
+                <Pagination.ListPrimitive>
+                    <Pagination.Previous />
+                    <Pagination.Items />
+                    <Pagination.Next />
+                </Pagination.ListPrimitive>,
+                () => ({
+                    refInstanceof: HTMLOListElement,
+                    render: (node) =>
+                        render(
+                            <Pagination.RootPrimitive totalPages={10} defaultPage={5}>
+                                {node}
+                            </Pagination.RootPrimitive>,
+                        ),
+                }),
+            );
+        });
+
+        describe('ItemPrimitive', () => {
+            describeConformance(
+                <Pagination.ItemPrimitive>
+                    <Pagination.ButtonPrimitive page={5}>5</Pagination.ButtonPrimitive>
+                </Pagination.ItemPrimitive>,
+                () => ({ refInstanceof: HTMLLIElement, render: inPagination }),
+            );
+        });
+
+        describe('ButtonPrimitive', () => {
+            describeConformance(
+                <Pagination.ButtonPrimitive page={5}>5</Pagination.ButtonPrimitive>,
+                () => ({ refInstanceof: HTMLButtonElement, render: inItem }),
+            );
+        });
+
+        describe('PreviousPrimitive', () => {
+            describeConformance(<Pagination.PreviousPrimitive />, () => ({
+                refInstanceof: HTMLButtonElement,
+                render: inItem,
+            }));
+        });
+
+        describe('Previous', () => {
+            describeConformance(<Pagination.Previous />, () => ({
+                refInstanceof: HTMLButtonElement,
+                render: inPagination,
+            }));
+        });
+
+        describe('NextPrimitive', () => {
+            describeConformance(<Pagination.NextPrimitive />, () => ({
+                refInstanceof: HTMLButtonElement,
+                render: inItem,
+            }));
+        });
+
+        describe('Next', () => {
+            describeConformance(<Pagination.Next />, () => ({
+                refInstanceof: HTMLButtonElement,
+                render: inPagination,
+            }));
+        });
+
+        describe('EllipsisPrimitive', () => {
+            describeConformance(<Pagination.EllipsisPrimitive />, () => ({
+                refInstanceof: HTMLSpanElement,
+                render: inItem,
+            }));
+        });
+    });
+
     afterEach(cleanup);
 
     it('should have no accessibility violations', async () => {
