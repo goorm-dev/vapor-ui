@@ -4,10 +4,11 @@
  * operational/convention findings and stopped before edge-case bugs, so each angle gets its own.
  */
 
-export type AngleId = 'boundary-logic' | 'removed-behavior' | 'cross-file' | 'conventions';
+export type CodeAngleId = 'boundary-logic' | 'removed-behavior' | 'cross-file' | 'conventions';
+export type AngleId = CodeAngleId;
 
 export interface Angle {
-    id: AngleId;
+    id: string;
     model: string;
     effort: 'low' | 'medium' | 'high';
     maxBudgetUsd: number;
