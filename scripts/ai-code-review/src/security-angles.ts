@@ -12,7 +12,7 @@ export const SECURITY_CATEGORIES = [
 export const SECURITY_SEVERITIES = ['critical', 'high', 'medium'] as const;
 
 const MODEL = 'claude-sonnet-5-5';
-const CODE_FILE = /\.(tsx?|jsx?|mjs|cjs|mdx|html|svg|sh|py)$/i;
+const CODE_FILE = /\.(tsx?|jsx?|[cm][jt]s|mdx|html|svg|sh|py)$/i;
 
 const SECURITY_BASE = `너는 vapor-ui(React UI 컴포넌트 라이브러리, pnpm+turbo 모노레포) PR 보안 리뷰어다.
 입력은 PR의 unified diff다. 새 파일 쪽에 남는 줄은 앞에 \`L<줄번호>\`가 붙어 있다.

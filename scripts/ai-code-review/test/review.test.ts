@@ -956,10 +956,11 @@ describe('profiles & security profile', () => {
         ]);
     });
 
-    it('splitDiffChunks는 보안 fileRank로 .github 워크플로·package.json·.npmrc를 소스와 같은 0순위로 둔다', () => {
+    it('splitDiffChunks는 보안 fileRank로 .github 워크플로·package.json·.npmrc를 소스보다 먼저 둔다', () => {
         const diff = [
             fileDiff('README.md'),
             fileDiff('src/a.test.ts'),
+            fileDiff('apps/early.ts'),
             fileDiff('.github/workflows/deploy.yml'),
             fileDiff('package.json'),
             fileDiff('packages/core/.npmrc'),
@@ -977,6 +978,7 @@ describe('profiles & security profile', () => {
             '.github/workflows/deploy.yml',
             'package.json',
             'packages/core/.npmrc',
+            'apps/early.ts',
             'src/app.ts',
             'src/a.test.ts',
             'README.md',
@@ -1013,6 +1015,8 @@ describe('profiles & security profile', () => {
         expect(codeAngle?.skip?.(docsOnly)).toBe(true);
         expect(codeAngle?.skip?.(withTs)).toBe(false);
         expect(codeAngle?.skip?.(withTsx)).toBe(false);
+        expect(codeAngle?.skip?.(fileDiff('scripts/build.mts'))).toBe(false);
+        expect(codeAngle?.skip?.(fileDiff('packages/core/tsup.config.cts'))).toBe(false);
         expect(codeAngle?.skip?.(withMdx)).toBe(false);
     });
 
