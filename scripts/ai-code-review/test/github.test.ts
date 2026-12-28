@@ -510,4 +510,20 @@ describe('post', () => {
 
         expect(github.posts()).toHaveLength(0);
     });
+
+    it('봇의 직전 리뷰 본문에서 head와 관점 실패를 읽어 같은 head의 재실행을 건너뛴다', async () => {
+        const sha = 'a'.repeat(40);
+        const body = `## AI 코드 리뷰\n\nhead ${sha}`;
+        const run = async (reviews: { author: string; body: string }[]) => {
+            const github = await mockGitHub({ reviews });
+            await post({ findings: [located({})], notes: [] }, { ...prTarget, sha }, github.api);
+            return github.posts().length;
+        };
+
+        expect(await run([{ author: 'vapor-ui', body }])).toBe(0);
+        expect(await run([{ author: 'someone', body }])).toBe(1);
+        expect(
+            await run([{ author: 'vapor-ui', body: `${body}\n\n> 일부 관점(bugs)의 리뷰가 실패` }]),
+        ).toBe(1);
+    });
 });

@@ -1,10 +1,13 @@
 import {
     DEFAULT_FORMAT,
     type Existing,
+    PARTIAL_NOTE,
     type ReviewFormat,
     type ReviewPayload,
     type ReviewResult,
+    emptyExisting,
     normalizeActorLogin,
+    parseHead,
     parseMarkers,
     parseNotesHash,
     planReview,
@@ -85,7 +88,7 @@ export async function fetchExisting(
     format: ReviewFormat = DEFAULT_FORMAT,
 ): Promise<Existing> {
     const [owner, name] = repo.split('/');
-    const existing: Existing = { viewer: '', threads: [], bodyItems: [], lastNotesHash: null };
+    const existing = emptyExisting();
     const cursor = { threads: null as string | null, reviews: null as string | null };
     let withThreads = true;
     let withReviews = true;
@@ -138,6 +141,8 @@ export async function fetchExisting(
                 }
                 if (belongsToProfile(body, format)) {
                     existing.lastNotesHash = parseNotesHash(body, format.notesMarker);
+                    existing.reviewedHead = parseHead(body);
+                    existing.partial = body.includes(`> ${PARTIAL_NOTE}`);
                 }
             }
             withReviews = reviews.pageInfo.hasNextPage;
@@ -168,7 +173,7 @@ export async function post(
     const existing = await fetchExisting(target, api, format);
     const payload = planReview(result, existing, target, format);
     if (!payload) {
-        console.error('Nothing new to post.');
+        console.error(`Nothing new to post (${result.findings.length} findings not posted).`);
         return;
     }
     let response = await createReview(target, api, payload);

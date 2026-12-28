@@ -9,12 +9,14 @@ import { post } from './github';
 import { type ReviewProfile, parseProfile } from './profiles';
 import {
     type Finding,
+    PARTIAL_NOTE,
     type ReviewResult,
     SIDES,
     changedFiles,
     chunkPrompt,
     classifyLocations,
     createGuideReader,
+    emptyExisting,
     formatGuides,
     guideFiles,
     includeSkippedNote,
@@ -287,7 +289,7 @@ async function reviewDiff(
         skippedNote(skipped),
         includeSkippedNote(guideReader.skipped()),
         failedNames.length
-            ? `일부 관점(${failedNames.join(', ')})의 리뷰가 실패해 결과에서 빠졌습니다.`
+            ? `${PARTIAL_NOTE}${failedNames.join(', ')})의 리뷰가 실패해 결과에서 빠졌습니다.`
             : '',
         dropped ? `위치를 확인할 수 없는 지적 ${dropped}건 제외.` : '',
     ].filter(Boolean);
@@ -337,9 +339,12 @@ async function main() {
             throw new Error(USAGE);
         const result = JSON.parse(readFileSync(input, 'utf8')) as ReviewResult;
         if (values['dry-run']) {
-            const empty = { viewer: '', threads: [], bodyItems: [], lastNotesHash: null };
             process.stdout.write(
-                JSON.stringify(planReview(result, empty, { repo, sha }, profile), null, 2),
+                JSON.stringify(
+                    planReview(result, emptyExisting(), { repo, sha }, profile),
+                    null,
+                    2,
+                ),
             );
             return;
         }

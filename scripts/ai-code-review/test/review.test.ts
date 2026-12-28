@@ -13,6 +13,7 @@ import {
     chunkPrompt,
     classifyLocations,
     createGuideReader,
+    emptyExisting,
     expandRootGuide,
     fingerprint,
     formatGuides,
@@ -489,10 +490,8 @@ describe('classifyLocations', () => {
 });
 
 const existing = (overrides: Partial<Existing> = {}): Existing => ({
+    ...emptyExisting(),
     viewer: 'vapor-ui',
-    threads: [],
-    bodyItems: [],
-    lastNotesHash: null,
     ...overrides,
 });
 
@@ -1569,5 +1568,23 @@ describe('expandRootGuide & includeSkippedNote', () => {
         }));
         expect(includeSkippedNote(many)).toContain('가이드 `@include` 12건 생략:');
         expect(includeSkippedNote(many)).toContain(' 외 2개.');
+    });
+});
+
+describe('planReview 재실행', () => {
+    const [first, next] = ['a'.repeat(40), 'b'.repeat(40)];
+    const plan = (prior: Partial<Existing>, sha: string) =>
+        planReview({ findings: [located({})], notes: [] }, existing(prior), { ...target, sha });
+
+    it('이미 다 리뷰한 head에는 새 지적이 나와도 올리지 않는다', () => {
+        expect(plan({ reviewedHead: first }, first)).toBeNull();
+    });
+
+    it('직전 리뷰에서 일부 관점이 실패했으면 같은 head에도 올린다', () => {
+        expect(plan({ reviewedHead: first, partial: true }, first)?.comments).toHaveLength(1);
+    });
+
+    it('새 head에는 nit도 스레드로 올린다', () => {
+        expect(plan({ reviewedHead: first }, next)?.comments).toHaveLength(1);
     });
 });
