@@ -24,6 +24,7 @@ interface Thread {
     line: number | null;
     originalLine: number;
     isResolved: boolean;
+    isOutdated: boolean;
     author: string;
     body: string;
 }
@@ -125,12 +126,30 @@ const thread = (overrides: Partial<Thread>): Thread => ({
     line: 10,
     originalLine: 10,
     isResolved: false,
+    isOutdated: false,
     author: 'vapor-ui',
     body: markerOf('a.ts', 10),
     ...overrides,
 });
 
 describe('post', () => {
+    it.each([
+        { isResolved: false, isOutdated: false, posted: 0 },
+        { isResolved: false, isOutdated: true, posted: 0 },
+        { isResolved: true, isOutdated: false, posted: 0 },
+        { isResolved: true, isOutdated: true, posted: 1 },
+    ])(
+        '해결된 뒤 코드가 바뀐 스레드의 지적만 다시 올린다 (해결=$isResolved, outdated=$isOutdated)',
+        async ({ posted, ...state }) => {
+            const github = await mockGitHub({ threadPages: [[thread(state)]] });
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+
+            await post({ findings: [located({})], notes: [] }, prTarget, github.api);
+
+            expect(github.posts()).toHaveLength(posted);
+        },
+    );
+
     beforeEach(() => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
     });
