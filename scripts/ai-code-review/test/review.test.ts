@@ -1016,6 +1016,8 @@ describe('profiles & security profile', () => {
         expect(codeAngle?.skip?.(withTs)).toBe(false);
         expect(codeAngle?.skip?.(withTsx)).toBe(false);
         expect(codeAngle?.skip?.(fileDiff('scripts/build.mts'))).toBe(false);
+        const deleted = ['--- a/src/auth guard.ts\t', '+++ /dev/null', '@@ -1 +0,0 @@', '-x'];
+        expect(codeAngle?.skip?.(deleted.join('\n'))).toBe(false);
         expect(codeAngle?.skip?.(fileDiff('packages/core/tsup.config.cts'))).toBe(false);
         expect(codeAngle?.skip?.(withMdx)).toBe(false);
     });
