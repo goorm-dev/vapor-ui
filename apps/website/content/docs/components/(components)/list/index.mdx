@@ -1,0 +1,128 @@
+---
+title: 'List'
+site_name: 'List - Vapor Core'
+description: 'List는 관련 있는 항목을 구분선으로 나누어 세로로 나열하는 정적 컨테이너입니다.'
+---
+
+<Demo file="components/(components)/list/demos/default-list.tsx" />
+
+`List`는 항목을 보여주기만 하는 정적 컨테이너입니다. 선택, 활성, 비활성 같은 상태를 갖지 않고, 시각 옵션 prop도 없습니다. 모양은 `$css`나 `className`으로 바꾸고, 바깥 테두리가 필요하면 `Card.Root`로 감쌉니다.
+
+## Examples
+
+---
+
+### Ordered List
+
+순서가 의미 있는 목록은 `render`로 `<ol>`을 렌더합니다.
+
+<Demo file="components/(components)/list/demos/list-ordered.tsx" />
+
+### With Card
+
+`List`에는 바깥 테두리, 라운드, 배경이 없습니다. 상자 모양이 필요하면 `Card.Root` 안에 넣습니다. 마지막 항목에는 구분선이 없어서 카드 테두리와 겹치지 않습니다.
+
+<Demo file="components/(components)/list/demos/list-card.tsx" />
+
+### Item Content
+
+`List.Item` 안에는 텍스트, 링크, 버튼을 자유롭게 조합합니다. 항목 자체는 클릭 대상이 아니므로, 동작은 항목 안의 링크나 버튼에 둡니다.
+
+<Demo file="components/(components)/list/demos/list-content.tsx" />
+
+## Accessibility
+
+---
+
+`List.Root`는 기본으로 `role="list"`를 붙입니다. Safari VoiceOver는 `list-style: none`인 목록을 목록으로 읽지 않는데, 명시한 `role`이 있으면 목록 시맨틱을 유지합니다. 목록으로 읽히지 않아야 하는 특별한 경우에만 `role`을 덮어씁니다.
+
+`List.Item`에 `onClick`을 주지 마세요. `<li>`는 키보드로 초점을 받지 못하고, 보조기술도 누를 수 있는 요소로 알리지 않습니다. 항목 안에 `<a>`나 `Button`을 두세요.
+
+## Migration
+
+---
+
+`@goorm-dev/vapor-components`의 `ListGroup`(reactstrap)에서 옮길 때는 아래 표를 따릅니다.
+
+| 이전                                        | 이후                                                                                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `ListGroup`                                 | `List.Root`                                                                                              |
+| `ListGroupItem`                             | `List.Item`                                                                                              |
+| `tag`                                       | `render`                                                                                                 |
+| `innerRef`                                  | `ref`                                                                                                    |
+| `ListGroupItemHeading`, `ListGroupItemText` | `List.Item` 안에 `Text` 조합                                                                             |
+| `action`, `href`                            | `List.Item` 안에 `<a>`나 `Button` 조합                                                                   |
+| `active`, `disabled`                        | 선택 UI는 `Menu` `Select` `RadioGroup` `NavigationMenu`, 개별 동작은 내부 `Button`의 `disabled`나 `$css` |
+| `flush`                                     | 삭제. 기본 모양이 `flush`와 같습니다                                                                     |
+| `horizontal`                                | 삭제. 가로 배치는 `HStack`이나 `Flex`를 씁니다                                                           |
+| `color`, `cssModule`                        | 삭제. 색은 `$css`나 `className`으로 지정합니다                                                           |
+
+### 링크로 감싼 항목
+
+`<a>`로 `ListGroupItem`을 감싸면 `<ul>` 바로 아래에 `<a>`가 놓입니다. `<ul>`의 자식은 `<li>`만 될 수 있어 잘못된 HTML입니다. 링크는 `List.Item` 안에 넣습니다.
+
+```tsx
+// Before: <ul> > <a> > <li>
+<ListGroup>
+    <a href="/projects">
+        <ListGroupItem>Projects</ListGroupItem>
+    </a>
+</ListGroup>
+
+// After: <ul> > <li> > <a>
+<List.Root>
+    <List.Item>
+        <a href="/projects">Projects</a>
+    </List.Item>
+</List.Root>
+```
+
+### 클릭 가능한 항목
+
+`ListGroupItem`에 `onClick`을 주면 마우스로만 누를 수 있습니다. 동작은 항목 안의 `Button`으로 옮깁니다. 여러 항목 중 하나를 고르는 UI라면 `List` 대신 `Menu`, `Select`, `RadioGroup`을 씁니다.
+
+```tsx
+// Before
+<ListGroup>
+    <ListGroupItem onClick={() => open(file)}>report.pdf</ListGroupItem>
+</ListGroup>
+
+// After
+<List.Root>
+    <List.Item>
+        <Button variant="ghost" colorPalette="secondary" onClick={() => open(file)}>
+            report.pdf
+        </Button>
+    </List.Item>
+</List.Root>
+```
+
+### 테두리가 있는 목록
+
+`ListGroup`의 기본 모양(바깥 테두리와 라운드)이 필요하면 `Card.Root`로 감쌉니다.
+
+```tsx
+// Before
+<ListGroup>
+    <ListGroupItem>Item</ListGroupItem>
+</ListGroup>
+
+// After
+<Card.Root>
+    <List.Root>
+        <List.Item>Item</List.Item>
+    </List.Root>
+</Card.Root>
+```
+
+## Props Table
+
+---
+
+### List.Root
+
+<ComponentPropsTable componentName="list-root" />
+
+### List.Item
+
+<ComponentPropsTable componentName="list-item" />
