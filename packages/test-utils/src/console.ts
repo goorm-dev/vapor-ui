@@ -1,4 +1,4 @@
-import { format } from 'node:util';
+import { format } from '@vitest/utils/display';
 import { beforeEach } from 'vitest';
 
 type ConsoleLevel = 'error' | 'warn';

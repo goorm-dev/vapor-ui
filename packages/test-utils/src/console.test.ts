@@ -97,6 +97,14 @@ describe('console guard', () => {
         onTestFinished(() => console.warn('cleanup'));
     });
 
+    it('matches the message with printf directives filled in', () => {
+        const { calls } = expectConsoleWarn('styled value 100%');
+
+        console.warn('%cstyled %s 100%%', 'color: red', 'value');
+
+        expect(calls).toHaveLength(1);
+    });
+
     it('collects every call a global RegExp matches', () => {
         const { calls } = expectConsoleError(/code \d+/g);
 
