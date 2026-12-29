@@ -45,6 +45,8 @@ const replaceFileName = (name: string, ext: string) => {
     return `${name.replace(/\.css$/, '.css.vanilla')}.${ext}`;
 };
 
+const withoutTestGlobals = { compilerOptions: { types: ['node'] } };
+
 export default defineConfig([
     // ESM Build
     bundle({
@@ -91,7 +93,7 @@ export default defineConfig([
     bundle({
         input: inputs,
         resolve,
-        plugins: [depsExternal(), dts()],
+        plugins: [depsExternal(), dts(withoutTestGlobals)],
         output: {
             entryFileNames: ({ name }) => replaceFileName(name, 'mts'),
         },
@@ -100,7 +102,7 @@ export default defineConfig([
     bundle({
         input: inputs,
         resolve,
-        plugins: [depsExternal(), dts()],
+        plugins: [depsExternal(), dts(withoutTestGlobals)],
         output: {
             entryFileNames: ({ name }) => replaceFileName(name, 'cts'),
         },

@@ -16,6 +16,8 @@ const resolve = {
     extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
 };
 
+const withoutTestGlobals = { compilerOptions: { types: ['node'] } };
+
 export default defineConfig([
     // ESM Build
     bundle({
@@ -49,7 +51,7 @@ export default defineConfig([
     bundle({
         input: inputs,
         resolve,
-        plugins: [depsExternal(), dts()],
+        plugins: [depsExternal(), dts(withoutTestGlobals)],
         output: {
             entryFileNames: '[name].mts',
         },
@@ -58,7 +60,7 @@ export default defineConfig([
     bundle({
         input: inputs,
         resolve,
-        plugins: [depsExternal(), dts()],
+        plugins: [depsExternal(), dts(withoutTestGlobals)],
         output: {
             entryFileNames: '[name].cts',
         },
