@@ -1,7 +1,7 @@
 import '@vapor-ui/core/styles.css';
 
 import { render } from 'vitest-browser-react';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { AvatarGroup } from '.';
 
@@ -20,6 +20,8 @@ const renderGroup = (props: Partial<AvatarGroup.Root.Props> = {}, names = NAMES)
 
 const itemOf = (name: string) => page.getByRole('img', { name }).element() as HTMLElement;
 const rectOf = (name: string) => itemOf(name).getBoundingClientRect();
+const overflowOf = (count: number) =>
+    page.getByRole('button', { name: `+${count}, 외 ${count}명` }).element() as HTMLElement;
 
 describe('AvatarGroup layout', () => {
     it.each([
@@ -70,7 +72,7 @@ describe('AvatarGroup layout', () => {
             const separator = 2;
 
             expect(text.left).toBeGreaterThanOrEqual(rectOf('사용자 3').right + separator);
-            expect(text.right).toBeLessThanOrEqual(rectOf('+12, 외 12명').right);
+            expect(text.right).toBeLessThanOrEqual(overflowOf(12).getBoundingClientRect().right);
         },
     );
 
@@ -80,5 +82,41 @@ describe('AvatarGroup layout', () => {
         for (const name of NAMES) {
             expect(getComputedStyle(itemOf(name)).borderRadius).toBe('8px');
         }
+    });
+
+    it('raises "+N" above the last avatar while it has keyboard focus', async () => {
+        await renderGroup({ max: 3 });
+        const overflow = overflowOf(2);
+        const { left, top, height } = overflow.getBoundingClientRect();
+        const isOnTop = () =>
+            overflow.contains(document.elementFromPoint(left + 2, top + height / 2));
+
+        expect(isOnTop()).toBe(false);
+
+        await userEvent.tab();
+
+        expect(document.activeElement).toBe(overflow);
+        expect(getComputedStyle(overflow).outlineStyle).toBe('solid');
+        expect(isOnTop()).toBe(true);
+    });
+
+    it('keeps the name list on screen when the group sits at the left edge', async () => {
+        await render(
+            <div style={{ position: 'absolute', left: 0, top: 0 }}>
+                <AvatarGroup.Root size="sm" max={1} aria-label="참여자">
+                    {NAMES.map((name) => (
+                        <AvatarGroup.Item key={name} alt={name} />
+                    ))}
+                </AvatarGroup.Root>
+            </div>,
+        );
+
+        await userEvent.click(page.getByRole('button', { name: '+4, 외 4명' }));
+        const dialog = page.getByRole('dialog');
+        await expect.element(dialog).toBeVisible();
+
+        await expect
+            .poll(() => dialog.element().getBoundingClientRect().left)
+            .toBeGreaterThanOrEqual(0);
     });
 });

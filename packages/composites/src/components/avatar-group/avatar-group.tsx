@@ -1,19 +1,16 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Children, createContext, isValidElement, useContext } from 'react';
 
-import { Avatar, Box } from '@vapor-ui/core';
+import { Avatar, Box, Popover, Text, VStack } from '@vapor-ui/core';
 
 type AvatarProps = Avatar.Root.Props;
 type Size = NonNullable<AvatarProps['size']>;
 type Shape = NonNullable<AvatarProps['shape']>;
 
-interface AvatarGroupItemContextValue {
-    size: Size;
-    shape: Shape;
-    zIndex: number;
-}
+type AvatarGroupItemContextValue =
+    { display: 'avatar'; size: Size; shape: Shape; zIndex: number } | { display: 'name' };
 
 const AvatarGroupItemContext = createContext<AvatarGroupItemContextValue | undefined>(undefined);
 
@@ -41,6 +38,11 @@ const OVERFLOW_PADDING = {
 // Drawn outside the box, so neither the avatar size nor the overlap changes.
 const SEPARATOR = '0 0 0 2px var(--vapor-color-background-canvas-base)';
 
+const FOCUS_OUTLINE = {
+    outline: { _focusVisible: '2px solid var(--vapor-color-interaction-border-focus)' },
+    outlineOffset: { _focusVisible: '2px' },
+} as const;
+
 const getVisibleCount = (total: number, max: number | undefined) => {
     if (max === undefined || Number.isNaN(max)) return total;
 
@@ -63,7 +65,7 @@ export const AvatarGroupRoot = ({
 }: AvatarGroupRoot.Props) => {
     const items = Children.toArray(children).filter(isValidElement);
     const visibleItems = items.slice(0, getVisibleCount(items.length, max));
-    const hiddenCount = items.length - visibleItems.length;
+    const hiddenItems = items.slice(visibleItems.length);
 
     return (
         <Box
@@ -74,12 +76,24 @@ export const AvatarGroupRoot = ({
             {visibleItems.map((item, index) => (
                 <AvatarGroupItemContext.Provider
                     key={item.key}
-                    value={{ size, shape, zIndex: visibleItems.length - index }}
+                    value={{
+                        display: 'avatar',
+                        size,
+                        shape,
+                        zIndex: visibleItems.length - index,
+                    }}
                 >
                     {item}
                 </AvatarGroupItemContext.Provider>
             ))}
-            {hiddenCount > 0 && <Overflow count={hiddenCount} size={size} shape={shape} />}
+            {hiddenItems.length > 0 && (
+                <Overflow
+                    items={hiddenItems}
+                    size={size}
+                    shape={shape}
+                    focusedZIndex={visibleItems.length + 1}
+                />
+            )}
         </Box>
     );
 };
@@ -87,6 +101,7 @@ export const AvatarGroupRoot = ({
 export interface AvatarGroupRootProps {
     /**
      * 표시할 아바타의 최대 개수를 지정한다. 넘는 아바타는 숨기고 남은 수를 "+N"으로 표시한다.
+     * "+N"을 누르면 숨은 사람의 이름 목록이 열린다.
      * 지정하지 않으면 모두 표시한다. 1보다 작으면 1로, 소수는 내림한 값으로 처리한다.
      * `AvatarGroup.Item`을 `AvatarGroup.Root`의 직접 자식으로 두어야 개수를 정확히 센다.
      * @example
@@ -131,7 +146,17 @@ export namespace AvatarGroupRoot {
 /* -----------------------------------------------------------------------------------------------*/
 
 export const AvatarGroupItem = ({ src, alt }: AvatarGroupItem.Props) => {
-    const { size, shape, zIndex } = useAvatarGroupItemContext();
+    const context = useAvatarGroupItemContext();
+
+    if (context.display === 'name') {
+        return (
+            <Text render={<li />} typography="body2">
+                {alt}
+            </Text>
+        );
+    }
+
+    const { size, shape, zIndex } = context;
 
     return (
         <Avatar.Root
@@ -170,37 +195,84 @@ export namespace AvatarGroupItem {
 /* -----------------------------------------------------------------------------------------------*/
 
 interface OverflowProps {
-    count: number;
+    items: ReactElement[];
     size: Size;
     shape: Shape;
+    focusedZIndex: number;
 }
 
-const Overflow = ({ count, size, shape }: OverflowProps) => (
-    <Avatar.Root
-        role="img"
-        // Voice control matches the visible "+N", so the name has to include it.
-        aria-label={`+${count}, 외 ${count}명`}
-        size={size}
-        shape={shape}
-        $css={{
-            width: 'auto',
-            minWidth: DIMENSION[size],
-            // A wide "+N" would turn Avatar's 50% radius into an ellipse.
-            borderRadius: shape === 'circle' ? '9999px' : undefined,
-            marginInlineStart: OVERLAP[size],
-            boxShadow: SEPARATOR,
-        }}
-    >
-        <Avatar.FallbackPrimitive
-            $css={{
-                position: 'static',
-                flex: 1,
-                backgroundColor: '$basic-gray-300',
-                color: '$fg-normal-200',
-                ...OVERFLOW_PADDING[size],
-            }}
-        >
-            +{count}
-        </Avatar.FallbackPrimitive>
-    </Avatar.Root>
-);
+const Overflow = ({ items, size, shape, focusedZIndex }: OverflowProps) => {
+    const label = `외 ${items.length}명`;
+
+    return (
+        <Popover.Root>
+            <Popover.Trigger
+                // Voice control matches the visible "+N", so the name has to include it.
+                aria-label={`+${items.length}, ${label}`}
+                render={
+                    <Avatar.Root
+                        render={<button type="button" />}
+                        size={size}
+                        shape={shape}
+                        $css={{
+                            cursor: 'pointer',
+                            width: 'auto',
+                            minWidth: DIMENSION[size],
+                            // A wide "+N" would turn Avatar's 50% radius into an ellipse.
+                            borderRadius: shape === 'circle' ? '9999px' : undefined,
+                            marginInlineStart: OVERLAP[size],
+                            boxShadow: SEPARATOR,
+                            fontFamily: 'inherit',
+                            // The last avatar would cover the focus outline.
+                            zIndex: { _focusVisible: focusedZIndex },
+                            ...FOCUS_OUTLINE,
+                        }}
+                    >
+                        <Avatar.FallbackPrimitive
+                            $css={{
+                                position: 'static',
+                                flex: 1,
+                                backgroundColor: '$basic-gray-300',
+                                color: '$fg-normal-200',
+                                ...OVERFLOW_PADDING[size],
+                            }}
+                        >
+                            +{items.length}
+                        </Avatar.FallbackPrimitive>
+                    </Avatar.Root>
+                }
+            />
+
+            <Popover.Popup
+                aria-label={label}
+                // Popover keeps its alignment by default, which cuts the list off at the screen edge.
+                positionerElement={
+                    <Popover.PositionerPrimitive collisionAvoidance={{ align: 'shift' }} />
+                }
+            >
+                <VStack
+                    render={<ul />}
+                    // Safari drops the list role when list-style is none.
+                    role="list"
+                    // Lets keyboard users scroll a long list in browsers that don't focus scrollers.
+                    tabIndex={0}
+                    $css={{
+                        gap: '$050',
+                        maxHeight: '15rem',
+                        margin: '$000',
+                        padding: '$000',
+                        overflowY: 'auto',
+                        listStyle: 'none',
+                        ...FOCUS_OUTLINE,
+                    }}
+                >
+                    {items.map((item) => (
+                        <AvatarGroupItemContext.Provider key={item.key} value={{ display: 'name' }}>
+                            {item}
+                        </AvatarGroupItemContext.Provider>
+                    ))}
+                </VStack>
+            </Popover.Popup>
+        </Popover.Root>
+    );
+};
