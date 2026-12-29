@@ -5,6 +5,12 @@ description: 'eslint-plugin-vapor 패키지의 릴리즈 노트입니다.'
 
 # eslint-plugin-vapor
 
+## 1.2.0
+
+### Eslint Plugin Vapor
+
+- add `vapor/no-deprecated-style-props` rule that reports deprecated flat style props on Vapor UI components ([#896](https://github.com/goorm-dev/vapor-ui/pull/896)) - Thanks [@MaxLee-dev](https://github.com/MaxLee-dev)!
+
 ## 1.1.1
 
 ### Typography
