@@ -29,6 +29,9 @@ const useAvatarGroupItemContext = () => {
 
 const OVERLAP = { sm: '-$075', md: '-$075', lg: '-$100', xl: '-$150' } as const;
 
+// Drawn outside the box, so neither the avatar size nor the overlap changes.
+const SEPARATOR = '0 0 0 2px var(--vapor-color-background-canvas-base)';
+
 /* -----------------------------------------------------------------------------------------------*/
 
 export const AvatarGroupRoot = ({
@@ -113,6 +116,7 @@ export const AvatarGroupItem = ({ src, alt }: AvatarGroupItem.Props) => {
             shape={shape}
             $css={{
                 zIndex,
+                boxShadow: SEPARATOR,
                 marginInlineStart: { default: OVERLAP[size], _firstChild: '$000' },
             }}
         />

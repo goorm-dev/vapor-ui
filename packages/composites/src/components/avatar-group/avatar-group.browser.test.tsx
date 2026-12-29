@@ -48,6 +48,16 @@ describe('AvatarGroup layout', () => {
         }
     });
 
+    it('separates avatars with a 2px ring in the background color', async () => {
+        await renderGroup();
+
+        for (const name of NAMES) {
+            expect(getComputedStyle(itemOf(name)).boxShadow).toBe(
+                'rgb(255, 255, 255) 0px 0px 0px 2px',
+            );
+        }
+    });
+
     it('applies the shape to every avatar', async () => {
         await renderGroup({ shape: 'square' });
 
