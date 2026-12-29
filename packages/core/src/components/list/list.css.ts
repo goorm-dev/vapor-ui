@@ -15,8 +15,10 @@ export const item = componentStyle([
     typography({ style: 'body2' }),
     foregrounds({ color: 'normal' }),
     {
+        alignContent: 'center',
         paddingBlock: vars.size.space[100],
         paddingInline: vars.size.space[200],
+        minHeight: vars.size.dimension[500],
 
         selectors: {
             // The last item has no divider, so a List inside Card.Root does not double the card border.
