@@ -24,6 +24,8 @@ const PAGE_FOR_COMPONENT: Record<string, string | null> = {
     'radio-group': 'radio',
     // No page yet.
     'alert-dialog': null,
+    // Building block for TextInput and composites, kept off the docs site.
+    input: null,
     // Documented under /theme, which has no props tables.
     'theme-provider': null,
 };
