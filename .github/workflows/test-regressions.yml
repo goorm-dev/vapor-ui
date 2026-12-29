@@ -48,6 +48,8 @@ jobs:
 
             - name: Install Dependencies
               uses: ./.github/composite/install
+              with:
+                  cache: 'false'
 
             - name: Build Storybook
               run: pnpm build:storybook

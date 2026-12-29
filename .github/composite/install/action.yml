@@ -1,6 +1,11 @@
 name: 'Install'
 description: 'Sets up Node.js and runs install'
 
+inputs:
+    cache:
+        description: "Set to 'false' in container jobs. They cannot reuse the pnpm cache of the runner jobs, so they only pay for saving their own."
+        default: 'true'
+
 runs:
     using: composite
     steps:
@@ -12,7 +17,7 @@ runs:
           uses: actions/setup-node@v4
           with:
               node-version-file: '.nvmrc'
-              cache: 'pnpm'
+              cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
 
         - name: Install Dependencies
           shell: bash
