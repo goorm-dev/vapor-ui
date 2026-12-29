@@ -11,6 +11,7 @@ export default {
     argTypes: {
         size: { control: 'inline-radio', options: ['sm', 'md', 'lg', 'xl'] },
         shape: { control: 'inline-radio', options: ['circle', 'square'] },
+        max: { control: 'number' },
     },
 } as Meta<typeof AvatarGroup.Root>;
 
@@ -31,12 +32,16 @@ const PEOPLE = [
 ];
 const DARK_PEOPLE = PEOPLE.map(({ alt }) => ({ alt, src: photo('#2b2f38', '#4a505c') }));
 const NO_PHOTO_PEOPLE = PEOPLE.map(({ alt }) => ({ alt }));
+const MANY_PEOPLE = Array.from({ length: 15 }, (_, index) => ({
+    ...PEOPLE[index % PEOPLE.length],
+    alt: `사용자 ${index + 1}`,
+}));
 
 const renderItems = (people: AvatarGroup.Item.Props[]) =>
     people.map((person) => <AvatarGroup.Item key={person.alt} {...person} />);
 
 export const Default: Story = {
-    args: { 'aria-label': '프로젝트 참여자' },
+    args: { 'aria-label': '프로젝트 참여자', max: 3 },
     render: (args) => <AvatarGroup.Root {...args}>{renderItems(PEOPLE)}</AvatarGroup.Root>,
 };
 
@@ -78,6 +83,33 @@ export const TestBed: Story = {
                     </AvatarGroup.Root>
                 ))}
             </Section>
+            <Section title="max 3, 5명">
+                {SIZES.map((size) => (
+                    <AvatarGroup.Root key={size} size={size} max={3} aria-label={`참여자 ${size}`}>
+                        {renderItems(PEOPLE)}
+                    </AvatarGroup.Root>
+                ))}
+            </Section>
+            <Section title="max 3, 15명">
+                {SIZES.map((size) => (
+                    <AvatarGroup.Root key={size} size={size} max={3} aria-label={`참여자 ${size}`}>
+                        {renderItems(MANY_PEOPLE)}
+                    </AvatarGroup.Root>
+                ))}
+            </Section>
+            <Section title="사각, max 3">
+                {SIZES.map((size) => (
+                    <AvatarGroup.Root
+                        key={size}
+                        size={size}
+                        shape="square"
+                        max={3}
+                        aria-label={`조직 ${size}`}
+                    >
+                        {renderItems(PEOPLE)}
+                    </AvatarGroup.Root>
+                ))}
+            </Section>
             <Section title="어두운 사진">
                 <AvatarGroup.Root size="xl" aria-label="참여자">
                     {renderItems(DARK_PEOPLE)}
@@ -85,7 +117,7 @@ export const TestBed: Story = {
             </Section>
             <VStack $css={{ padding: '$300', backgroundColor: '$basic-gray-200' }}>
                 <Section title="회색 배경">
-                    <AvatarGroup.Root size="xl" aria-label="참여자">
+                    <AvatarGroup.Root size="xl" max={3} aria-label="참여자">
                         {renderItems(PEOPLE)}
                     </AvatarGroup.Root>
                 </Section>

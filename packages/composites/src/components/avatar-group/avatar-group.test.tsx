@@ -48,6 +48,43 @@ describe('AvatarGroup', () => {
         expect(getNames()).toEqual(['김하늘']);
     });
 
+    describe('max', () => {
+        it('shows everyone when max is not set', () => {
+            renderGroup();
+
+            expect(screen.queryByText(/^\+/)).not.toBeInTheDocument();
+        });
+
+        it('hides the rest behind "+N"', () => {
+            renderGroup({ max: 3 });
+
+            expect(getNames()).toEqual(['김하늘', '이바다', '박구름', '+2, 외 2명']);
+            expect(screen.getByText('+2')).toBeInTheDocument();
+        });
+
+        it.each([5, 6, Infinity, NaN])('shows everyone when max is %s for 5 people', (max) => {
+            renderGroup({ max });
+
+            expect(getNames()).toEqual(NAMES);
+        });
+
+        it.each([
+            { max: 0, expected: ['김하늘', '+4, 외 4명'] },
+            { max: -2, expected: ['김하늘', '+4, 외 4명'] },
+            { max: 2.7, expected: ['김하늘', '이바다', '+3, 외 3명'] },
+        ])('treats max $max as a whole number of at least 1', ({ max, expected }) => {
+            renderGroup({ max });
+
+            expect(getNames()).toEqual(expected);
+        });
+
+        it('has no accessibility violations', async () => {
+            const { container } = renderGroup({ max: 3 });
+
+            expect(await axe(container)).toHaveNoViolations();
+        });
+    });
+
     it('throws when an item is rendered outside the group', () => {
         expect(() => render(<AvatarGroup.Item alt="김하늘" />)).toThrow(
             'AvatarGroupItemContext is missing',

@@ -58,6 +58,22 @@ describe('AvatarGroup layout', () => {
         }
     });
 
+    it.each(['sm', 'md', 'lg', 'xl'] as const)(
+        'keeps "+12" inside the box and clear of the last avatar at %s',
+        async (size) => {
+            const names = Array.from({ length: 15 }, (_, index) => `사용자 ${index + 1}`);
+            await renderGroup({ size, max: 3 }, names);
+
+            const range = document.createRange();
+            range.selectNodeContents(page.getByText('+12').element());
+            const text = range.getBoundingClientRect();
+            const separator = 2;
+
+            expect(text.left).toBeGreaterThanOrEqual(rectOf('사용자 3').right + separator);
+            expect(text.right).toBeLessThanOrEqual(rectOf('+12, 외 12명').right);
+        },
+    );
+
     it('applies the shape to every avatar', async () => {
         await renderGroup({ shape: 'square' });
 

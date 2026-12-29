@@ -27,15 +27,31 @@ const useAvatarGroupItemContext = () => {
     return context;
 };
 
+const DIMENSION = { sm: '$300', md: '$400', lg: '$500', xl: '$600' } as const;
 const OVERLAP = { sm: '-$075', md: '-$075', lg: '-$100', xl: '-$150' } as const;
+
+// "+N" sits under the last avatar, so its text starts past the overlap and the separator.
+const OVERFLOW_PADDING = {
+    sm: { paddingInlineStart: '$100', paddingInlineEnd: '$025' },
+    md: { paddingInlineStart: '$100', paddingInlineEnd: '$050' },
+    lg: { paddingInlineStart: '$150', paddingInlineEnd: '$050' },
+    xl: { paddingInlineStart: '$200', paddingInlineEnd: '$050' },
+} as const;
 
 // Drawn outside the box, so neither the avatar size nor the overlap changes.
 const SEPARATOR = '0 0 0 2px var(--vapor-color-background-canvas-base)';
+
+const getVisibleCount = (total: number, max: number | undefined) => {
+    if (max === undefined || Number.isNaN(max)) return total;
+
+    return Math.min(total, Math.max(1, Math.floor(max)));
+};
 
 /* -----------------------------------------------------------------------------------------------*/
 
 export const AvatarGroupRoot = ({
     // functional
+    max,
     'aria-label': ariaLabel,
 
     // variants
@@ -46,6 +62,8 @@ export const AvatarGroupRoot = ({
     children,
 }: AvatarGroupRoot.Props) => {
     const items = Children.toArray(children).filter(isValidElement);
+    const visibleItems = items.slice(0, getVisibleCount(items.length, max));
+    const hiddenCount = items.length - visibleItems.length;
 
     return (
         <Box
@@ -53,19 +71,29 @@ export const AvatarGroupRoot = ({
             aria-label={ariaLabel}
             $css={{ display: 'inline-flex', isolation: 'isolate', verticalAlign: 'top' }}
         >
-            {items.map((item, index) => (
+            {visibleItems.map((item, index) => (
                 <AvatarGroupItemContext.Provider
                     key={item.key}
-                    value={{ size, shape, zIndex: items.length - index }}
+                    value={{ size, shape, zIndex: visibleItems.length - index }}
                 >
                     {item}
                 </AvatarGroupItemContext.Provider>
             ))}
+            {hiddenCount > 0 && <Overflow count={hiddenCount} size={size} shape={shape} />}
         </Box>
     );
 };
 
 export interface AvatarGroupRootProps {
+    /**
+     * 표시할 아바타의 최대 개수를 지정한다. 넘는 아바타는 숨기고 남은 수를 "+N"으로 표시한다.
+     * 지정하지 않으면 모두 표시한다. 1보다 작으면 1로, 소수는 내림한 값으로 처리한다.
+     * `AvatarGroup.Item`을 `AvatarGroup.Root`의 직접 자식으로 두어야 개수를 정확히 센다.
+     * @example
+     * <AvatarGroup.Root max={3} />
+     */
+    max?: number;
+
     /**
      * 묶음 전체의 이름을 지정한다. 스크린 리더가 어떤 사람들의 묶음인지 읽는다.
      * @example
@@ -138,3 +166,41 @@ export interface AvatarGroupItemProps {
 export namespace AvatarGroupItem {
     export type Props = AvatarGroupItemProps;
 }
+
+/* -----------------------------------------------------------------------------------------------*/
+
+interface OverflowProps {
+    count: number;
+    size: Size;
+    shape: Shape;
+}
+
+const Overflow = ({ count, size, shape }: OverflowProps) => (
+    <Avatar.Root
+        role="img"
+        // Voice control matches the visible "+N", so the name has to include it.
+        aria-label={`+${count}, 외 ${count}명`}
+        size={size}
+        shape={shape}
+        $css={{
+            width: 'auto',
+            minWidth: DIMENSION[size],
+            // A wide "+N" would turn Avatar's 50% radius into an ellipse.
+            borderRadius: shape === 'circle' ? '9999px' : undefined,
+            marginInlineStart: OVERLAP[size],
+            boxShadow: SEPARATOR,
+        }}
+    >
+        <Avatar.FallbackPrimitive
+            $css={{
+                position: 'static',
+                flex: 1,
+                backgroundColor: '$basic-gray-300',
+                color: '$fg-normal-200',
+                ...OVERFLOW_PADDING[size],
+            }}
+        >
+            +{count}
+        </Avatar.FallbackPrimitive>
+    </Avatar.Root>
+);
