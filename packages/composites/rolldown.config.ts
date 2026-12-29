@@ -16,6 +16,9 @@ const resolve = {
     extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
 };
 
+// Declarations don't need the test globals that tsconfig.json loads for typechecking.
+const dtsOptions = { compilerOptions: { types: ['node'] } };
+
 export default defineConfig([
     // ESM Build
     bundle({
@@ -49,7 +52,7 @@ export default defineConfig([
     bundle({
         input: inputs,
         resolve,
-        plugins: [depsExternal(), dts()],
+        plugins: [depsExternal(), dts(dtsOptions)],
         output: {
             entryFileNames: '[name].mts',
         },
@@ -58,7 +61,7 @@ export default defineConfig([
     bundle({
         input: inputs,
         resolve,
-        plugins: [depsExternal(), dts()],
+        plugins: [depsExternal(), dts(dtsOptions)],
         output: {
             entryFileNames: '[name].cts',
         },
