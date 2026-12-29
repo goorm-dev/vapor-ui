@@ -100,7 +100,7 @@
         "autoprefixer": "^10.5.4",
         "eslint": "catalog:",
         "happy-dom": "^21.0.4",
-        "playwright": "^1.62.1",
+        "playwright": "^1.66.1",
         "postcss": "^8.5.35",
         "react": "catalog:",
         "react-dom": "catalog:",
