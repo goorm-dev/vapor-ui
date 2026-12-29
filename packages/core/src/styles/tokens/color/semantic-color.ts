@@ -144,6 +144,12 @@ export const LIGHT_SEMANTIC_COLORS = {
         hint: colorRef('gray', '600'),
         contrast: colorRef('gray', '800'),
     },
+    interaction: {
+        border: {
+            focus: colorRef('gray', '900'),
+            focusInverse: colorRef('gray', '050'),
+        },
+    },
 };
 
 export const DARK_SEMANTIC_COLORS = {
@@ -270,5 +276,11 @@ export const DARK_SEMANTIC_COLORS = {
         danger: colorRef('red', '400'),
         hint: colorRef('gray', '400'),
         contrast: colorRef('gray', '400'),
+    },
+    interaction: {
+        border: {
+            focus: colorRef('gray', '900'),
+            focusInverse: colorRef('gray', '050'),
+        },
     },
 };

@@ -68,3 +68,7 @@ packages/core/docs/
 
 # VRT baselines are Linux chromium only. Local macOS runs write these.
 apps/storybook/__tests__/screenshots/*-darwin.png
+
+# Vitest Browser Mode failure artifacts
+__screenshots__/
+.vitest-attachments/
