@@ -57,7 +57,7 @@ pnpm install
 4. Start the development server:
 
 ```bash
-pnpm storybook
+pnpm storybook dev
 ```
 
 Now you can view components at `http://localhost:9009`.
@@ -80,16 +80,18 @@ git checkout -b fix/button-loading-state
 pnpm test
 ```
 
-4. Add a changeset if your changes affect users:
+4. Snapshots are taken only in CI, on Linux chromium. If your changes alter the UI, the Visual Regression check on your PR fails, so open its report. If the change is intended, run the "Update Visual Snapshots" workflow on your PR branch with the `promote` mode. Someone with write access to the repository runs it, so external contributors should ask a maintainer. Do not run `--update-snapshots` locally, because macOS images do not match the Linux baselines.
+
+5. Add a changeset if your changes affect users:
 
 ```bash
 pnpm changeset
 ```
 
-5. Commit your changes using [Conventional Commits](https://www.conventionalcommits.org/):
+6. Commit your changes using [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```bash
 git commit -m "fix(Button): correct loading state styling"
 ```
 
-6. Push and create a Pull Request
+7. Push and create a Pull Request
