@@ -33,7 +33,7 @@ Turborepo manages build dependency order automatically — `pnpm dev` builds ups
 ## Development Environment
 
 - **Node.js**: 24+ (see `.nvmrc`)
-- **Package Manager**: pnpm 11.21.0 (`corepack enable` or install via npm)
+- **Package Manager**: pnpm 11.29.1 (`corepack enable` or install via npm)
 - **IDE**: ESLint v9+ and Prettier v3+ integration recommended
 
 ## Commands
