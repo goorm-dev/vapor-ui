@@ -1,3 +1,5 @@
+'use client';
+
 import { AvatarGroup } from '@vapor-ui/composites';
 
 const MEMBERS = [
