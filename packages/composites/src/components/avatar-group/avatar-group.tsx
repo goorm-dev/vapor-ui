@@ -17,10 +17,19 @@ const DIAMETER = {
     lg: 'var(--vapor-size-dimension-500)',
 } as const;
 
-const OVERFLOW_FONT_SIZE = {
-    sm: 'var(--vapor-typography-fontSize-025)',
-    md: 'var(--vapor-typography-fontSize-050)',
-    lg: 'var(--vapor-typography-fontSize-075)',
+const OVERFLOW_TYPOGRAPHY = {
+    sm: {
+        fontSize: 'var(--vapor-typography-fontSize-025)',
+        lineHeight: 'var(--vapor-typography-lineHeight-025)',
+    },
+    md: {
+        fontSize: 'var(--vapor-typography-fontSize-050)',
+        lineHeight: 'var(--vapor-typography-lineHeight-050)',
+    },
+    lg: {
+        fontSize: 'var(--vapor-typography-fontSize-075)',
+        lineHeight: 'var(--vapor-typography-lineHeight-075)',
+    },
 } as const;
 
 // The space scale has no 10px step for lg, so every overlap comes from the diameter.
@@ -230,7 +239,9 @@ const Overflow = ({ items, groupLabel, getName, size, popoverContent }: Overflow
                             width: DIAMETER[size],
                             padding: '$000',
                             marginInlineStart: getOverlap(size),
-                            fontSize: OVERFLOW_FONT_SIZE[size],
+                            ...OVERFLOW_TYPOGRAPHY[size],
+                            // The letterSpacing-000 token is a unitless calc(), which CSS drops here.
+                            letterSpacing: '0',
                             fontWeight: 'var(--vapor-typography-fontWeight-500)',
                         }}
                     />

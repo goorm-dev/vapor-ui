@@ -100,6 +100,25 @@ describe('AvatarGroup layout', () => {
         expect(textRect.right).toBeLessThanOrEqual(box.right - 1);
     });
 
+    it.each([
+        { size: 'sm', fontSize: '10px', lineHeight: '14px' },
+        { size: 'md', fontSize: '12px', lineHeight: '18px' },
+        { size: 'lg', fontSize: '14px', lineHeight: '22px' },
+    ] as const)(
+        'sets "+N" in $fontSize/$lineHeight without letter spacing at $size',
+        async ({ size, fontSize, lineHeight }) => {
+            await render(
+                <div style={{ letterSpacing: 5 }}>
+                    <AvatarGroup aria-label="참여자" items={createPeople(6)} size={size} />
+                </div>,
+            );
+            const style = getComputedStyle(page.getByText('+2', { exact: true }).element());
+
+            expect([style.fontSize, style.lineHeight]).toEqual([fontSize, lineHeight]);
+            expect(['normal', '0px']).toContain(style.letterSpacing);
+        },
+    );
+
     it('draws a round 1px border in 12% black over avatars and "+N"', async () => {
         await renderGroup();
 
