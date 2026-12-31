@@ -45,6 +45,16 @@
                 "default": "./dist/components/alert-dialog/index.cjs"
             }
         },
+        "./avatar-group": {
+            "import": {
+                "types": "./dist/components/avatar-group/index.d.mts",
+                "default": "./dist/components/avatar-group/index.mjs"
+            },
+            "require": {
+                "types": "./dist/components/avatar-group/index.d.cts",
+                "default": "./dist/components/avatar-group/index.cjs"
+            }
+        },
         "./dialog": {
             "import": {
                 "types": "./dist/components/dialog/index.d.mts",

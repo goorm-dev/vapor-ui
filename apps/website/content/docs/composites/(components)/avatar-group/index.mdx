@@ -1,0 +1,162 @@
+---
+title: 'Avatar group'
+description: 'AvatarGroup은 여러 사람의 Avatar를 겹쳐 하나의 묶음으로 보여 주고, 넘치는 인원을 “+N”으로 줄이는 컴포넌트입니다.'
+site_name: 'Avatar group - Vapor Composites'
+---
+
+## Anatomy
+
+<DocsImage src="/composites/avatar-group/images/anatomy-01.webp" alt="AvatarGroup 아나토미 구조" />
+
+| #   | Element                | Description                                                                                                                                            |
+| --- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | AvatarGroup            | 여러 사람을 하나로 묶는 영역입니다. `aria-label`로 어떤 사람들의 묶음인지 이름을 지정합니다.                                                           |
+| 2   | Avatar                 | 한 사람을 나타내는 원형 이미지입니다. 사진이 없거나 불러오지 못하면 이름의 첫 글자를 표시합니다. 뒤에 오는 사람이 위에 쌓입니다.                       |
+| 3   | “+N” button (optional) | 숨은 인원을 표시하는 버튼입니다. 숨은 사람이 있을 때만 맨 뒤에 표시합니다. 누르면 팝업이 열리고, 기본으로 숨은 사람 전원의 이름을 순서대로 표시합니다. |
+
+## Examples
+
+### 여러 사람을 좁은 공간에 보여 줄 때 사용하세요
+
+`items`에 사람을 순서대로 전달합니다. 기본으로 4명까지 표시하고, 나머지는 “+N”으로 줄입니다. “+N”을 누르면 숨은 사람의 이름을 확인할 수 있습니다.
+
+<Demo file="composites/(components)/avatar-group/demos/examples-01.tsx" />
+
+### 주변 요소에 맞춰 크기를 선택하세요
+
+`size`는 `sm` `md` `lg` 중에서 선택하며 기본값은 `md`입니다. 겹치는 폭과 “+N” 버튼의 크기도 함께 바뀝니다.
+
+<Demo file="composites/(components)/avatar-group/demos/examples-02.tsx" />
+
+### 공간에 맞춰 표시할 인원을 조정하세요
+
+`max`로 표시할 인원을 1명부터 5명까지 지정합니다. “+N” 버튼은 이 수에 포함하지 않습니다.
+
+<Demo file="composites/(components)/avatar-group/demos/examples-03.tsx" />
+
+### 전체 인원이 중요하면 옆에 직접 적으세요
+
+“+N”은 전체 인원이 아니라 숨은 인원입니다. AvatarGroup에는 전체 인원을 표시하는 prop이 없으므로 Text를 옆에 함께 배치합니다.
+
+<Demo file="composites/(components)/avatar-group/demos/examples-04.tsx" />
+
+### 다른 언어로 제공할 때는 버튼 이름도 바꾸세요
+
+“+N” 버튼을 스크린 리더가 읽는 이름은 기본값이 한국어입니다. `ariaLabels.overflow`로 화면의 언어에 맞는 이름을 지정합니다.
+
+<Demo file="composites/(components)/avatar-group/demos/examples-05.tsx" />
+
+### 이름 외의 정보도 필요하면 팝업 안쪽을 바꾸세요
+
+메일이나 역할처럼 이름 외의 정보가 필요할 때 `popoverContent`를 사용합니다. 아래 예시는 숨은 사람만이 아니라 묶음의 모든 사람을 표시합니다.
+
+<Demo file="composites/(components)/avatar-group/demos/examples-06.tsx" />
+
+## Best practices
+
+### Visible count
+
+<DocsGrid>
+    <DoImage
+        src="/composites/avatar-group/images/best-practices-01-do.webp"
+        alt="AvatarGroup으로 최대 5명까지 표시하고, 나머지는 “+N”으로 줄이세요."
+        caption="AvatarGroup으로 최대 5명까지 표시하고, 나머지는 “+N”으로 줄이세요."
+    />
+    <DontImage
+        src="/composites/avatar-group/images/best-practices-01-dont.webp"
+        alt="Avatar를 직접 이어 붙여 5명을 넘게 표시하지 마세요. 인원이 늘수록 한 사람씩 알아보기 어렵습니다."
+        caption="Avatar를 직접 이어 붙여 5명을 넘게 표시하지 마세요. 인원이 늘수록 한 사람씩 알아보기 어렵습니다."
+    />
+</DocsGrid>
+
+### Interaction
+
+<DocsGrid>
+    <DoImage
+        src="/composites/avatar-group/images/best-practices-02-do.webp"
+        alt="숨은 사람의 이름은 “+N”을 눌러 확인할 수 있게 하세요."
+        caption="숨은 사람의 이름은 “+N”을 눌러 확인할 수 있게 하세요."
+    />
+    <DontImage
+        src="/composites/avatar-group/images/best-practices-02-dont.webp"
+        alt="각 Avatar를 누를 수 있는 것처럼 안내하지 마세요. AvatarGroup에서 누를 수 있는 요소는 “+N”뿐입니다."
+        caption="각 Avatar를 누를 수 있는 것처럼 안내하지 마세요. AvatarGroup에서 누를 수 있는 요소는 “+N”뿐입니다."
+    />
+</DocsGrid>
+
+### Placement
+
+<DocsGrid>
+    <DoImage
+        src="/composites/avatar-group/images/best-practices-03-do.webp"
+        alt="카드 안에서 함께 사용할 때는 제목처럼 필요한 부분에만 링크를 거세요."
+        caption="카드 안에서 함께 사용할 때는 제목처럼 필요한 부분에만 링크를 거세요."
+    />
+    <DontImage
+        src="/composites/avatar-group/images/best-practices-03-dont.webp"
+        alt="카드나 줄 전체가 링크인 곳에는 넣지 마세요. 링크 안에 “+N” 버튼이 들어가 무엇이 눌릴지 알기 어렵습니다."
+        caption="카드나 줄 전체가 링크인 곳에는 넣지 마세요. 링크 안에 “+N” 버튼이 들어가 무엇이 눌릴지 알기 어렵습니다."
+    />
+</DocsGrid>
+
+## Guidelines
+
+### 표시 인원
+
+한 명만 넘쳐도 “+1”로 줄입니다. `max`가 범위를 벗어나도 오류가 나지 않으며, 아래와 같이 처리합니다.
+
+| `max`         | 표시 인원                                 |
+| ------------- | ----------------------------------------- |
+| 지정하지 않음 | 4명                                       |
+| 1~5           | 지정한 인원                               |
+| 5보다 큰 값   | 5명                                       |
+| 1보다 작은 값 | 1명                                       |
+| 소수          | 내림한 인원. 예를 들어 `2.8`은 2명입니다. |
+| `NaN`         | 4명                                       |
+
+`items`가 빈 배열이면 아무것도 표시하지 않습니다.
+
+### “+N” 표시
+
+숨은 사람이 99명까지는 실제 인원을 표시하고, 100명부터는 “99+”로 표시합니다. 글자가 길어져도 “+N” 버튼은 Avatar와 지름이 같은 원을 유지합니다.
+
+### Interaction
+
+- **누르기:** “+N” 버튼만 누를 수 있습니다. 누르면 팝업이 열립니다. 팝업의 기본 내용은 숨은 사람의 이름 목록입니다.
+- **Hover:** “+N” 버튼의 색만 바뀝니다. 팝업은 열리지 않습니다.
+- **키보드:** “+N” 버튼에서 Enter 또는 Space 키를 누르면 팝업이 열리고, ESC 키를 누르면 닫힙니다.
+
+### 팝업 내용 바꾸기
+
+`popoverContent`는 팝업의 안쪽만 바꿉니다. “+N” 버튼, 여닫기, 위치, 팝업의 이름과 배경, 스크롤, 초점 이동은 컴포넌트가 처리합니다.
+
+- **기본 목록으로 돌아가는 값:** `null` `undefined` `false`를 전달하면 기본 이름 목록을 표시합니다.
+- **열 수 없는 경우:** 숨은 사람이 없으면 “+N” 버튼이 없으므로 이 내용도 열 수 없습니다.
+- **안쪽에서 닫기:** 팝업 안에 닫는 버튼이 필요하면 `@vapor-ui/core`의 `Popover.Close`를 사용합니다.
+
+직접 넣은 내용에서는 아래 항목을 확인하세요.
+
+- 여러 사람을 나열할 때는 `ul`과 `li`처럼 목록 구조로 작성합니다.
+- 글자와 배경의 명도 대비를 지킵니다.
+- 안쪽 버튼에 스크린 리더가 읽을 수 있는 이름을 지정합니다.
+- 폭이 320px인 화면에서도 내용이 넘치지 않게 합니다.
+- 묶음의 `items`와 같은 사람들을 표시합니다.
+
+### Shape
+
+원형만 제공합니다. 사각형 Avatar와 섞어 하나의 묶음으로 사용하지 않습니다.
+
+### 스크린 리더가 읽는 이름
+
+- **`aria-label`:** 필수입니다. “프로젝트 참여자”처럼 어떤 사람들의 묶음인지 작성합니다. 이름 목록도 같은 이름을 사용합니다.
+- **`items`의 `label`:** 사람의 이름을 작성합니다. 스크린 리더가 읽고, 이름 목록에도 표시됩니다.
+- **`ariaLabels.overflow`:** “+N” 버튼의 이름을 만드는 함수입니다. 첫 번째 인자 `label`은 화면에 보이는 글자이고, 두 번째 인자 `count`는 실제로 숨은 인원입니다. 지정하지 않으면 “+3명 더 보기”로 읽고, 100명부터는 “99+, 120명 더 보기”처럼 실제 인원을 함께 읽습니다.
+
+`ariaLabels.overflow`의 결과에는 `label`을 반드시 넣어야 합니다. 화면에 보이는 “+3”이 버튼 이름에 없으면, 보이는 글자로 버튼을 찾는 음성 명령이 실패할 수 있습니다.
+
+`ariaLabels.overflow`는 함수이므로 서버 컴포넌트에서 바로 전달할 수 없습니다. 클라이언트 컴포넌트에서 사용하세요.
+
+### 알려진 문제
+
+- **첫 글자:** 어두운 테마에서 사진이 없는 Avatar의 첫 글자와 배경의 명도 대비는 약 3.5:1입니다. WCAG 2.2 AA의 일반 텍스트 기준인 4.5:1에 미치지 못합니다. AvatarGroup이 사용하는 Avatar 컴포넌트에서 생기는 문제입니다.
+- **테두리:** 어두운 테마에서 테두리(검정 12%)와 어두운 배경의 명도 대비는 1.07:1입니다. 겹친 Avatar의 경계가 잘 구분되지 않습니다.
