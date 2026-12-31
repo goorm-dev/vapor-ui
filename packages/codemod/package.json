@@ -42,7 +42,7 @@
         "@repo/typescript-config": "workspace:*",
         "@types/is-git-clean": "^1.1.2",
         "@types/jscodeshift": "^17.3.0",
-        "@types/node": "^24.13.3",
+        "@types/node": "^24.19.5",
         "@vapor-ui/core": "workspace:*",
         "@vapor-ui/icons": "workspace:*",
         "eslint": "catalog:",
@@ -51,7 +51,7 @@
         "vitest": "catalog:"
     },
     "engines": {
-        "node": ">=24"
+        "node": ">=24.24.0"
     },
     "publishConfig": {
         "access": "public"
