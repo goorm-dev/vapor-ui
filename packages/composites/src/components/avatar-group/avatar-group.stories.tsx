@@ -1,21 +1,20 @@
 import type { ReactNode } from 'react';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { HStack, Text, VStack } from '@vapor-ui/core';
+import { Box, HStack, Text, VStack } from '@vapor-ui/core';
 
 import { AvatarGroup } from '.';
 
 export default {
     title: 'Composites/AvatarGroup',
-    component: AvatarGroup.Root,
+    component: AvatarGroup,
     argTypes: {
         size: { control: 'inline-radio', options: ['sm', 'md', 'lg', 'xl'] },
-        shape: { control: 'inline-radio', options: ['circle', 'square'] },
-        max: { control: 'number' },
+        max: { control: { type: 'number', min: 1, max: 5 } },
     },
-} as Meta<typeof AvatarGroup.Root>;
+} satisfies Meta<typeof AvatarGroup>;
 
-type Story = StoryObj<typeof AvatarGroup.Root>;
+type Story = StoryObj<typeof AvatarGroup>;
 
 // Inline images keep the Test Bed baseline independent of the network.
 const photo = (background: string, person: string) =>
@@ -24,104 +23,75 @@ const photo = (background: string, person: string) =>
     )}`;
 
 const PEOPLE = [
-    { alt: '김하늘', src: photo('#5b8def', '#fff') },
-    { alt: '이바다', src: photo('#2f6f73', '#f3d9b1') },
-    { alt: '박구름', src: photo('#8a4fbf', '#fff') },
-    { alt: '최나무', src: photo('#3d7a3a', '#f3d9b1') },
-    { alt: '정노을', src: photo('#c2552d', '#fff') },
+    { key: '1', label: '김하늘', src: photo('#5b8def', '#fff') },
+    { key: '2', label: '이바다', src: photo('#2f6f73', '#f3d9b1') },
+    { key: '3', label: '박구름', src: photo('#8a4fbf', '#fff') },
+    { key: '4', label: '최나무', src: photo('#3d7a3a', '#f3d9b1') },
+    { key: '5', label: '정노을', src: photo('#c2552d', '#fff') },
 ];
-const DARK_PEOPLE = PEOPLE.map(({ alt }) => ({ alt, src: photo('#2b2f38', '#4a505c') }));
-const NO_PHOTO_PEOPLE = PEOPLE.map(({ alt }) => ({ alt }));
-const MANY_PEOPLE = Array.from({ length: 15 }, (_, index) => ({
-    ...PEOPLE[index % PEOPLE.length],
-    alt: `사용자 ${index + 1}`,
-}));
+const NO_PHOTO_PEOPLE = PEOPLE.map(({ key, label }) => ({ key, label }));
 
-const renderItems = (people: AvatarGroup.Item.Props[]) =>
-    people.map((person) => <AvatarGroup.Item key={person.alt} {...person} />);
+const createPeople = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+        key: String(index),
+        label: `사용자 ${index + 1}`,
+        src: PEOPLE[index % PEOPLE.length].src,
+    }));
 
 export const Default: Story = {
-    args: { 'aria-label': '프로젝트 참여자', max: 3 },
-    render: (args) => <AvatarGroup.Root {...args}>{renderItems(PEOPLE)}</AvatarGroup.Root>,
+    args: { 'aria-label': '프로젝트 참여자', items: PEOPLE },
+};
+
+export const LongNames: Story = {
+    args: {
+        'aria-label': '프로젝트 참여자',
+        max: 1,
+        items: [
+            ...PEOPLE.slice(0, 2),
+            { key: 'long', label: '구름대학교 소프트웨어융합대학 컴퓨터공학과 홍길동 조교' },
+            { key: 'unbroken', label: 'a'.repeat(61) },
+        ],
+    },
 };
 
 const SIZES = ['sm', 'md', 'lg', 'xl'] as const;
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-    <VStack $css={{ gap: '$100', alignItems: 'flex-start' }}>
-        <Text typography="subtitle2">{title}</Text>
-        <HStack $css={{ gap: '$300', alignItems: 'center', flexWrap: 'wrap' }}>{children}</HStack>
-    </VStack>
+const CASES = [
+    { title: '사진 있음, 넘침 1명', items: PEOPLE },
+    { title: '사진 없음, 넘침 1명', items: NO_PHOTO_PEOPLE },
+    { title: '넘침 없음 (max 5)', items: PEOPLE, max: 5 },
+    { title: '넘침 12명', items: createPeople(16) },
+    { title: '넘침 120명', items: createPeople(124) },
+];
+
+const Theme = ({ theme, children }: { theme: 'light' | 'dark'; children: ReactNode }) => (
+    <Box data-vapor-theme={theme} $css={{ padding: '$300', backgroundColor: '$bg-canvas-base' }}>
+        <VStack $css={{ gap: '$300' }}>{children}</VStack>
+    </Box>
 );
 
 export const TestBed: Story = {
     render: () => (
-        <VStack $css={{ gap: '$300' }}>
-            <Section title="사진 있음">
-                {SIZES.map((size) => (
-                    <AvatarGroup.Root key={size} size={size} aria-label={`참여자 ${size}`}>
-                        {renderItems(PEOPLE)}
-                    </AvatarGroup.Root>
-                ))}
-            </Section>
-            <Section title="사진 없음">
-                {SIZES.map((size) => (
-                    <AvatarGroup.Root key={size} size={size} aria-label={`참여자 ${size}`}>
-                        {renderItems(NO_PHOTO_PEOPLE)}
-                    </AvatarGroup.Root>
-                ))}
-            </Section>
-            <Section title="사각">
-                {SIZES.map((size) => (
-                    <AvatarGroup.Root
-                        key={size}
-                        size={size}
-                        shape="square"
-                        aria-label={`조직 ${size}`}
-                    >
-                        {renderItems(PEOPLE)}
-                    </AvatarGroup.Root>
-                ))}
-            </Section>
-            <Section title="max 3, 5명">
-                {SIZES.map((size) => (
-                    <AvatarGroup.Root key={size} size={size} max={3} aria-label={`참여자 ${size}`}>
-                        {renderItems(PEOPLE)}
-                    </AvatarGroup.Root>
-                ))}
-            </Section>
-            <Section title="max 3, 15명">
-                {SIZES.map((size) => (
-                    <AvatarGroup.Root key={size} size={size} max={3} aria-label={`참여자 ${size}`}>
-                        {renderItems(MANY_PEOPLE)}
-                    </AvatarGroup.Root>
-                ))}
-            </Section>
-            <Section title="사각, max 3">
-                {SIZES.map((size) => (
-                    <AvatarGroup.Root
-                        key={size}
-                        size={size}
-                        shape="square"
-                        max={3}
-                        aria-label={`조직 ${size}`}
-                    >
-                        {renderItems(PEOPLE)}
-                    </AvatarGroup.Root>
-                ))}
-            </Section>
-            <Section title="어두운 사진">
-                <AvatarGroup.Root size="xl" aria-label="참여자">
-                    {renderItems(DARK_PEOPLE)}
-                </AvatarGroup.Root>
-            </Section>
-            <VStack $css={{ padding: '$300', backgroundColor: '$basic-gray-200' }}>
-                <Section title="회색 배경">
-                    <AvatarGroup.Root size="xl" max={3} aria-label="참여자">
-                        {renderItems(PEOPLE)}
-                    </AvatarGroup.Root>
-                </Section>
-            </VStack>
-        </VStack>
+        <>
+            {(['light', 'dark'] as const).map((theme) => (
+                <Theme key={theme} theme={theme}>
+                    {CASES.map(({ title, ...props }) => (
+                        <VStack key={title} $css={{ gap: '$100', alignItems: 'flex-start' }}>
+                            <Text typography="subtitle2">{title}</Text>
+                            <HStack $css={{ gap: '$300', alignItems: 'center', flexWrap: 'wrap' }}>
+                                {SIZES.map((size) => (
+                                    <AvatarGroup
+                                        key={size}
+                                        {...props}
+                                        size={size}
+                                        aria-label={`참여자 ${size}`}
+                                    />
+                                ))}
+                            </HStack>
+                        </VStack>
+                    ))}
+                </Theme>
+            ))}
+        </>
     ),
 };

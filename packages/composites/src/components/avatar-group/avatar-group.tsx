@@ -1,250 +1,230 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
-import { Children, createContext, isValidElement, useContext } from 'react';
-
-import { Avatar, Box, Popover, Text, VStack } from '@vapor-ui/core';
+import { Avatar, Box, Button, Popover, Text, VStack } from '@vapor-ui/core';
 
 type AvatarProps = Avatar.Root.Props;
 type Size = NonNullable<AvatarProps['size']>;
-type Shape = NonNullable<AvatarProps['shape']>;
 
-type AvatarGroupItemContextValue =
-    { display: 'avatar'; size: Size; shape: Shape; zIndex: number } | { display: 'name' };
+const DEFAULT_MAX = 4;
+const MAX_LIMIT = 5;
+const MAX_COUNT = 99;
 
-const AvatarGroupItemContext = createContext<AvatarGroupItemContextValue | undefined>(undefined);
-
-const useAvatarGroupItemContext = () => {
-    const context = useContext(AvatarGroupItemContext);
-    if (context === undefined) {
-        throw new Error(
-            'AvatarGroupItemContext is missing. AvatarGroup.Item must be placed within <AvatarGroup.Root>.',
-        );
-    }
-    return context;
-};
-
-const DIMENSION = { sm: '$300', md: '$400', lg: '$500', xl: '$600' } as const;
-const OVERLAP = { sm: '-$075', md: '-$075', lg: '-$100', xl: '-$150' } as const;
-
-// "+N" sits under the last avatar, so its text starts past the overlap and the separator.
-const OVERFLOW_PADDING = {
-    sm: { paddingInlineStart: '$100', paddingInlineEnd: '$025' },
-    md: { paddingInlineStart: '$100', paddingInlineEnd: '$050' },
-    lg: { paddingInlineStart: '$150', paddingInlineEnd: '$050' },
-    xl: { paddingInlineStart: '$200', paddingInlineEnd: '$050' },
+const DIAMETER = {
+    sm: 'var(--vapor-size-dimension-300)',
+    md: 'var(--vapor-size-dimension-400)',
+    lg: 'var(--vapor-size-dimension-500)',
+    xl: 'var(--vapor-size-dimension-600)',
 } as const;
 
-// Drawn outside the box, so neither the avatar size nor the overlap changes.
-const SEPARATOR = '0 0 0 2px var(--vapor-color-background-canvas-base)';
-
-const FOCUS_OUTLINE = {
-    outline: { _focusVisible: '2px solid var(--vapor-color-interaction-border-focus)' },
-    outlineOffset: { _focusVisible: '2px' },
+const OVERFLOW_FONT_SIZE = {
+    sm: 'var(--vapor-typography-fontSize-025)',
+    md: 'var(--vapor-typography-fontSize-050)',
+    lg: 'var(--vapor-typography-fontSize-075)',
+    xl: 'var(--vapor-typography-fontSize-100)',
 } as const;
 
-const getVisibleCount = (total: number, max: number | undefined) => {
-    if (max === undefined || Number.isNaN(max)) return total;
+// The space scale has no 10px step for lg, so every overlap comes from the diameter.
+const getOverlap = (size: Size) => `calc(${DIAMETER[size]} / -4)`;
 
-    return Math.min(total, Math.max(1, Math.floor(max)));
-};
+// A translucent border on the avatar itself would let the avatar underneath show through.
+const INNER_BORDER = {
+    content: { _after: '""' },
+    position: { _after: 'absolute' },
+    inset: { _after: '0' },
+    border: {
+        _after: '1px solid color-mix(in srgb, var(--vapor-color-black) 12%, transparent)',
+    },
+    // $css passes values through custom properties, where `inherit` never reaches border-radius.
+    borderRadius: { default: '50%', _after: '50%' },
+    pointerEvents: { _after: 'none' },
+} as const;
+
+const getVisibleLimit = (max: number) =>
+    Number.isNaN(max) ? DEFAULT_MAX : Math.min(MAX_LIMIT, Math.max(1, Math.floor(max)));
+
+const getOverflowName = (label: string, count: number) =>
+    count > MAX_COUNT ? `${label}, ${count}명 더 보기` : `${label}명 더 보기`;
 
 /* -----------------------------------------------------------------------------------------------*/
 
-export const AvatarGroupRoot = ({
+export const AvatarGroup = ({
     // functional
-    max,
+    items,
     'aria-label': ariaLabel,
+    max = DEFAULT_MAX,
+    ariaLabels,
 
     // variants
     size = 'md',
-    shape = 'circle',
+}: AvatarGroup.Props) => {
+    if (items.length === 0) return null;
 
-    // slots
-    children,
-}: AvatarGroupRoot.Props) => {
-    const items = Children.toArray(children).filter(isValidElement);
-    const visibleItems = items.slice(0, getVisibleCount(items.length, max));
-    const hiddenItems = items.slice(visibleItems.length);
+    const limit = getVisibleLimit(max);
+    const hiddenItems = items.slice(limit);
 
     return (
         <Box
             role="group"
             aria-label={ariaLabel}
-            $css={{ display: 'inline-flex', isolation: 'isolate', verticalAlign: 'top' }}
+            $css={{ display: 'inline-flex', verticalAlign: 'top' }}
         >
-            {visibleItems.map((item, index) => (
-                <AvatarGroupItemContext.Provider
-                    key={item.key}
-                    value={{
-                        display: 'avatar',
-                        size,
-                        shape,
-                        zIndex: visibleItems.length - index,
+            {items.slice(0, limit).map(({ key, label, src }) => (
+                <Avatar.Root
+                    key={key}
+                    role="img"
+                    aria-label={label}
+                    src={src}
+                    alt={label}
+                    size={size}
+                    shape="circle"
+                    $css={{
+                        ...INNER_BORDER,
+                        border: { default: 'none', ...INNER_BORDER.border },
+                        marginInlineStart: { default: getOverlap(size), _firstChild: '$000' },
                     }}
                 >
-                    {item}
-                </AvatarGroupItemContext.Provider>
+                    <Avatar.ImagePrimitive
+                        aria-hidden
+                        // Keeps the avatar underneath from showing through a transparent photo.
+                        $css={{ backgroundColor: '$bg-canvas-base' }}
+                    />
+                    <Avatar.FallbackPrimitive aria-hidden />
+                </Avatar.Root>
             ))}
             {hiddenItems.length > 0 && (
                 <Overflow
                     items={hiddenItems}
+                    groupLabel={ariaLabel}
+                    getName={ariaLabels?.overflow ?? getOverflowName}
                     size={size}
-                    shape={shape}
-                    focusedZIndex={visibleItems.length + 1}
                 />
             )}
         </Box>
     );
 };
 
-export interface AvatarGroupRootProps {
+export interface AvatarGroupItem {
     /**
-     * 표시할 아바타의 최대 개수를 지정한다. 넘는 아바타는 숨기고 남은 수를 "+N"으로 표시한다.
-     * "+N"을 누르면 숨은 사람의 이름 목록이 열린다.
-     * 지정하지 않으면 모두 표시한다. 1보다 작으면 1로, 소수는 내림한 값으로 처리한다.
-     * `AvatarGroup.Item`을 `AvatarGroup.Root`의 직접 자식으로 두어야 개수를 정확히 센다.
+     * 항목을 구분하는 고유한 값을 지정한다. 이름이 같은 사람이 있어도 겹치지 않는 값을 사용한다.
+     */
+    key: string;
+
+    /**
+     * 사람의 이름을 지정한다. 스크린 리더가 이 이름을 읽고, 숨은 사람은 이름 목록에 글자로 표시한다.
+     */
+    label: string;
+
+    /**
+     * 프로필 사진의 주소를 지정한다. 사진이 없거나 불러오지 못하면 `label`의 첫 글자를 표시한다.
+     */
+    src?: AvatarProps['src'];
+}
+
+export interface AvatarGroupProps {
+    /**
+     * 표시할 사람을 순서대로 지정한다. 뒤에 오는 사람이 위에 쌓인다. 빈 배열이면 아무것도 표시하지 않는다.
      * @example
-     * <AvatarGroup.Root max={3} />
+     * <AvatarGroup
+     *     aria-label="프로젝트 참여자"
+     *     items={[
+     *         { key: '1', label: '김하늘', src: '...' },
+     *         { key: '2', label: '이바다' },
+     *     ]}
+     * />
+     */
+    items: readonly AvatarGroupItem[];
+
+    /**
+     * 묶음의 이름을 지정한다. 스크린 리더가 어떤 사람들의 묶음인지 읽고, 숨은 사람의 이름 목록도 같은 이름을 사용한다.
+     * @example
+     * <AvatarGroup aria-label="프로젝트 참여자" items={items} />
+     */
+    'aria-label': string;
+
+    /**
+     * 표시할 아바타의 최대 개수를 1부터 5까지 지정한다. 넘는 사람은 숨기고 남은 수를 "+N"으로 표시한다. "+N"은 이 개수에 포함하지 않는다.
+     * 5보다 크면 5로, 1보다 작으면 1로, 소수는 내림한 값으로 처리한다.
+     * @default 4
      */
     max?: number;
 
     /**
-     * 묶음 전체의 이름을 지정한다. 스크린 리더가 어떤 사람들의 묶음인지 읽는다.
-     * @example
-     * <AvatarGroup.Root aria-label="프로젝트 참여자" />
+     * 스크린 리더가 읽는 문구를 지정한다.
      */
-    'aria-label'?: string;
+    ariaLabels?: {
+        /**
+         * "+N" 버튼의 이름을 만든다. `label`은 화면에 보이는 글자("+3", "99+")이고 `count`는 실제로 숨은 인원이다.
+         * 음성 명령으로 버튼을 누를 수 있도록 결과에 `label`을 포함한다.
+         * 지정하지 않으면 "+3명 더 보기", 100명 이상은 "99+, 120명 더 보기"로 읽는다.
+         * @example
+         * <AvatarGroup ariaLabels={{ overflow: (label) => `${label} more` }} />
+         */
+        overflow?: (label: string, count: number) => string;
+    };
 
     /**
-     * 묶음에 속한 모든 아바타의 크기를 변경한다. 겹치는 폭도 크기에 맞춰 바뀐다.
+     * 묶음에 속한 모든 아바타의 크기를 변경한다. 겹치는 폭과 "+N"의 크기도 함께 바뀐다.
      * @default "md"
      */
     size?: AvatarProps['size'];
-
-    /**
-     * 묶음에 속한 모든 아바타의 모양을 변경한다. 사람은 circle, 조직이나 그룹은 square를 사용한다.
-     * @default "circle"
-     */
-    shape?: AvatarProps['shape'];
-
-    /**
-     * 표시할 `AvatarGroup.Item`을 순서대로 나열한다. 앞에 놓인 아바타가 위에 쌓인다.
-     * @example
-     * <AvatarGroup.Root aria-label="프로젝트 참여자">
-     *     <AvatarGroup.Item src="..." alt="김하늘" />
-     *     <AvatarGroup.Item alt="이바다" />
-     * </AvatarGroup.Root>
-     */
-    children?: ReactNode;
 }
 
-export namespace AvatarGroupRoot {
-    export type Props = AvatarGroupRootProps;
-}
-
-/* -----------------------------------------------------------------------------------------------*/
-
-export const AvatarGroupItem = ({ src, alt }: AvatarGroupItem.Props) => {
-    const context = useAvatarGroupItemContext();
-
-    if (context.display === 'name') {
-        return (
-            <Text render={<li />} typography="body2">
-                {alt}
-            </Text>
-        );
-    }
-
-    const { size, shape, zIndex } = context;
-
-    return (
-        <Avatar.Root
-            // Without a photo only the initial is rendered as text, so the full name is set here.
-            role="img"
-            aria-label={alt}
-            src={src}
-            alt={alt}
-            size={size}
-            shape={shape}
-            $css={{
-                zIndex,
-                boxShadow: SEPARATOR,
-                marginInlineStart: { default: OVERLAP[size], _firstChild: '$000' },
-            }}
-        />
-    );
-};
-
-export interface AvatarGroupItemProps {
-    /**
-     * 프로필 사진의 주소를 지정한다. 사진이 없거나 불러오지 못하면 `alt`의 첫 글자를 표시한다.
-     */
-    src?: AvatarProps['src'];
-
-    /**
-     * 사람이나 조직의 이름을 지정한다. 스크린 리더가 사진 유무와 관계없이 이 이름을 읽는다.
-     */
-    alt: string;
-}
-
-export namespace AvatarGroupItem {
-    export type Props = AvatarGroupItemProps;
+export namespace AvatarGroup {
+    export type Props = AvatarGroupProps;
+    export type Item = AvatarGroupItem;
 }
 
 /* -----------------------------------------------------------------------------------------------*/
 
 interface OverflowProps {
-    items: ReactElement[];
+    items: readonly AvatarGroupItem[];
+    groupLabel: string;
+    getName: (label: string, count: number) => string;
     size: Size;
-    shape: Shape;
-    focusedZIndex: number;
 }
 
-const Overflow = ({ items, size, shape, focusedZIndex }: OverflowProps) => {
-    const label = `외 ${items.length}명`;
+const Overflow = ({ items, groupLabel, getName, size }: OverflowProps) => {
+    const count = items.length;
+    const label = count > MAX_COUNT ? `${MAX_COUNT}+` : `+${count}`;
 
     return (
         <Popover.Root>
             <Popover.Trigger
-                // Voice control matches the visible "+N", so the name has to include it.
-                aria-label={`+${items.length}, ${label}`}
+                aria-label={getName(label, count)}
                 render={
-                    <Avatar.Root
-                        render={<button type="button" />}
+                    <Button
                         size={size}
-                        shape={shape}
+                        colorPalette="secondary"
                         $css={{
-                            cursor: 'pointer',
-                            width: 'auto',
-                            minWidth: DIMENSION[size],
-                            // A wide "+N" would turn Avatar's 50% radius into an ellipse.
-                            borderRadius: shape === 'circle' ? '9999px' : undefined,
-                            marginInlineStart: OVERLAP[size],
-                            boxShadow: SEPARATOR,
-                            fontFamily: 'inherit',
-                            // The last avatar would cover the focus outline.
-                            zIndex: { _focusVisible: focusedZIndex },
-                            ...FOCUS_OUTLINE,
+                            ...INNER_BORDER,
+                            flexShrink: 0,
+                            width: DIAMETER[size],
+                            padding: '$000',
+                            marginInlineStart: getOverlap(size),
+                            fontSize: OVERFLOW_FONT_SIZE[size],
+                            fontWeight: 'var(--vapor-typography-fontWeight-500)',
                         }}
-                    >
-                        <Avatar.FallbackPrimitive
-                            $css={{
-                                position: 'static',
-                                flex: 1,
-                                backgroundColor: '$basic-gray-300',
-                                color: '$fg-normal-200',
-                                ...OVERFLOW_PADDING[size],
-                            }}
-                        >
-                            +{items.length}
-                        </Avatar.FallbackPrimitive>
-                    </Avatar.Root>
+                    />
                 }
-            />
+            >
+                {/* Browsers clip clicks to the round corners, so this square keeps sm at 24x24. */}
+                <Box
+                    render={<span />}
+                    $css={{
+                        position: 'absolute',
+                        inset: '0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    {label}
+                </Box>
+            </Popover.Trigger>
 
             <Popover.Popup
-                aria-label={label}
+                aria-label={groupLabel}
+                $css={{ maxWidth: 'var(--available-width)', overflowWrap: 'anywhere' }}
                 // Popover keeps its alignment by default, which cuts the list off at the screen edge.
                 positionerElement={
                     <Popover.PositionerPrimitive collisionAvoidance={{ align: 'shift' }} />
@@ -254,7 +234,8 @@ const Overflow = ({ items, size, shape, focusedZIndex }: OverflowProps) => {
                     render={<ul />}
                     // Safari drops the list role when list-style is none.
                     role="list"
-                    // Lets keyboard users scroll a long list in browsers that don't focus scrollers.
+                    aria-label={groupLabel}
+                    // WebKit doesn't focus scrollers, so keyboard users couldn't scroll a long list.
                     tabIndex={0}
                     $css={{
                         gap: '$050',
@@ -263,13 +244,16 @@ const Overflow = ({ items, size, shape, focusedZIndex }: OverflowProps) => {
                         padding: '$000',
                         overflowY: 'auto',
                         listStyle: 'none',
-                        ...FOCUS_OUTLINE,
+                        outline: {
+                            _focusVisible: '2px solid var(--vapor-color-interaction-border-focus)',
+                        },
+                        outlineOffset: { _focusVisible: '2px' },
                     }}
                 >
                     {items.map((item) => (
-                        <AvatarGroupItemContext.Provider key={item.key} value={{ display: 'name' }}>
-                            {item}
-                        </AvatarGroupItemContext.Provider>
+                        <Text key={item.key} render={<li />} typography="body2">
+                            {item.label}
+                        </Text>
                     ))}
                 </VStack>
             </Popover.Popup>

@@ -5,118 +5,181 @@ import { page, userEvent } from 'vitest/browser';
 
 import { AvatarGroup } from '.';
 
-const NAMES = ['김하늘', '이바다', '박구름', '최나무', '정노을'];
+const PHOTO =
+    'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>';
 
-const renderGroup = (props: Partial<AvatarGroup.Root.Props> = {}, names = NAMES) =>
+const SIZES = [
+    { size: 'sm', diameter: 24, overlap: 6 },
+    { size: 'md', diameter: 32, overlap: 8 },
+    { size: 'lg', diameter: 40, overlap: 10 },
+    { size: 'xl', diameter: 48, overlap: 12 },
+] as const;
+
+const createPeople = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+        key: `${index}`,
+        label: `사용자 ${index + 1}`,
+    }));
+
+const renderGroup = (props: Partial<AvatarGroup.Props> = {}) =>
     render(
         <div style={{ padding: 40 }}>
-            <AvatarGroup.Root aria-label="참여자" {...props}>
-                {names.map((name) => (
-                    <AvatarGroup.Item key={name} alt={name} />
-                ))}
-            </AvatarGroup.Root>
+            <AvatarGroup aria-label="참여자" items={createPeople(6)} {...props} />
         </div>,
     );
 
-const itemOf = (name: string) => page.getByRole('img', { name }).element() as HTMLElement;
-const rectOf = (name: string) => itemOf(name).getBoundingClientRect();
-const overflowOf = (count: number) =>
-    page.getByRole('button', { name: `+${count}, 외 ${count}명` }).element() as HTMLElement;
+const getAvatars = () =>
+    page
+        .getByRole('group')
+        .getByRole('img')
+        .elements()
+        .map((element) => element as HTMLElement);
+const getOverflow = () => page.getByRole('button').element() as HTMLElement;
+const isHitAt = (element: HTMLElement, x: number, y: number) =>
+    element.contains(document.elementFromPoint(x, y));
+
+afterEach(async () => {
+    await userEvent.unhover(document.body);
+});
 
 describe('AvatarGroup layout', () => {
-    it.each([
-        { size: 'sm', width: 24, overlap: 6 },
-        { size: 'md', width: 32, overlap: 6 },
-        { size: 'lg', width: 40, overlap: 8 },
-        { size: 'xl', width: 48, overlap: 12 },
-    ] as const)('overlaps $size avatars by $overlap px', async ({ size, width, overlap }) => {
-        await renderGroup({ size });
-
-        expect(rectOf('김하늘').width).toBe(width);
-        expect(rectOf('김하늘').left).toBe(
-            page.getByRole('group').element().getBoundingClientRect().left,
-        );
-        expect(rectOf('김하늘').right - rectOf('이바다').left).toBe(overlap);
-    });
-
-    it('stacks the earlier person on top', async () => {
-        await renderGroup();
-
-        for (const [index, name] of NAMES.slice(1).entries()) {
-            const { left, top, height } = rectOf(name);
-            const topmost = document.elementFromPoint(left + 2, top + height / 2);
-
-            expect(itemOf(NAMES[index]).contains(topmost)).toBe(true);
-        }
-    });
-
-    it('separates avatars with a 2px ring in the background color', async () => {
-        await renderGroup();
-
-        for (const name of NAMES) {
-            expect(getComputedStyle(itemOf(name)).boxShadow).toBe(
-                'rgb(255, 255, 255) 0px 0px 0px 2px',
+    it.each(SIZES)(
+        'overlaps $size circles by a quarter of $diameter px',
+        async ({ size, diameter, overlap }) => {
+            await renderGroup({ size });
+            const rects = [...getAvatars(), getOverflow()].map((element) =>
+                element.getBoundingClientRect(),
             );
-        }
-    });
 
-    it.each(['sm', 'md', 'lg', 'xl'] as const)(
-        'keeps "+12" inside the box and clear of the last avatar at %s',
-        async (size) => {
-            const names = Array.from({ length: 15 }, (_, index) => `사용자 ${index + 1}`);
-            await renderGroup({ size, max: 3 }, names);
-
-            const range = document.createRange();
-            range.selectNodeContents(page.getByText('+12').element());
-            const text = range.getBoundingClientRect();
-            const separator = 2;
-
-            expect(text.left).toBeGreaterThanOrEqual(rectOf('사용자 3').right + separator);
-            expect(text.right).toBeLessThanOrEqual(overflowOf(12).getBoundingClientRect().right);
+            expect(rects).toHaveLength(5);
+            expect(rects[0].left).toBe(40);
+            for (const [index, rect] of rects.entries()) {
+                expect([rect.width, rect.height]).toEqual([diameter, diameter]);
+                if (index > 0) expect(rects[index - 1].right - rect.left).toBe(overlap);
+            }
         },
     );
 
-    it('applies the shape to every avatar', async () => {
-        await renderGroup({ shape: 'square' });
+    it('stacks the later person on top and leaves "+N" uncovered', async () => {
+        await renderGroup();
 
-        for (const name of NAMES) {
-            expect(getComputedStyle(itemOf(name)).borderRadius).toBe('8px');
+        for (const element of [...getAvatars().slice(1), getOverflow()]) {
+            const { left, top, height } = element.getBoundingClientRect();
+
+            expect(isHitAt(element, left + 2, top + height / 2)).toBe(true);
         }
     });
 
-    it('raises "+N" above the last avatar while it has keyboard focus', async () => {
-        await renderGroup({ max: 3 });
-        const overflow = overflowOf(2);
-        const { left, top, height } = overflow.getBoundingClientRect();
-        const isOnTop = () =>
-            overflow.contains(document.elementFromPoint(left + 2, top + height / 2));
+    it.each(SIZES)('takes clicks on the full square of "+N" at $size', async ({ size }) => {
+        await renderGroup({ size });
+        const overflow = getOverflow();
+        const { left, right, top, bottom } = overflow.getBoundingClientRect();
 
-        expect(isOnTop()).toBe(false);
+        for (const x of [left + 0.5, right - 0.5]) {
+            for (const y of [top + 0.5, bottom - 0.5]) {
+                expect(isHitAt(overflow, x, y)).toBe(true);
+            }
+        }
+    });
+
+    it.each(
+        SIZES.flatMap(({ size }) => [
+            { size, hidden: 12, text: '+12' },
+            { size, hidden: 100, text: '99+' },
+        ]),
+    )('keeps "$text" inside the border at $size', async ({ size, hidden, text }) => {
+        await renderGroup({ size, items: createPeople(4 + hidden) });
+        const range = document.createRange();
+        range.selectNodeContents(page.getByText(text, { exact: true }).element());
+        const textRect = range.getBoundingClientRect();
+        const box = getOverflow().getBoundingClientRect();
+
+        expect(textRect.left).toBeGreaterThanOrEqual(box.left + 1);
+        expect(textRect.right).toBeLessThanOrEqual(box.right - 1);
+    });
+
+    it('draws a round 1px border in 12% black over avatars and "+N"', async () => {
+        await renderGroup();
+
+        for (const element of [...getAvatars(), getOverflow()]) {
+            const { borderTopWidth, borderTopColor, borderRadius } = getComputedStyle(
+                element,
+                '::after',
+            );
+
+            expect(getComputedStyle(element).borderTopWidth).toBe('0px');
+            expect(borderTopWidth).toBe('1px');
+            expect(borderRadius).toBe('50%');
+            expect(borderTopColor).toMatch(
+                /^(color\(srgb 0 0 0 \/ 0\.12\)|rgba\(0, 0, 0, 0\.12\))$/,
+            );
+        }
+    });
+});
+
+describe('AvatarGroup interaction', () => {
+    it('tints "+N" on hover without opening the list', async () => {
+        await renderGroup();
+        const getTint = () => getComputedStyle(getOverflow(), '::before').opacity;
+        expect(getTint()).toBe('0');
+
+        await userEvent.hover(getOverflow());
+
+        await expect.poll(getTint).toBe('0.08');
+        expect(page.getByRole('dialog').elements()).toHaveLength(0);
+    });
+
+    it('shows the focus outline above the last avatar', async () => {
+        await renderGroup();
+        const overflow = getOverflow();
 
         await userEvent.tab();
 
         expect(document.activeElement).toBe(overflow);
-        expect(getComputedStyle(overflow).outlineStyle).toBe('solid');
-        expect(isOnTop()).toBe(true);
+        const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(overflow);
+        expect([outlineStyle, outlineWidth, outlineOffset]).toEqual(['solid', '2px', '2px']);
+        // Hit testing ignores outlines, so this checks that the button itself is on top.
+        const { left, top, height } = overflow.getBoundingClientRect();
+        expect(isHitAt(overflow, left + 1, top + height / 2)).toBe(true);
     });
 
-    it('keeps the name list on screen when the group sits at the left edge', async () => {
-        await render(
-            <div style={{ position: 'absolute', left: 0, top: 0 }}>
-                <AvatarGroup.Root size="sm" max={1} aria-label="참여자">
-                    {NAMES.map((name) => (
-                        <AvatarGroup.Item key={name} alt={name} />
-                    ))}
-                </AvatarGroup.Root>
-            </div>,
-        );
+    it('keeps one image per person once the photo has loaded', async () => {
+        await renderGroup({ items: [{ key: '1', label: '김하늘', src: PHOTO }] });
+        await expect.poll(() => document.querySelector('img')?.complete).toBe(true);
 
-        await userEvent.click(page.getByRole('button', { name: '+4, 외 4명' }));
-        const dialog = page.getByRole('dialog');
-        await expect.element(dialog).toBeVisible();
-
-        await expect
-            .poll(() => dialog.element().getBoundingClientRect().left)
-            .toBeGreaterThanOrEqual(0);
+        expect(getAvatars().map((element) => element.getAttribute('aria-label'))).toEqual([
+            '김하늘',
+        ]);
     });
+});
+
+describe('AvatarGroup name list at 320px', () => {
+    it.each(['구름대학교 소프트웨어융합대학 컴퓨터공학과 홍길동 조교', 'a'.repeat(61)])(
+        'wraps "%s" inside the screen',
+        async (label) => {
+            await page.viewport(320, 640);
+            await render(
+                <div style={{ position: 'absolute', left: 0, top: 0 }}>
+                    <AvatarGroup
+                        size="sm"
+                        max={1}
+                        aria-label="참여자"
+                        items={[...createPeople(1), { key: 'long', label }]}
+                    />
+                </div>,
+            );
+
+            await userEvent.click(getOverflow());
+            const list = page
+                .getByRole('dialog')
+                .getByRole('list', { name: '참여자', exact: true });
+            await expect.element(list).toBeVisible();
+
+            const popup = page.getByRole('dialog').element();
+            await expect.poll(() => popup.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+            expect(popup.getBoundingClientRect().right).toBeLessThanOrEqual(320);
+            expect(list.element().scrollWidth).toBeLessThanOrEqual(list.element().clientWidth);
+            expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+        },
+    );
 });

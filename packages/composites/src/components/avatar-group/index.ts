@@ -1,1 +1,1 @@
-export * as AvatarGroup from './index.parts';
+export { AvatarGroup } from './avatar-group';
