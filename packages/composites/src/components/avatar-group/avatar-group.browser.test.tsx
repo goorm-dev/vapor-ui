@@ -150,7 +150,7 @@ describe('AvatarGroup interaction', () => {
         expect(page.getByRole('dialog').elements()).toHaveLength(0);
     });
 
-    it('shows the focus outline above the last avatar', async () => {
+    it('outlines "+N" on focus and keeps it above the last avatar', async () => {
         await renderGroup();
         const overflow = getOverflow();
 
@@ -159,7 +159,6 @@ describe('AvatarGroup interaction', () => {
         expect(document.activeElement).toBe(overflow);
         const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(overflow);
         expect([outlineStyle, outlineWidth, outlineOffset]).toEqual(['solid', '2px', '2px']);
-        // Hit testing ignores outlines, so this checks that the button itself is on top.
         const { left, top, height } = overflow.getBoundingClientRect();
         expect(isHitAt(overflow, left + 1, top + height / 2)).toBe(true);
     });
@@ -245,7 +244,6 @@ describe('AvatarGroup popup', () => {
         { name: 'custom content', content: MEMBERS, width: 320, height: 600 },
         { name: 'the names', content: undefined, width: 320, height: 240 },
         { name: 'custom content', content: MEMBERS, width: 320, height: 240 },
-        // Only a wide screen has room for the popup to move to the side of "+N".
         { name: 'custom content', content: MEMBERS, width: 800, height: 600 },
     ])(
         'opens $name of 24 people below "+N" on a $width by $height screen',

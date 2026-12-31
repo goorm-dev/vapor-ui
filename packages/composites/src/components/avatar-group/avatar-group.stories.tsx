@@ -16,18 +16,17 @@ export default {
 
 type Story = StoryObj<typeof AvatarGroup>;
 
-// Inline images keep the Test Bed baseline independent of the network.
-const photo = (background: string, person: string) =>
+const inlinePhoto = (background: string, person: string) =>
     `data:image/svg+xml,${encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${background}"/><circle cx="32" cy="25" r="11" fill="${person}"/><path d="M12 64c0-13 9-21 20-21s20 8 20 21z" fill="${person}"/></svg>`,
     )}`;
 
 const PEOPLE = [
-    { key: '1', label: '김하늘', src: photo('#5b8def', '#fff') },
-    { key: '2', label: '이바다', src: photo('#2f6f73', '#f3d9b1') },
-    { key: '3', label: '박구름', src: photo('#8a4fbf', '#fff') },
-    { key: '4', label: '최나무', src: photo('#3d7a3a', '#f3d9b1') },
-    { key: '5', label: '정노을', src: photo('#c2552d', '#fff') },
+    { key: '1', label: '김하늘', src: inlinePhoto('#5b8def', '#fff') },
+    { key: '2', label: '이바다', src: inlinePhoto('#2f6f73', '#f3d9b1') },
+    { key: '3', label: '박구름', src: inlinePhoto('#8a4fbf', '#fff') },
+    { key: '4', label: '최나무', src: inlinePhoto('#3d7a3a', '#f3d9b1') },
+    { key: '5', label: '정노을', src: inlinePhoto('#c2552d', '#fff') },
 ];
 const NO_PHOTO_PEOPLE = PEOPLE.map(({ key, label }) => ({ key, label }));
 

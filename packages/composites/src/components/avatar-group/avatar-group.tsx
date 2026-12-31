@@ -32,11 +32,9 @@ const OVERFLOW_TYPOGRAPHY = {
     },
 } as const;
 
-// The space scale has no 10px step for lg, so every overlap comes from the diameter.
 const getOverlap = (size: Size) => `calc(${DIAMETER[size]} / -4)`;
 
-// A translucent border on the avatar itself would let the avatar underneath show through.
-const INNER_BORDER = {
+const BORDER_OVERLAY = {
     content: { _after: '""' },
     position: { _after: 'absolute' },
     inset: { _after: '0' },
@@ -62,19 +60,12 @@ const getVisibleLimit = (max: number) =>
 const getOverflowName = (label: string, count: number) =>
     count > MAX_COUNT ? `${label}, ${count}명 더 보기` : `${label}명 더 보기`;
 
-/* -----------------------------------------------------------------------------------------------*/
-
 export const AvatarGroup = ({
-    // functional
     items,
     'aria-label': ariaLabel,
     max = DEFAULT_MAX,
     ariaLabels,
-
-    // variants
     size = 'md',
-
-    // slots
     popoverContent,
 }: AvatarGroup.Props) => {
     if (items.length === 0) return null;
@@ -98,14 +89,13 @@ export const AvatarGroup = ({
                     size={size}
                     shape="circle"
                     $css={{
-                        ...INNER_BORDER,
-                        border: { default: 'none', ...INNER_BORDER.border },
+                        ...BORDER_OVERLAY,
+                        border: { default: 'none', ...BORDER_OVERLAY.border },
                         marginInlineStart: { default: getOverlap(size), _firstChild: '$000' },
                     }}
                 >
                     <Avatar.ImagePrimitive
                         aria-hidden
-                        // Keeps the avatar underneath from showing through a transparent photo.
                         $css={{ backgroundColor: '$bg-canvas-base' }}
                     />
                     <Avatar.FallbackPrimitive aria-hidden />
@@ -126,7 +116,7 @@ export const AvatarGroup = ({
 
 export interface AvatarGroupItem {
     /**
-     * 항목을 구분하는 고유한 값을 지정한다. 이름이 같은 사람이 있어도 겹치지 않는 값을 사용한다.
+     * 항목을 구분하는 고유한 값을 지정한다.
      */
     key: string;
 
@@ -156,7 +146,7 @@ export interface AvatarGroupProps {
     items: readonly AvatarGroupItem[];
 
     /**
-     * 묶음의 이름을 지정한다. 스크린 리더가 어떤 사람들의 묶음인지 읽고, 숨은 사람의 이름 목록도 같은 이름을 사용한다.
+     * 묶음의 이름을 지정한다. 스크린 리더가 어떤 사람들의 묶음인지 읽고, "+N" 팝업도 같은 이름을 사용한다.
      * @example
      * <AvatarGroup aria-label="프로젝트 참여자" items={items} />
      */
@@ -191,7 +181,7 @@ export interface AvatarGroupProps {
 
     /**
      * "+N"을 누르면 열리는 팝업의 안쪽을 지정한다. 지정하지 않거나 `null`, `false`를 넘기면 숨은 사람의 이름 목록을 표시한다.
-     * "+N"의 수와 맞도록 `items`와 같은 사람들을 보인다. 숨은 사람만이 아니라 전체를 보이려면 전체 데이터로 그린다. 숨은 사람이 없으면 "+N"이 없으므로 이 내용도 열 수 없다.
+     * "+N"의 수와 맞도록 `items`와 같은 사람들을 보인다. 숨은 사람이 없으면 "+N"이 없으므로 이 내용도 열 수 없다.
      * 여닫기, 위치, 팝업의 이름, 스크롤, 초점은 컴포넌트가 맡는다. 목록 같은 의미 구조, 글자 대비, 안쪽 버튼의 이름, 320px 화면에 맞는 폭은 쓰는 쪽이 맡는다.
      * 안쪽에서 닫으려면 `@vapor-ui/core`의 `Popover.Close`를 넣는다.
      * @example
@@ -209,8 +199,6 @@ export namespace AvatarGroup {
     export type Item = AvatarGroupItem;
 }
 
-/* -----------------------------------------------------------------------------------------------*/
-
 interface OverflowProps {
     items: readonly AvatarGroupItem[];
     groupLabel: string;
@@ -221,7 +209,6 @@ interface OverflowProps {
 
 const Overflow = ({ items, groupLabel, getName, size, popoverContent }: OverflowProps) => {
     const count = items.length;
-    // `condition && <Content />` must not open an empty popup.
     const hasContent = popoverContent != null && popoverContent !== false;
     const label = count > MAX_COUNT ? `${MAX_COUNT}+` : `+${count}`;
 
@@ -234,7 +221,7 @@ const Overflow = ({ items, groupLabel, getName, size, popoverContent }: Overflow
                         size={size}
                         colorPalette="secondary"
                         $css={{
-                            ...INNER_BORDER,
+                            ...BORDER_OVERLAY,
                             flexShrink: 0,
                             width: DIAMETER[size],
                             padding: '$000',
@@ -264,7 +251,6 @@ const Overflow = ({ items, groupLabel, getName, size, popoverContent }: Overflow
 
             <Popover.Popup
                 aria-label={groupLabel}
-                // The inner box scrolls instead of the popup, which would clip its own arrow.
                 $css={{
                     display: 'flex',
                     flexDirection: 'column',
