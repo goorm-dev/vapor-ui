@@ -147,7 +147,7 @@ describe('AvatarGroup interaction', () => {
 
     it('keeps one image per person once the photo has loaded', async () => {
         await renderGroup({ items: [{ key: '1', label: '김하늘', src: PHOTO }] });
-        await expect.poll(() => document.querySelector('img')?.complete).toBe(true);
+        await expect.poll(() => document.querySelector('img')?.naturalWidth).toBeGreaterThan(0);
 
         expect(getAvatars().map((element) => element.getAttribute('aria-label'))).toEqual([
             '김하늘',
@@ -243,8 +243,32 @@ describe('AvatarGroup popup', () => {
             expect(left).toBeGreaterThanOrEqual(0);
             expect(right).toBeLessThanOrEqual(width);
             expect(box.scrollHeight).toBeGreaterThan(box.clientHeight);
+            if (height === 600) expect(box.clientHeight).toBe(240);
         },
     );
+
+    it('stays inside a 320px screen when the root font size is doubled', async () => {
+        document.documentElement.style.fontSize = '32px';
+        onTestFinished(() => {
+            document.documentElement.style.removeProperty('font-size');
+        });
+        const { popup } = await openPopup();
+
+        await expect.poll(() => popup.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+        await expect.poll(() => popup.getBoundingClientRect().right).toBeLessThanOrEqual(320);
+    });
+
+    it.each([
+        { name: 'the names', content: undefined, role: 'list' },
+        { name: 'custom content', content: <p>안내</p>, role: 'group' },
+    ])('opens from a click on the corner and focuses $name', async ({ content, role }) => {
+        await renderGroup({ size: 'sm', popoverContent: content });
+
+        await userEvent.click(getOverflow(), { position: { x: 1, y: 1 } });
+
+        const box = page.getByRole('dialog').getByRole(role, { name: '참여자', exact: true });
+        await expect.element(box).toHaveFocus();
+    });
 
     it('scrolls with the keyboard when nothing inside takes focus', async () => {
         const { box } = await openPopup(MEMBERS);

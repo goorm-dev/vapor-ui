@@ -155,7 +155,7 @@ export interface AvatarGroupProps {
 
     /**
      * 표시할 아바타의 최대 개수를 1부터 5까지 지정한다. 넘는 사람은 숨기고 남은 수를 "+N"으로 표시한다. "+N"은 이 개수에 포함하지 않는다.
-     * 5보다 크면 5로, 1보다 작으면 1로, 소수는 내림한 값으로 처리한다.
+     * 5보다 크면 5로, 1보다 작으면 1로, 소수는 내림한 값으로, `NaN`은 기본값 4로 처리한다.
      * @default 4
      */
     max?: number;
@@ -182,7 +182,7 @@ export interface AvatarGroupProps {
 
     /**
      * "+N"을 누르면 열리는 팝업의 안쪽을 지정한다. 지정하지 않거나 `null`, `false`를 넘기면 숨은 사람의 이름 목록을 표시한다.
-     * 숨은 사람만이 아니라 전체를 보이려면 전체 데이터로 그린다. 숨은 사람이 없으면 "+N"이 없으므로 이 내용도 열 수 없다.
+     * "+N"의 수와 맞도록 `items`와 같은 사람들을 보인다. 숨은 사람만이 아니라 전체를 보이려면 전체 데이터로 그린다. 숨은 사람이 없으면 "+N"이 없으므로 이 내용도 열 수 없다.
      * 여닫기, 위치, 팝업의 이름, 스크롤, 초점은 컴포넌트가 맡는다. 목록 같은 의미 구조, 글자 대비, 안쪽 버튼의 이름, 320px 화면에 맞는 폭은 쓰는 쪽이 맡는다.
      * 안쪽에서 닫으려면 `@vapor-ui/core`의 `Popover.Close`를 넣는다.
      * @example
@@ -257,6 +257,8 @@ const Overflow = ({ items, groupLabel, getName, size, popoverContent }: Overflow
                 $css={{
                     display: 'flex',
                     flexDirection: 'column',
+                    // Popover's 12.5rem minimum would win over maxWidth when the root font size is large.
+                    minWidth: 'min(12.5rem, var(--available-width))',
                     maxWidth: 'var(--available-width)',
                     maxHeight: 'var(--available-height)',
                     overflowWrap: 'anywhere',
