@@ -46,7 +46,6 @@ jobs:
 
     types:
         name: TypeScript
-        needs: build
         runs-on: ubuntu-latest
         steps:
             - name: Checkout branch
@@ -73,7 +72,6 @@ jobs:
 
     vitest:
         name: Vitest
-        needs: build
         runs-on: ubuntu-latest
         steps:
             - name: Checkout branch
@@ -87,7 +85,6 @@ jobs:
 
     vitest-browser:
         name: Vitest Browser (${{ matrix.browser }})
-        needs: build
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false

@@ -31,8 +31,9 @@
             "labels": ["type: dependencies"]
         },
         {
-            "description": "minor: auto PR, no auto merge",
+            "description": "minor: auto PR after 3 days, no auto merge",
             "matchUpdateTypes": ["minor"],
+            "minimumReleaseAge": "3 days",
             "automerge": false,
             "labels": ["type: dependencies"]
         },
