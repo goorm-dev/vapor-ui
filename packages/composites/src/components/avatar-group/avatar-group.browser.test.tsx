@@ -14,7 +14,6 @@ const SIZES = [
     { size: 'sm', diameter: 24, overlap: 6 },
     { size: 'md', diameter: 32, overlap: 8 },
     { size: 'lg', diameter: 40, overlap: 10 },
-    { size: 'xl', diameter: 48, overlap: 12 },
 ] as const;
 
 const createPeople = (count: number) =>

@@ -42,6 +42,10 @@ describe('AvatarGroup', () => {
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
+    it('takes only sm, md and lg, not the xl of Avatar', () => {
+        expectTypeOf<AvatarGroup.Props['size']>().toEqualTypeOf<'sm' | 'md' | 'lg' | undefined>();
+    });
+
     describe('max', () => {
         it('shows 4 people by default and counts a single extra person as "+1"', () => {
             renderGroup({ items: createItems(NAMES.slice(0, 5)) });

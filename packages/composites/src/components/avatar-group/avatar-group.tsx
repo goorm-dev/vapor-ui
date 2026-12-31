@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Avatar, Box, Button, Popover, Text, VStack } from '@vapor-ui/core';
 
 type AvatarProps = Avatar.Root.Props;
-type Size = NonNullable<AvatarProps['size']>;
+type Size = NonNullable<AvatarGroupProps['size']>;
 
 const DEFAULT_MAX = 4;
 const MAX_LIMIT = 5;
@@ -15,14 +15,12 @@ const DIAMETER = {
     sm: 'var(--vapor-size-dimension-300)',
     md: 'var(--vapor-size-dimension-400)',
     lg: 'var(--vapor-size-dimension-500)',
-    xl: 'var(--vapor-size-dimension-600)',
 } as const;
 
 const OVERFLOW_FONT_SIZE = {
     sm: 'var(--vapor-typography-fontSize-025)',
     md: 'var(--vapor-typography-fontSize-050)',
     lg: 'var(--vapor-typography-fontSize-075)',
-    xl: 'var(--vapor-typography-fontSize-100)',
 } as const;
 
 // The space scale has no 10px step for lg, so every overlap comes from the diameter.
@@ -178,7 +176,7 @@ export interface AvatarGroupProps {
      * 묶음에 속한 모든 아바타의 크기를 변경한다. 겹치는 폭과 "+N"의 크기도 함께 바뀐다.
      * @default "md"
      */
-    size?: AvatarProps['size'];
+    size?: 'sm' | 'md' | 'lg';
 
     /**
      * "+N"을 누르면 열리는 팝업의 안쪽을 직접 그린다. 숨은 사람의 `items`를 원래 순서와 객체 그대로 받는다. 지정하지 않으면 이름 목록을 표시한다.

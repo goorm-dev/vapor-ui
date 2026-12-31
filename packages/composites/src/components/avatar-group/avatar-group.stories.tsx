@@ -9,7 +9,7 @@ export default {
     title: 'Composites/AvatarGroup',
     component: AvatarGroup,
     argTypes: {
-        size: { control: 'inline-radio', options: ['sm', 'md', 'lg', 'xl'] },
+        size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
         max: { control: { type: 'number', min: 1, max: 5 } },
     },
 } satisfies Meta<typeof AvatarGroup>;
@@ -103,7 +103,7 @@ export const CustomPopoverContent: Story = {
     },
 };
 
-const SIZES = ['sm', 'md', 'lg', 'xl'] as const;
+const SIZES = ['sm', 'md', 'lg'] as const;
 
 const CASES = [
     { title: '사진 있음, 넘침 1명', items: PEOPLE },
