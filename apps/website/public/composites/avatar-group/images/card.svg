@@ -1,0 +1,8 @@
+<svg width="347" height="180" viewBox="0 0 347 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="347" height="180" fill="#F7F7FA"/>
+<g><circle cx="119.5" cy="90" r="24" fill="white"/><clipPath id="c119.5"><circle cx="119.5" cy="90" r="24"/></clipPath><g clip-path="url(#c119.5)" fill="#E1E1E8"><circle cx="119.5" cy="86.2" r="9.3"/><ellipse cx="119.5" cy="112" rx="18.75" ry="13.7"/></g><circle cx="119.5" cy="90" r="23.5" stroke="#E1E1E8"/></g>
+<g><circle cx="155.5" cy="90" r="24" fill="white"/><clipPath id="c155.5"><circle cx="155.5" cy="90" r="24"/></clipPath><g clip-path="url(#c155.5)" fill="#E1E1E8"><circle cx="155.5" cy="86.2" r="9.3"/><ellipse cx="155.5" cy="112" rx="18.75" ry="13.7"/></g><circle cx="155.5" cy="90" r="23.5" stroke="#E1E1E8"/></g>
+<g><circle cx="191.5" cy="90" r="24" fill="#448EFE"/><clipPath id="c191.5"><circle cx="191.5" cy="90" r="24"/></clipPath><g clip-path="url(#c191.5)" fill="white"><circle cx="191.5" cy="86.2" r="9.3"/><ellipse cx="191.5" cy="112" rx="18.75" ry="13.7"/></g><circle cx="191.5" cy="90" r="23.5" stroke="#E1E1E8"/></g>
+<circle cx="227.5" cy="90" r="24" fill="#E1E1E8"/>
+<path d="M216 90h9M220.5 85.5v9M229.5 86.5l4-3v13" stroke="#6D6D7A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
