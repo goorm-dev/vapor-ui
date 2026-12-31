@@ -67,7 +67,7 @@ export const CustomPopoverContent: Story = {
     args: {
         'aria-label': '프로젝트 참여자',
         items: MEMBERS.map(({ key, label, src }) => ({ key, label, src })),
-        renderPopoverContent: () => (
+        popoverContent: (
             <VStack
                 render={<ul />}
                 role="list"

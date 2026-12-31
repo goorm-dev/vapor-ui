@@ -40,6 +40,8 @@ const INNER_BORDER = {
 } as const;
 
 const SCROLL_BOX = {
+    // Without this cap, a long popup moves from below "+N" to its side.
+    maxHeight: '15rem',
     overflowY: 'auto',
     outline: { _focusVisible: '2px solid var(--vapor-color-interaction-border-focus)' },
     outlineOffset: { _focusVisible: '2px' },
@@ -64,7 +66,7 @@ export const AvatarGroup = ({
     size = 'md',
 
     // slots
-    renderPopoverContent,
+    popoverContent,
 }: AvatarGroup.Props) => {
     if (items.length === 0) return null;
 
@@ -106,7 +108,7 @@ export const AvatarGroup = ({
                     groupLabel={ariaLabel}
                     getName={ariaLabels?.overflow ?? getOverflowName}
                     size={size}
-                    renderPopoverContent={renderPopoverContent}
+                    popoverContent={popoverContent}
                 />
             )}
         </Box>
@@ -179,24 +181,18 @@ export interface AvatarGroupProps {
     size?: 'sm' | 'md' | 'lg';
 
     /**
-     * "+N"을 누르면 열리는 팝업의 안쪽을 직접 그린다. 숨은 사람의 `items`를 원래 순서와 객체 그대로 받는다. 지정하지 않으면 이름 목록을 표시한다.
-     * 숨은 사람이 없으면 "+N"이 없으므로 이 내용도 열 수 없다.
-     * 여닫기, 위치, 팝업의 이름, 스크롤, 초점 이동은 컴포넌트가 맡는다. 목록이나 제목 같은 의미 구조, 글자 대비, 320px 화면에 맞는 폭, 안쪽 버튼을 누른 뒤 닫기는 컴포넌트가 보장하지 않는다.
-     * 함수이므로 서버 컴포넌트에서 바로 넘길 수 없다.
+     * "+N"을 누르면 열리는 팝업의 안쪽을 지정한다. 지정하지 않거나 `null`, `false`를 넘기면 숨은 사람의 이름 목록을 표시한다.
+     * 숨은 사람만이 아니라 전체를 보이려면 전체 데이터로 그린다. 숨은 사람이 없으면 "+N"이 없으므로 이 내용도 열 수 없다.
+     * 여닫기, 위치, 팝업의 이름, 스크롤, 초점은 컴포넌트가 맡는다. 목록 같은 의미 구조, 글자 대비, 안쪽 버튼의 이름, 320px 화면에 맞는 폭은 쓰는 쪽이 맡는다.
+     * 안쪽에서 닫으려면 `@vapor-ui/core`의 `Popover.Close`를 넣는다.
      * @example
      * <AvatarGroup
      *     aria-label="프로젝트 참여자"
      *     items={items}
-     *     renderPopoverContent={(hiddenItems) => (
-     *         <ul>
-     *             {hiddenItems.map((item) => (
-     *                 <li key={item.key}>{item.label}</li>
-     *             ))}
-     *         </ul>
-     *     )}
+     *     popoverContent={<MemberList members={members} />}
      * />
      */
-    renderPopoverContent?: (hiddenItems: readonly AvatarGroupItem[]) => ReactNode;
+    popoverContent?: ReactNode;
 }
 
 export namespace AvatarGroup {
@@ -211,11 +207,13 @@ interface OverflowProps {
     groupLabel: string;
     getName: (label: string, count: number) => string;
     size: Size;
-    renderPopoverContent: AvatarGroupProps['renderPopoverContent'];
+    popoverContent: AvatarGroupProps['popoverContent'];
 }
 
-const Overflow = ({ items, groupLabel, getName, size, renderPopoverContent }: OverflowProps) => {
+const Overflow = ({ items, groupLabel, getName, size, popoverContent }: OverflowProps) => {
     const count = items.length;
+    // `condition && <Content />` must not open an empty popup.
+    const hasContent = popoverContent != null && popoverContent !== false;
     const label = count > MAX_COUNT ? `${MAX_COUNT}+` : `+${count}`;
 
     return (
@@ -269,9 +267,9 @@ const Overflow = ({ items, groupLabel, getName, size, renderPopoverContent }: Ov
                 }
             >
                 {/* WebKit doesn't focus scrollers, so without tabIndex keyboard users couldn't scroll. */}
-                {renderPopoverContent ? (
+                {hasContent ? (
                     <Box role="group" aria-label={groupLabel} tabIndex={0} $css={SCROLL_BOX}>
-                        {renderPopoverContent(items)}
+                        {popoverContent}
                     </Box>
                 ) : (
                     <VStack
@@ -283,7 +281,6 @@ const Overflow = ({ items, groupLabel, getName, size, renderPopoverContent }: Ov
                         $css={{
                             ...SCROLL_BOX,
                             gap: '$050',
-                            maxHeight: '15rem',
                             margin: '$000',
                             padding: '$000',
                             listStyle: 'none',

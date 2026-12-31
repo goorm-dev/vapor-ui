@@ -132,30 +132,31 @@ describe('AvatarGroup', () => {
         );
     });
 
-    describe('renderPopoverContent', () => {
-        it('receives only the hidden items, as the same objects, and replaces the list', async () => {
-            const items = createItems(NAMES);
-            const renderPopoverContent = vi.fn((hidden: readonly AvatarGroup.Item[]) => (
-                <p>{hidden.map(({ label }) => label).join(' / ')}</p>
-            ));
-            const { baseElement } = renderGroup({ items, renderPopoverContent });
+    describe('popoverContent', () => {
+        it('replaces the list of names', async () => {
+            const { baseElement } = renderGroup({ popoverContent: <p>직접 그린 내용</p> });
 
             const dialog = await openHiddenNames();
 
-            expect(within(dialog).getByText('정노을 / 한여름')).toBeInTheDocument();
+            expect(within(dialog).getByText('직접 그린 내용')).toBeInTheDocument();
             expect(within(dialog).queryByRole('list')).not.toBeInTheDocument();
-            const [hiddenItems] = renderPopoverContent.mock.lastCall!;
-            expect(hiddenItems).toHaveLength(2);
-            expect(hiddenItems[0]).toBe(items[4]);
-            expect(hiddenItems[1]).toBe(items[5]);
             expect(await axe(baseElement)).toHaveNoViolations();
         });
 
-        it('is not called when nobody is hidden', () => {
-            const renderPopoverContent = vi.fn(() => null);
-            renderGroup({ items: createItems(NAMES.slice(0, 4)), renderPopoverContent });
+        it.each([null, undefined, false])('keeps the list of names for %s', async (content) => {
+            renderGroup({ popoverContent: content });
 
-            expect(renderPopoverContent).not.toHaveBeenCalled();
+            expect(getHiddenNames(await openHiddenNames())).toEqual(['정노을', '한여름']);
+        });
+
+        it('shows neither "+N" nor the content when nobody is hidden', () => {
+            renderGroup({
+                items: createItems(NAMES.slice(0, 4)),
+                popoverContent: <p>직접 그린 내용</p>,
+            });
+
+            expect(screen.queryByRole('button')).not.toBeInTheDocument();
+            expect(screen.queryByText('직접 그린 내용')).not.toBeInTheDocument();
         });
     });
 
