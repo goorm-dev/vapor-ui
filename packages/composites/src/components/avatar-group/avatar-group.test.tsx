@@ -128,6 +128,33 @@ describe('AvatarGroup', () => {
         );
     });
 
+    describe('renderPopoverContent', () => {
+        it('receives only the hidden items, as the same objects, and replaces the list', async () => {
+            const items = createItems(NAMES);
+            const renderPopoverContent = vi.fn((hidden: readonly AvatarGroup.Item[]) => (
+                <p>{hidden.map(({ label }) => label).join(' / ')}</p>
+            ));
+            const { baseElement } = renderGroup({ items, renderPopoverContent });
+
+            const dialog = await openHiddenNames();
+
+            expect(within(dialog).getByText('정노을 / 한여름')).toBeInTheDocument();
+            expect(within(dialog).queryByRole('list')).not.toBeInTheDocument();
+            const [hiddenItems] = renderPopoverContent.mock.lastCall!;
+            expect(hiddenItems).toHaveLength(2);
+            expect(hiddenItems[0]).toBe(items[4]);
+            expect(hiddenItems[1]).toBe(items[5]);
+            expect(await axe(baseElement)).toHaveNoViolations();
+        });
+
+        it('is not called when nobody is hidden', () => {
+            const renderPopoverContent = vi.fn(() => null);
+            renderGroup({ items: createItems(NAMES.slice(0, 4)), renderPopoverContent });
+
+            expect(renderPopoverContent).not.toHaveBeenCalled();
+        });
+    });
+
     it('has no accessibility violations, closed or open', async () => {
         const { baseElement } = renderGroup();
         expect(await axe(baseElement)).toHaveNoViolations();

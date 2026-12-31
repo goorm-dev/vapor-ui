@@ -1,7 +1,9 @@
 import '@vapor-ui/core/styles.css';
 
+import type { CSSProperties, ReactNode } from 'react';
+
 import { render } from 'vitest-browser-react';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 
 import { AvatarGroup } from '.';
 
@@ -182,4 +184,90 @@ describe('AvatarGroup name list at 320px', () => {
             expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
         },
     );
+});
+
+describe('AvatarGroup renderPopoverContent', () => {
+    const LINES = Array.from({ length: 60 }, (_, index) => <p key={index}>{`줄 ${index + 1}`}</p>);
+
+    const openContent = async (content: ReactNode, position: CSSProperties = { top: 0 }) => {
+        await page.viewport(320, 480);
+        await render(
+            <div style={{ position: 'absolute', left: 0, ...position }}>
+                <AvatarGroup
+                    aria-label="참여자"
+                    items={createPeople(6)}
+                    renderPopoverContent={() => content}
+                />
+            </div>,
+        );
+        await userEvent.tab();
+        await userEvent.keyboard('{Enter}');
+
+        const popup = page.getByRole('dialog');
+        const box = popup.getByRole('group', { name: '참여자', exact: true });
+        await expect.element(box).toHaveFocus();
+        return { popup: popup.element(), box: box.element() };
+    };
+
+    it.each([
+        { name: 'top', position: { top: 0 } },
+        { name: 'bottom', position: { bottom: 0 } },
+    ])('keeps long content on screen from the $name edge', async ({ position }) => {
+        const { popup, box } = await openContent(LINES, position);
+
+        await expect.poll(() => popup.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+        await expect.poll(() => popup.getBoundingClientRect().bottom).toBeLessThanOrEqual(480);
+        const { left, right, height } = popup.getBoundingClientRect();
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(right).toBeLessThanOrEqual(320);
+        expect(height).toBeGreaterThan(300);
+        expect(box.scrollHeight).toBeGreaterThan(box.clientHeight);
+        expect(getComputedStyle(popup).overflowY).toBe('visible');
+    });
+
+    it('scrolls with the keyboard when nothing inside takes focus', async () => {
+        const { box } = await openContent(LINES);
+
+        // WebKit drops a key pressed right after the popup opens, so the press is retried.
+        await expect
+            .poll(async () => {
+                await userEvent.keyboard('{ArrowDown}');
+                return box.scrollTop;
+            })
+            .toBeGreaterThan(0);
+
+        await userEvent.keyboard('{End}');
+        await expect
+            .poll(() => box.scrollHeight - box.clientHeight - box.scrollTop)
+            .toBeLessThanOrEqual(1);
+    });
+
+    it('moves focus from the box to a link and a button, then back to "+N" on Escape', async () => {
+        await openContent(
+            <>
+                <a href="#profile">프로필</a>
+                <button type="button">초대</button>
+            </>,
+        );
+        const overflow = page.getByRole('button', { name: '+2명 더 보기' });
+
+        // Safari skips links on Tab by default and reaches them with Option+Tab.
+        await userEvent.keyboard(server.browser === 'webkit' ? '{Alt>}{Tab}{/Alt}' : '{Tab}');
+        await expect.element(page.getByRole('link', { name: '프로필' })).toHaveFocus();
+        await userEvent.tab();
+        await expect.element(page.getByRole('button', { name: '초대' })).toHaveFocus();
+
+        await userEvent.keyboard('{Escape}');
+        await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+        await expect.element(overflow).toHaveFocus();
+    });
+
+    it('returns focus to "+N" on Escape when nothing inside takes focus', async () => {
+        await openContent(<p>안내</p>);
+
+        await userEvent.keyboard('{Escape}');
+
+        await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+        await expect.element(page.getByRole('button')).toHaveFocus();
+    });
 });

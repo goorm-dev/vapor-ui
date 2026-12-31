@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Box, HStack, Text, VStack } from '@vapor-ui/core';
+import { Avatar, Badge, Box, HStack, Text, VStack } from '@vapor-ui/core';
 
 import { AvatarGroup } from '.';
 
@@ -51,6 +51,55 @@ export const LongNames: Story = {
             { key: 'long', label: '구름대학교 소프트웨어융합대학 컴퓨터공학과 홍길동 조교' },
             { key: 'unbroken', label: 'a'.repeat(61) },
         ],
+    },
+};
+
+const MEMBERS: (AvatarGroup.Item & { email: string; isMe?: boolean })[] = [
+    { ...PEOPLE[4], email: 'noeul@example.com', isMe: true },
+    { ...PEOPLE[0], email: 'haneul@example.com' },
+    { ...PEOPLE[1], email: 'bada@example.com' },
+    { ...PEOPLE[2], email: 'gureum@example.com' },
+    { ...PEOPLE[3], email: 'namu@example.com' },
+    { key: '6', label: '한여름', email: 'yeoreum@example.com' },
+];
+
+export const CustomPopoverContent: Story = {
+    args: {
+        'aria-label': '프로젝트 참여자',
+        items: MEMBERS.map(({ key, label, src }) => ({ key, label, src })),
+        renderPopoverContent: () => (
+            <VStack
+                render={<ul />}
+                role="list"
+                $css={{ margin: '$000', padding: '$000', listStyle: 'none' }}
+            >
+                {MEMBERS.map(({ key, label, src, email, isMe }) => (
+                    <HStack
+                        key={key}
+                        render={<li />}
+                        $css={{
+                            gap: '$100',
+                            alignItems: 'center',
+                            paddingBlock: '$100',
+                            borderBottom: isMe
+                                ? '1px solid var(--vapor-color-border-normal)'
+                                : undefined,
+                        }}
+                    >
+                        <Avatar.Root src={src} alt={label} size="md" shape="circle" aria-hidden />
+                        <VStack $css={{ minWidth: '0' }}>
+                            <HStack $css={{ gap: '$050', alignItems: 'center' }}>
+                                <Text typography="subtitle1">{label}</Text>
+                                {isMe && <Badge size="sm">나</Badge>}
+                            </HStack>
+                            <Text typography="body3" foreground="secondary">
+                                {email}
+                            </Text>
+                        </VStack>
+                    </HStack>
+                ))}
+            </VStack>
+        ),
     },
 };
 

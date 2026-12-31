@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import { Avatar, Box, Button, Popover, Text, VStack } from '@vapor-ui/core';
 
 type AvatarProps = Avatar.Root.Props;
@@ -39,6 +41,12 @@ const INNER_BORDER = {
     pointerEvents: { _after: 'none' },
 } as const;
 
+const SCROLL_BOX = {
+    overflowY: 'auto',
+    outline: { _focusVisible: '2px solid var(--vapor-color-interaction-border-focus)' },
+    outlineOffset: { _focusVisible: '2px' },
+} as const;
+
 const getVisibleLimit = (max: number) =>
     Number.isNaN(max) ? DEFAULT_MAX : Math.min(MAX_LIMIT, Math.max(1, Math.floor(max)));
 
@@ -56,6 +64,9 @@ export const AvatarGroup = ({
 
     // variants
     size = 'md',
+
+    // slots
+    renderPopoverContent,
 }: AvatarGroup.Props) => {
     if (items.length === 0) return null;
 
@@ -97,6 +108,7 @@ export const AvatarGroup = ({
                     groupLabel={ariaLabel}
                     getName={ariaLabels?.overflow ?? getOverflowName}
                     size={size}
+                    renderPopoverContent={renderPopoverContent}
                 />
             )}
         </Box>
@@ -167,6 +179,26 @@ export interface AvatarGroupProps {
      * @default "md"
      */
     size?: AvatarProps['size'];
+
+    /**
+     * "+N"을 누르면 열리는 팝업의 안쪽을 직접 그린다. 숨은 사람의 `items`를 원래 순서와 객체 그대로 받는다. 지정하지 않으면 이름 목록을 표시한다.
+     * 숨은 사람이 없으면 "+N"이 없으므로 이 내용도 열 수 없다.
+     * 여닫기, 위치, 팝업의 이름, 스크롤, 초점 이동은 컴포넌트가 맡는다. 목록이나 제목 같은 의미 구조, 글자 대비, 320px 화면에 맞는 폭, 안쪽 버튼을 누른 뒤 닫기는 컴포넌트가 보장하지 않는다.
+     * 함수이므로 서버 컴포넌트에서 바로 넘길 수 없다.
+     * @example
+     * <AvatarGroup
+     *     aria-label="프로젝트 참여자"
+     *     items={items}
+     *     renderPopoverContent={(hiddenItems) => (
+     *         <ul>
+     *             {hiddenItems.map((item) => (
+     *                 <li key={item.key}>{item.label}</li>
+     *             ))}
+     *         </ul>
+     *     )}
+     * />
+     */
+    renderPopoverContent?: (hiddenItems: readonly AvatarGroupItem[]) => ReactNode;
 }
 
 export namespace AvatarGroup {
@@ -181,9 +213,10 @@ interface OverflowProps {
     groupLabel: string;
     getName: (label: string, count: number) => string;
     size: Size;
+    renderPopoverContent: AvatarGroupProps['renderPopoverContent'];
 }
 
-const Overflow = ({ items, groupLabel, getName, size }: OverflowProps) => {
+const Overflow = ({ items, groupLabel, getName, size, renderPopoverContent }: OverflowProps) => {
     const count = items.length;
     const label = count > MAX_COUNT ? `${MAX_COUNT}+` : `+${count}`;
 
@@ -224,38 +257,47 @@ const Overflow = ({ items, groupLabel, getName, size }: OverflowProps) => {
 
             <Popover.Popup
                 aria-label={groupLabel}
-                $css={{ maxWidth: 'var(--available-width)', overflowWrap: 'anywhere' }}
+                // The inner box scrolls instead of the popup, which would clip its own arrow.
+                $css={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    maxWidth: 'var(--available-width)',
+                    maxHeight: 'var(--available-height)',
+                    overflowWrap: 'anywhere',
+                }}
                 // Popover keeps its alignment by default, which cuts the list off at the screen edge.
                 positionerElement={
                     <Popover.PositionerPrimitive collisionAvoidance={{ align: 'shift' }} />
                 }
             >
-                <VStack
-                    render={<ul />}
-                    // Safari drops the list role when list-style is none.
-                    role="list"
-                    aria-label={groupLabel}
-                    // WebKit doesn't focus scrollers, so keyboard users couldn't scroll a long list.
-                    tabIndex={0}
-                    $css={{
-                        gap: '$050',
-                        maxHeight: '15rem',
-                        margin: '$000',
-                        padding: '$000',
-                        overflowY: 'auto',
-                        listStyle: 'none',
-                        outline: {
-                            _focusVisible: '2px solid var(--vapor-color-interaction-border-focus)',
-                        },
-                        outlineOffset: { _focusVisible: '2px' },
-                    }}
-                >
-                    {items.map((item) => (
-                        <Text key={item.key} render={<li />} typography="body2">
-                            {item.label}
-                        </Text>
-                    ))}
-                </VStack>
+                {/* WebKit doesn't focus scrollers, so without tabIndex keyboard users couldn't scroll. */}
+                {renderPopoverContent ? (
+                    <Box role="group" aria-label={groupLabel} tabIndex={0} $css={SCROLL_BOX}>
+                        {renderPopoverContent(items)}
+                    </Box>
+                ) : (
+                    <VStack
+                        render={<ul />}
+                        // Safari drops the list role when list-style is none.
+                        role="list"
+                        aria-label={groupLabel}
+                        tabIndex={0}
+                        $css={{
+                            ...SCROLL_BOX,
+                            gap: '$050',
+                            maxHeight: '15rem',
+                            margin: '$000',
+                            padding: '$000',
+                            listStyle: 'none',
+                        }}
+                    >
+                        {items.map((item) => (
+                            <Text key={item.key} render={<li />} typography="body2">
+                                {item.label}
+                            </Text>
+                        ))}
+                    </VStack>
+                )}
             </Popover.Popup>
         </Popover.Root>
     );
